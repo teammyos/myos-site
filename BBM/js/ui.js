@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const param = name => new URLSearchParams(location.search).get(name);
   // גרסת האתר: מוצמדת לקישורים פנימיים, כדי שהדפדפן לא יציג דף ישן מהזיכרון אחרי עדכון
-  const VERSION = '20261129d';
+  const VERSION = '20261129e';
   const withV = url => url + (url.includes('?') ? '&' : '?') + 'v=' + VERSION;
   // קישור חזרה לרשימת הנכסים – עם החיפוש והסינון האחרונים
   function listUrl(base = '') {
@@ -54,6 +54,77 @@
     } catch (e) { /* בלי רשת או בלי אחסון – ממשיכים כרגיל */ }
   }
 
+  // ---------- רשימה נפתחת עם חיפוש ----------
+  // כל <select>, וכל <input data-combo='["א","ב"]'> (בחירה או הקלדת ערך חדש),
+  // מקבלים חלון בחירה שהשורה הראשונה בו היא חיפוש שמצמצם את הרשימה. השדה המקורי נשאר ומחזיק את הערך.
+  const COMBO_MIN = 1;
+  let comboPop = null;
+  const closeCombo = () => { if (comboPop) { comboPop.remove(); comboPop = null; } };
+  function makeCombo(el) {
+    const isSel = el.tagName === 'SELECT';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'combo-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    const lab = el.getAttribute('aria-label'); if (lab) btn.setAttribute('aria-label', lab);
+    const opts = () => isSel ? [...el.options].map(o => ({ v: o.value, t: o.textContent }))
+      : (() => { try { return JSON.parse(el.dataset.combo || '[]'); } catch (e) { return []; } })().map(x => ({ v: x, t: x }));
+    const sync = () => {
+      const t = isSel ? ((el.selectedOptions[0] || {}).textContent || '') : el.value;
+      btn.textContent = t || el.getAttribute('placeholder') || '—';
+      btn.classList.toggle('ph', !el.value); btn.disabled = el.disabled;
+    };
+    const pick = v => { el.value = v; sync(); closeCombo();
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); btn.focus(); };
+    btn.addEventListener('click', () => {
+      if (comboPop) { closeCombo(); return; }
+      const pop = comboPop = document.createElement('div'); pop.className = 'combo-pop';
+      pop.innerHTML = `<input type="search" class="combo-q" placeholder="${isSel ? 'חיפוש ברשימה…' : 'חיפוש, או הקלדת ערך חדש…'}" aria-label="חיפוש ברשימה"><ul role="listbox"></ul>`;
+      document.body.appendChild(pop);
+      const r = btn.getBoundingClientRect(), w = Math.max(r.width, 220);
+      pop.style.width = w + 'px'; pop.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+      const below = innerHeight - r.bottom > 260 || r.top < 260;
+      if (below) pop.style.top = (r.bottom + 4) + 'px'; else pop.style.bottom = (innerHeight - r.top + 4) + 'px';
+      const q = pop.querySelector('.combo-q'), ul = pop.querySelector('ul'); let rows = [], at = -1;
+      const norm = x => String(x || '').toLowerCase().replace(/["'״׳]/g, '');
+      const draw = () => {
+        const term = norm(q.value).trim(), all = opts();
+        rows = all.filter(o => !term || norm(o.t).includes(term));
+        const typed = q.value.trim();
+        if (!isSel) { if (typed && !all.some(o => o.v === typed)) rows.push({ v: typed, t: `＋ להוסיף: ${typed}`, add: true }); if (el.value) rows.push({ v: '', t: '✕ ניקוי השדה', add: true }); }
+        at = rows.length && term ? 0 : rows.findIndex(o => o.v === el.value && !o.add);
+        ul.innerHTML = rows.length ? rows.map((o, i) => `<li role="option" data-i="${i}" class="${o.add ? 'add' : ''}${i === at ? ' at' : ''}${o.v === el.value && !o.add ? ' cur' : ''}">${esc(o.t)}</li>`).join('')
+          : '<li class="none">אין תוצאות</li>';
+        const cur = ul.querySelector('.at'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+      };
+      q.addEventListener('input', draw);
+      q.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCombo(); btn.focus(); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!rows.length) return; at = (at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+          ul.querySelectorAll('li').forEach((li, i) => li.classList.toggle('at', i === at)); ul.children[at].scrollIntoView({ block: 'nearest' }); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (rows[at]) pick(rows[at].v); }
+        else if (e.key === 'Tab') closeCombo();
+      });
+      ul.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) pick(rows[+li.dataset.i].v); });
+      draw(); q.focus();
+    });
+    el.classList.add('combo-src'); el.tabIndex = -1; el.after(btn);
+    el.addEventListener('change', sync); el.addEventListener('focus', () => btn.focus());
+    if (isSel) new MutationObserver(sync).observe(el, { childList: true });
+    el._comboSync = sync; sync();
+  }
+  function startCombos() {
+    const scan = () => document.querySelectorAll('select, input[data-combo]').forEach(el => {
+      if (el._comboSync) { el._comboSync(); return; }
+      if (el.hasAttribute('data-plain') || el.multiple) return;
+      if (el.tagName === 'SELECT' && el.options.length < COMBO_MIN) return;
+      makeCombo(el);
+    });
+    let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 30); }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('mousedown', e => { if (comboPop && !comboPop.contains(e.target) && !e.target.closest('.combo-btn')) closeCombo(); });
+    window.addEventListener('scroll', e => { if (comboPop && !comboPop.contains(e.target)) closeCombo(); }, true);
+    window.addEventListener('resize', closeCombo);
+    scan();
+  }
+
   async function start({ base = '', active = '' } = {}) {
     checkVersion(base);
     document.body.insertAdjacentHTML('afterbegin', header(base, active));
@@ -79,6 +150,7 @@
     } else {
       BBM.me = { role: 'admin', approved: true };
     }
+    startCombos();
     try { await BBM.data.init(); }
     catch (e) { main.innerHTML = `<div class="card error">שגיאה בטעינת הנתונים: ${esc(e.message)}</div>`; return false; }
     return true;

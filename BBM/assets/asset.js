@@ -272,8 +272,7 @@
           ${edit && !E ? `<form class="link-form" id="linkForm" autocomplete="off">
             <input name="contact" list="contactList" placeholder="שם איש הקשר" required aria-label="איש קשר לשיוך">
             <datalist id="contactList">${data.holders().map(h => `<option value="${esc(h.name)}">`).join('')}</datalist>
-            <input name="role" list="roleList" placeholder="תפקיד (בוחרים או מקלידים)" maxlength="80" aria-label="תפקיד">
-            <datalist id="roleList">${data.contactRoles().map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+            <input name="role" data-combo="${esc(JSON.stringify(data.contactRoles()))}" placeholder="תפקיד מול הנכס" maxlength="80" aria-label="תפקיד מול הנכס">
             <button type="submit">+ שיוך איש קשר</button></form>
             <p class="hint">לכל איש קשר רושמים את התפקיד שלו מול הנכס הזה: שוכר, איש קשר מטעם העמותה, יזם וכד'. איש קשר חדש מוסיפים בדף "אנשי קשר".</p>` : ''}
         </section>` : ''}
