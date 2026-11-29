@@ -311,3 +311,11 @@ dialog.ask::backdrop { background: rgba(23,52,77,.45); }
 dialog.ask h2 { margin: 0 0 6px; font-size: 18px; }
 dialog.ask p { margin: 0 0 16px; color: var(--muted); }
 .ask-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* ---------- מה חדש (29.11) ---------- */
+.news-intro p { margin: 0 0 6px; font-size: 15.5px; }
+.news-body { font-size: 15.5px; line-height: 1.75; }
+.news-body h3 { font-size: 15px; margin: 16px 0 4px; color: var(--accent); }
+.news-body h3:first-child { margin-top: 0; }
+.news-body ul { margin: 0; padding-inline-start: 20px; }
+.news-body li { margin-bottom: 5px; }
