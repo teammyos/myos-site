@@ -304,3 +304,10 @@ details.notes-group { margin-top: 16px; }
 @media (max-width: 640px) { .contact-head { grid-template-columns: 1fr auto; } .contact-sub { grid-column: 1 / -1; order: 3; } }
 .copy-btn { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 0 6px; font-size: 14px; line-height: 1.5; cursor: pointer; color: var(--accent); vertical-align: baseline; }
 .copy-btn:hover { background: var(--accent-soft); }
+
+/* ---------- חלון שאלה (29.11) ---------- */
+dialog.ask { border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; max-width: 420px; width: calc(100% - 40px); box-shadow: 0 20px 60px rgba(23,52,77,.3); }
+dialog.ask::backdrop { background: rgba(23,52,77,.45); }
+dialog.ask h2 { margin: 0 0 6px; font-size: 18px; }
+dialog.ask p { margin: 0 0 16px; color: var(--muted); }
+.ask-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }

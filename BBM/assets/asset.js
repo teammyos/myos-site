@@ -3,12 +3,19 @@
   if (!(await ui.start({ base: '../', active: 'assets' }))) return;
   const esc = ui.esc, L = data.label, main = document.getElementById('main');
 
-  let dirty = false;
+  let dirty = false, leaveEdit = null;
+  // שינוי כלשהו בשדה במצב עריכה מסמן שיש מה לשמור
+  ['input', 'change'].forEach(t => main.addEventListener(t, () => { if (leaveEdit) dirty = true; }));
+  // Escape במצב עריכה: בלי שינויים – יוצאים; עם שינויים – שואלים אם לשמור
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !leaveEdit || document.querySelector('dialog[open]')) return;
+    e.preventDefault(); leaveEdit();
+  });
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   // E = מצב עריכה: אותה תצוגה בדיוק, והשדות הופכים לתיבות עריכה
   function render(E = false) {
-    dirty = false; document.body.classList.toggle('asset-editing', E);
+    dirty = false; leaveEdit = null; document.body.classList.toggle('asset-editing', E);
     const a = data.getAsset(ui.param('id'));
     if (!a) { main.innerHTML = `<div class="card error">הנכס לא נמצא. <a href="${ui.listUrl('../')}">חזרה לרשימה</a></div>`; return; }
     document.title = `${a.asset_number} · ${a.title || 'נכס'} · BBM`;
@@ -329,8 +336,6 @@
   // ---------- מצב עריכה: שדות תלויים, חלקות ושמירה ----------
   function wireEdit(a, holding) {
     const q = name => main.querySelector(`[name="${name}"]`);
-    main.addEventListener('input', () => { dirty = true; }, { once: true });
-    main.addEventListener('change', () => { dirty = true; }, { once: true });
     // שימוש מפורט תלוי בתחום השימוש
     function renderUseDetail() {
       const domain = q('use_domain').value, cur = q('use_detail') ? q('use_detail').value : a.use_detail;
@@ -353,8 +358,23 @@
     (a.parcels.length ? a.parcels : [{}]).forEach(parcelRow);
     document.getElementById('addParcel').onclick = () => parcelRow();
 
-    document.getElementById('cancelBtn').onclick = () => { render(false); window.scrollTo(0, 0); };
     const saveBtn = document.getElementById('saveBtn');
+    const exit = () => { render(false); window.scrollTo(0, 0); };
+    leaveEdit = () => {
+      if (!dirty) { exit(); return; }
+      let dlg = document.getElementById('leaveDlg');
+      if (!dlg) {
+        dlg = document.createElement('dialog'); dlg.id = 'leaveDlg'; dlg.className = 'ask';
+        dlg.innerHTML = `<h2>לשמור את השינויים?</h2><p>ערכת את הנכס ועוד לא שמרת.</p>
+          <div class="ask-actions"><button type="button" class="primary" data-a="save">שמירה</button>
+          <button type="button" data-a="drop">יציאה בלי לשמור</button><button type="button" class="link" data-a="stay">המשך עריכה</button></div>`;
+        document.body.appendChild(dlg);
+      }
+      dlg.onclick = ev => { const a = ev.target.dataset.a; if (!a) return; dlg.close();
+        if (a === 'save') document.getElementById('saveBtn').click(); else if (a === 'drop') exit(); };
+      dlg.showModal(); dlg.querySelector('[data-a=save]').focus();
+    };
+    document.getElementById('cancelBtn').onclick = leaveEdit;
     saveBtn.onclick = async () => {
       // יוצאים מהרשומה המלאה שבמסד ומחליפים רק את השדות שמופיעים בכרטיס – שדה שלא מוצג לא נדרס
       const raw = data._db.assets.find(x => x.id === a.id);
