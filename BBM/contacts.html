@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>אנשי קשר · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261129c">
+<link rel="stylesheet" href="css/app.css?v=20261129d">
 </head>
 <body>
 <div class="band">
@@ -22,9 +22,7 @@
 </div>
 <main class="under-band">
   <form class="card search" id="filters" autocomplete="off">
-    <input class="big" name="q" type="search" placeholder="חיפוש לפי שם, איש קשר, טלפון, מייל או כתובת נכס…" aria-label="חיפוש">
-    <div class="chips-row"><div class="chips" id="typeChips" role="group" aria-label="סוג"></div></div>
-    <input type="hidden" name="type" value="">
+    <input class="big" name="q" type="search" placeholder="חיפוש לפי שם, טלפון, מייל, תפקיד, או מספר וכתובת של נכס…" aria-label="חיפוש">
   </form>
 
   <section class="card" id="editCard" hidden>
@@ -46,12 +44,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261129c"></script>
-<script src="js/vendor/supabase.umd.js?v=20261129c"></script>
-<script src="js/lookups.js?v=20261129c"></script>
-<script src="js/demo-data.js?v=20261129c"></script>
-<script src="js/data.js?v=20261129c"></script>
-<script src="js/ui.js?v=20261129c"></script>
+<script src="js/config.js?v=20261129d"></script>
+<script src="js/vendor/supabase.umd.js?v=20261129d"></script>
+<script src="js/lookups.js?v=20261129d"></script>
+<script src="js/demo-data.js?v=20261129d"></script>
+<script src="js/data.js?v=20261129d"></script>
+<script src="js/ui.js?v=20261129d"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc, L = data.label;
@@ -79,23 +77,19 @@
         h.contract_end ? 'חוזה עד ' + ui.fmtDate(h.contract_end) : '', h.end_date ? 'עד ' + ui.fmtDate(h.end_date) : ''].filter(Boolean).map(esc).join(' · ')}</span></li>`;
 
   const nAssets = c => new Set(c.current.concat(c.linked).map(x => x.a.id)).size;
-  const ROLES = ['יזם', 'איש קשר', 'עורך דין', 'אחר'];
+  // תפקיד איש הקשר מול הנכס: בוחרים מהרשימה או מקלידים תפקיד אחר
+  const roleList = () => `<datalist id="roleList">${data.contactRoles().map(r => `<option value="${esc(r)}">`).join('')}</datalist>`;
   function render() {
     const all = build(), f = Object.fromEntries(new FormData(form));
-    const types = new Map(); all.forEach(c => { const k = c.holder_type || ''; types.set(k, (types.get(k) || 0) + 1); });
-    document.getElementById('typeChips').innerHTML = [['', 'הכול', all.length], ...[...types].filter(([k]) => k).map(([k, n]) => [k, L('holder_type', k), n]),
-      ...(types.get('') && types.size > 1 ? [['-', 'בלי סוג', types.get('')]] : [])]
-      .map(([k, t, n]) => `<button type="button" class="chip" data-type="${esc(k)}" aria-pressed="${(f.type || '') === k}">${esc(t)} <span class="n">${n}</span></button>`).join('');
     const q = norm(f.q).trim();
     shown = all.filter(c => {
-      if (f.type === '-' ? c.holder_type : f.type && c.holder_type !== f.type) return false;
       if (!q) return true;
-      const hay = norm([c.name, c.contact_name, c.phone, c.email, c.notes, ...c.current.concat(c.past, c.linked).map(x => `${x.a.asset_number} ${x.a.title} ${x.a.address}`)].join(' '));
+      const hay = norm([c.name, c.contact_name, c.phone, c.email, c.notes, ...c.linked.map(x => x.l.role), ...c.current.concat(c.past, c.linked).map(x => `${x.a.asset_number} ${x.a.title} ${x.a.address}`)].join(' '));
       return q.split(/\s+/).every(w => hay.includes(w));
     });
     document.getElementById('count').textContent = `${shown.length === all.length ? all.length : shown.length + ' מתוך ' + all.length} אנשי קשר`;
     if (!shown.length) { results.innerHTML = `<div class="card empty">${all.length ? 'לא נמצאו אנשי קשר לפי החיפוש' : 'עוד אין אנשי קשר. מחזיק שנוסף לנכס מופיע כאן אוטומטית.'}</div>`; return; }
-    results.innerHTML = `<datalist id="assetList">${canEdit && openId ? data.listAssets().map(a => `<option value="${esc(a.asset_number)}">${esc(a.title || a.address || '')}</option>`).join('') : ''}</datalist><div class="contacts">${shown.map(c => {
+    results.innerHTML = `${roleList()}<datalist id="assetList">${canEdit && openId ? data.listAssets().map(a => `<option value="${esc(a.asset_number)}">${esc(a.title || a.address || '')}</option>`).join('') : ''}</datalist><div class="contacts">${shown.map(c => {
       const open = c.id === openId;
       return `<article class="contact${open ? ' open' : ''}" data-id="${esc(c.id)}">
         <button type="button" class="contact-head" aria-expanded="${open}">
@@ -117,7 +111,7 @@
             ${l.role ? `<span class="tag">${esc(l.role)}</span>` : ''}${canEdit ? ` <button type="button" class="link" data-unlink="${esc(l.id)}">הסרת השיוך</button>` : ''}</li>`).join('')}</ul>` : ''}
           ${canEdit ? `<form class="link-form" data-link autocomplete="off">
             <input name="asset" list="assetList" placeholder="מספר נכס או כתובת" required aria-label="נכס לשיוך">
-            <select name="role" aria-label="תפקיד">${ROLES.map(r => `<option${(c.holder_type === 'developer' ? 'יזם' : 'איש קשר') === r ? ' selected' : ''}>${r}</option>`).join('')}</select>
+            <input name="role" list="roleList" placeholder="תפקיד מול הנכס" value="${c.holder_type === 'developer' ? 'יזם' : ''}" maxlength="80" aria-label="תפקיד">
             <button type="submit">+ שיוך לנכס</button></form>` : ''}
           ${c.past.length ? `<details class="more"><summary>נכסים שהחזיק בעבר (${c.past.length})</summary><ul class="links">${c.past.map(assetLine).join('')}</ul></details>` : ''}
           ${canEdit ? '<p class="sig-card-actions"><button type="button" class="primary" data-act="edit">✎ עריכה</button></p>' : ''}
@@ -125,7 +119,6 @@
       </article>`; }).join('')}</div>`;
   }
 
-  document.getElementById('typeChips').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (!b) return; form.elements.type.value = b.dataset.type; render(); });
   form.addEventListener('input', render);
   form.addEventListener('submit', e => e.preventDefault());
   results.addEventListener('click', e => {
@@ -156,7 +149,7 @@
     const a = data.listAssets().find(x => String(x.asset_number) === num);
     if (!a) { ui.toast('לא נמצא נכס עם המספר הזה. בוחרים נכס מהרשימה שנפתחת.', 'err'); return; }
     if (data.contactLinks().some(l => l.asset_id === a.id && l.holder_id === holderId)) { ui.toast('איש הקשר כבר משויך לנכס הזה', 'err'); return; }
-    try { await data.linkContact(a.id, holderId, lf.elements.role.value); ui.toast(`שויך לנכס ${a.asset_number}`); render(); }
+    try { await data.linkContact(a.id, holderId, lf.elements.role.value.trim()); ui.toast(`שויך לנכס ${a.asset_number}`); render(); }
     catch (err) { ui.toast('השיוך נכשל: ' + (err.message || err), 'err'); }
   });
   document.getElementById('exportBtn').onclick = () => ui.download(`אנשי-קשר-${new Date().toISOString().slice(0, 10)}.csv`, data.toCsv(shown, [

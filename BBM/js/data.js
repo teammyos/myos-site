@@ -251,6 +251,8 @@
   const linkContact = (asset_id, holder_id, role) => insertRow('asset_contacts', { asset_id, holder_id, role: role || null }, { created_by_name: demoStamp(), created_at: now() });
   const unlinkContact = id => remove('asset_contacts', { id });
   const contactLinks = () => db.asset_contacts || [];
+  // הצעות לתפקיד: רשימה קבועה + כל תפקיד שכבר הוקלד במערכת
+  const contactRoles = () => [...new Set(['שוכר', 'מחזיק', 'איש קשר מטעם העמותה', 'איש קשר מטעם המוסד', 'יזם', 'עורך דין', 'מנהל הנכס', 'שכן', ...contactLinks().map(l => l.role).filter(Boolean)])];
 
   // עדכון תהליך תמורה (רק השדות שנשלחו; התהליך יכול להיות משותף לכמה נכסים)
   async function saveConsideration(row) {
@@ -343,7 +345,7 @@
     holders: () => db.holders.slice().sort((a, b) => a.name.localeCompare(b.name, 'he')),
     complexes: () => db.complexes.slice(),
     nextAssetNumber, saveConsideration, displayName,
-    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, linkContact, unlinkContact, contactLinks,
+    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, linkContact, unlinkContact, contactLinks, contactRoles,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
     saveHolder, saveHolding, deleteHolding, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,

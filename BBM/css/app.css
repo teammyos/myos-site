@@ -321,4 +321,4 @@ dialog.ask p { margin: 0 0 16px; color: var(--muted); }
 .news-body li { margin-bottom: 5px; }
 .link-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .link-form input { flex: 1 1 200px; min-width: 0; }
-.link-form select { flex: 0 0 auto; width: auto; }
+.link-form input[name=role] { flex: 1 1 170px; }

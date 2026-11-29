@@ -272,9 +272,10 @@
           ${edit && !E ? `<form class="link-form" id="linkForm" autocomplete="off">
             <input name="contact" list="contactList" placeholder="שם איש הקשר" required aria-label="איש קשר לשיוך">
             <datalist id="contactList">${data.holders().map(h => `<option value="${esc(h.name)}">`).join('')}</datalist>
-            <select name="role" aria-label="תפקיד">${['איש קשר', 'יזם', 'עורך דין', 'אחר'].map(r => `<option>${r}</option>`).join('')}</select>
+            <input name="role" list="roleList" placeholder="תפקיד (בוחרים או מקלידים)" maxlength="80" aria-label="תפקיד">
+            <datalist id="roleList">${data.contactRoles().map(r => `<option value="${esc(r)}">`).join('')}</datalist>
             <button type="submit">+ שיוך איש קשר</button></form>
-            <p class="hint">איש קשר שאינו מחזיק בנכס: יזם, עורך דין וכד'. איש קשר חדש מוסיפים בדף "אנשי קשר".</p>` : ''}
+            <p class="hint">לכל איש קשר רושמים את התפקיד שלו מול הנכס הזה: שוכר, איש קשר מטעם העמותה, יזם וכד'. איש קשר חדש מוסיפים בדף "אנשי קשר".</p>` : ''}
         </section>` : ''}
         ${E || a.institution_name || a.institution_code ? `<section class="card"><h2>מוסד</h2><dl class="fields">
           ${row('שם מוסד', inp('institution_name', esc(a.institution_name)))}
@@ -343,7 +344,7 @@
       const name = lf.elements.contact.value.trim(), h = data.holders().find(x => x.name === name);
       if (!h) { ui.toast('לא נמצא איש קשר בשם הזה. בוחרים מהרשימה שנפתחת.', 'err'); return; }
       if (a.contacts.some(x => x.holder_id === h.id)) { ui.toast('איש הקשר כבר משויך לנכס', 'err'); return; }
-      act(() => data.linkContact(a.id, h.id, lf.elements.role.value), 'holders', 'איש הקשר שויך');
+      act(() => data.linkContact(a.id, h.id, lf.elements.role.value.trim()), 'holders', 'איש הקשר שויך');
     });
     main.querySelectorAll('#panel-holders [data-unlink]').forEach(b => b.addEventListener('click', () => {
       if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאישור'; return; }
