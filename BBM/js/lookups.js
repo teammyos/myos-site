@@ -60,7 +60,7 @@ window.BBM_LOOKUPS = {
   holder_type: [
     ['association', 'עמותה'], ['edu_institution', 'מוסד חינוך'], ['municipal_body', 'גוף עירוני'],
     ['business', 'חברה / עסק'], ['private_person', 'אדם פרטי'], ['government', 'משרד ממשלתי'],
-    ['other', 'אחר']
+    ['developer', 'יזם'], ['other', 'אחר']
   ],
   holding_method: [
     ['allocation', 'הקצאה'], ['rent', 'שכירות'], ['use_permit', 'רשות שימוש'],

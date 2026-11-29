@@ -319,3 +319,6 @@ dialog.ask p { margin: 0 0 16px; color: var(--muted); }
 .news-body h3:first-child { margin-top: 0; }
 .news-body ul { margin: 0; padding-inline-start: 20px; }
 .news-body li { margin-bottom: 5px; }
+.link-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.link-form input { flex: 1 1 200px; min-width: 0; }
+.link-form select { flex: 0 0 auto; width: auto; }

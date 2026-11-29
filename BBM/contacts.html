@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>אנשי קשר · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261129b">
+<link rel="stylesheet" href="css/app.css?v=20261129c">
 </head>
 <body>
 <div class="band">
@@ -46,12 +46,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261129b"></script>
-<script src="js/vendor/supabase.umd.js?v=20261129b"></script>
-<script src="js/lookups.js?v=20261129b"></script>
-<script src="js/demo-data.js?v=20261129b"></script>
-<script src="js/data.js?v=20261129b"></script>
-<script src="js/ui.js?v=20261129b"></script>
+<script src="js/config.js?v=20261129c"></script>
+<script src="js/vendor/supabase.umd.js?v=20261129c"></script>
+<script src="js/lookups.js?v=20261129c"></script>
+<script src="js/demo-data.js?v=20261129c"></script>
+<script src="js/data.js?v=20261129c"></script>
+<script src="js/ui.js?v=20261129c"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc, L = data.label;
@@ -62,12 +62,14 @@
 
   // איש קשר = רשומת "מחזיק". לכל אחד: הנכסים שהוא מחזיק היום, ונכסים שהחזיק בעבר
   function build() {
-    const by = new Map(data.holders().map(h => [h.id, { ...h, current: [], past: [] }]));
+    const by = new Map(data.holders().map(h => [h.id, { ...h, current: [], past: [], linked: [] }]));
     data.listAssets().forEach(a => a.holdings.forEach(h => {
       const c = by.get(h.holder_id); if (!c) return;
       const isCur = a.current_holding && a.current_holding.id === h.id;
       (isCur ? c.current : c.past).push({ a, h });
     }));
+    const assets = new Map(data.listAssets().map(a => [a.id, a]));
+    data.contactLinks().forEach(l => { const c = by.get(l.holder_id), a = assets.get(l.asset_id); if (c && a) c.linked.push({ a, l }); });
     return [...by.values()].sort((x, y) => x.name.localeCompare(y.name, 'he'));
   }
   const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳\-]/g, '');
@@ -76,6 +78,8 @@
       <span class="hint">${[L('holding_method', h.holding_method), h.monthly_fee != null ? `${ui.fmtNum(h.monthly_fee)} ₪ לחודש` : '',
         h.contract_end ? 'חוזה עד ' + ui.fmtDate(h.contract_end) : '', h.end_date ? 'עד ' + ui.fmtDate(h.end_date) : ''].filter(Boolean).map(esc).join(' · ')}</span></li>`;
 
+  const nAssets = c => new Set(c.current.concat(c.linked).map(x => x.a.id)).size;
+  const ROLES = ['יזם', 'איש קשר', 'עורך דין', 'אחר'];
   function render() {
     const all = build(), f = Object.fromEntries(new FormData(form));
     const types = new Map(); all.forEach(c => { const k = c.holder_type || ''; types.set(k, (types.get(k) || 0) + 1); });
@@ -86,18 +90,18 @@
     shown = all.filter(c => {
       if (f.type === '-' ? c.holder_type : f.type && c.holder_type !== f.type) return false;
       if (!q) return true;
-      const hay = norm([c.name, c.contact_name, c.phone, c.email, c.notes, ...c.current.concat(c.past).map(x => `${x.a.asset_number} ${x.a.title} ${x.a.address}`)].join(' '));
+      const hay = norm([c.name, c.contact_name, c.phone, c.email, c.notes, ...c.current.concat(c.past, c.linked).map(x => `${x.a.asset_number} ${x.a.title} ${x.a.address}`)].join(' '));
       return q.split(/\s+/).every(w => hay.includes(w));
     });
     document.getElementById('count').textContent = `${shown.length === all.length ? all.length : shown.length + ' מתוך ' + all.length} אנשי קשר`;
     if (!shown.length) { results.innerHTML = `<div class="card empty">${all.length ? 'לא נמצאו אנשי קשר לפי החיפוש' : 'עוד אין אנשי קשר. מחזיק שנוסף לנכס מופיע כאן אוטומטית.'}</div>`; return; }
-    results.innerHTML = `<div class="contacts">${shown.map(c => {
+    results.innerHTML = `<datalist id="assetList">${canEdit && openId ? data.listAssets().map(a => `<option value="${esc(a.asset_number)}">${esc(a.title || a.address || '')}</option>`).join('') : ''}</datalist><div class="contacts">${shown.map(c => {
       const open = c.id === openId;
       return `<article class="contact${open ? ' open' : ''}" data-id="${esc(c.id)}">
         <button type="button" class="contact-head" aria-expanded="${open}">
           <span class="contact-name"><strong>${esc(c.name)}</strong>${c.holder_type ? ` <span class="tag">${esc(L('holder_type', c.holder_type))}</span>` : ''}</span>
           <span class="contact-sub">${esc([c.contact_name && c.contact_name !== c.name ? c.contact_name : '', c.phone].filter(Boolean).join(' · '))}</span>
-          <span class="pill ${c.current.length ? 'info' : ''}">${c.current.length === 1 ? 'נכס אחד' : c.current.length + ' נכסים'}</span>
+          <span class="pill ${nAssets(c) ? 'info' : ''}">${nAssets(c) === 1 ? 'נכס אחד' : nAssets(c) + ' נכסים'}</span>
         </button>
         ${open ? `<div class="contact-body">
           <dl class="sig-kv">
@@ -106,8 +110,15 @@
             <div><dt>מייל</dt><dd>${c.email ? `<a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a> <button type="button" class="copy-btn" data-copy="${esc(c.email)}" title="העתקת כתובת המייל" aria-label="העתקת כתובת המייל">⧉</button>` : '<span class="muted">—</span>'}</dd></div>
           </dl>
           ${c.notes ? `<p class="sig-card-note"><span class="muted">הערות:</span> ${esc(c.notes)}</p>` : ''}
-          <h3>נכסים שמחזיק היום</h3>
-          ${c.current.length ? `<ul class="links">${c.current.map(assetLine).join('')}</ul>` : '<p class="empty">לא מחזיק כרגע בנכס</p>'}
+          ${c.current.length || !c.linked.length ? `<h3>נכסים שמחזיק היום</h3>
+          ${c.current.length ? `<ul class="links">${c.current.map(assetLine).join('')}</ul>` : '<p class="empty">לא מחזיק כרגע בנכס</p>'}` : ''}
+          ${c.linked.length || canEdit ? '<h3>נכסים משויכים (לא כמחזיק)</h3>' : ''}
+          ${c.linked.length ? `<ul class="links">${c.linked.map(({ a, l }) => `<li><a href="assets/asset.html?id=${encodeURIComponent(a.id)}#holders"><strong>${esc(a.asset_number)}</strong> · ${esc(a.title || a.address || '')}</a>
+            ${l.role ? `<span class="tag">${esc(l.role)}</span>` : ''}${canEdit ? ` <button type="button" class="link" data-unlink="${esc(l.id)}">הסרת השיוך</button>` : ''}</li>`).join('')}</ul>` : ''}
+          ${canEdit ? `<form class="link-form" data-link autocomplete="off">
+            <input name="asset" list="assetList" placeholder="מספר נכס או כתובת" required aria-label="נכס לשיוך">
+            <select name="role" aria-label="תפקיד">${ROLES.map(r => `<option${(c.holder_type === 'developer' ? 'יזם' : 'איש קשר') === r ? ' selected' : ''}>${r}</option>`).join('')}</select>
+            <button type="submit">+ שיוך לנכס</button></form>` : ''}
           ${c.past.length ? `<details class="more"><summary>נכסים שהחזיק בעבר (${c.past.length})</summary><ul class="links">${c.past.map(assetLine).join('')}</ul></details>` : ''}
           ${canEdit ? '<p class="sig-card-actions"><button type="button" class="primary" data-act="edit">✎ עריכה</button></p>' : ''}
         </div>` : ''}
@@ -127,14 +138,31 @@
       return;
     }
     const art = e.target.closest('.contact'); if (!art) return;
+    const un = e.target.closest('[data-unlink]');
+    if (un) {   // הסרת שיוך: לחיצה שנייה מאשרת
+      if (!un.dataset.sure) { un.dataset.sure = '1'; un.textContent = 'ללחוץ שוב לאישור'; return; }
+      data.unlinkContact(un.dataset.unlink).then(() => { ui.toast('השיוך הוסר'); render(); }, err => ui.toast('ההסרה נכשלה: ' + (err.message || err), 'err'));
+      return;
+    }
+    if (e.target.closest('[data-link]')) return;
     if (e.target.closest('[data-act=edit]')) { openEdit(build().find(c => c.id === art.dataset.id)); return; }
     if (!e.target.closest('.contact-head')) return;
     openId = openId === art.dataset.id ? '' : art.dataset.id; render();
   });
+  results.addEventListener('submit', async e => {
+    const lf = e.target.closest('[data-link]'); if (!lf) return;
+    e.preventDefault();
+    const holderId = lf.closest('.contact').dataset.id, num = lf.elements.asset.value.trim();
+    const a = data.listAssets().find(x => String(x.asset_number) === num);
+    if (!a) { ui.toast('לא נמצא נכס עם המספר הזה. בוחרים נכס מהרשימה שנפתחת.', 'err'); return; }
+    if (data.contactLinks().some(l => l.asset_id === a.id && l.holder_id === holderId)) { ui.toast('איש הקשר כבר משויך לנכס הזה', 'err'); return; }
+    try { await data.linkContact(a.id, holderId, lf.elements.role.value); ui.toast(`שויך לנכס ${a.asset_number}`); render(); }
+    catch (err) { ui.toast('השיוך נכשל: ' + (err.message || err), 'err'); }
+  });
   document.getElementById('exportBtn').onclick = () => ui.download(`אנשי-קשר-${new Date().toISOString().slice(0, 10)}.csv`, data.toCsv(shown, [
     { title: 'שם', value: c => c.name }, { title: 'סוג', value: c => L('holder_type', c.holder_type) }, { title: 'איש קשר', value: c => c.contact_name },
     { title: 'טלפון', value: c => c.phone }, { title: 'מייל', value: c => c.email },
-    { title: 'נכסים שמחזיק היום', value: c => c.current.map(x => x.a.asset_number).join(', ') }, { title: 'הערות', value: c => c.notes }]));
+    { title: 'נכסים שמחזיק היום', value: c => c.current.map(x => x.a.asset_number).join(', ') }, { title: 'נכסים משויכים', value: c => c.linked.map(x => x.a.asset_number).join(', ') }, { title: 'הערות', value: c => c.notes }]));
 
   // ---------- הוספה ועריכה ----------
   const editCard = document.getElementById('editCard'), ef = document.getElementById('editForm'), del = document.getElementById('deleteBtn');
@@ -145,7 +173,7 @@
     document.getElementById('typeWrap').innerHTML = ui.selectHtml('holder_type', 'holder_type', c ? c.holder_type : '');
     ['name', 'contact_name', 'phone', 'email', 'notes'].forEach(k => { ef.elements[k].value = (c && c[k]) || ''; });
     // מחיקה: רק מנהל, ורק איש קשר שלא קשור לשום נכס (גם לא בעבר)
-    del.hidden = !(c && isAdmin && !c.current.length && !c.past.length); delete del.dataset.sure; del.textContent = 'מחיקת איש הקשר';
+    del.hidden = !(c && isAdmin && !c.current.length && !c.past.length && !c.linked.length); delete del.dataset.sure; del.textContent = 'מחיקת איש הקשר';
     editCard.hidden = false; editCard.scrollIntoView({ block: 'start' }); ef.elements.name.focus();
   }
   if (canEdit) { const nb = document.getElementById('newBtn'); nb.hidden = false; nb.onclick = () => openEdit(null); }

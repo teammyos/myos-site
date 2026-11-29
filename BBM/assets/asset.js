@@ -265,6 +265,17 @@
             ${row('הנכס מנוהל בידי', inp('managed_by'))}
           </dl>
           <p class="hint">החלפת המחזיק או ניקוי השדה לא מוחקים את המחזיק הקודם: ההחזקה שלו נסגרת בתאריך של היום ונשמרת בהיסטוריה. פרטי איש הקשר (טלפון, מייל) נערכים בדף "אנשי קשר".</p>` : holdingsHtml}</section>
+        ${a.contacts.length || (edit && !E) ? `<section class="card"><h2>אנשי קשר של הנכס</h2>
+          ${a.contacts.length ? `<ul class="links">${a.contacts.map(x => `<li><strong><a href="../contacts.html?id=${encodeURIComponent(x.holder.id)}">${esc(x.holder.name)}</a></strong>
+            ${x.role ? `<span class="tag">${esc(x.role)}</span>` : ''} ${x.holder.phone ? `<a href="tel:${esc(String(x.holder.phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(x.holder.phone)}</a>` : ''}
+            ${edit && !E ? `<button type="button" class="link" data-unlink="${esc(x.id)}">הסרת השיוך</button>` : ''}</li>`).join('')}</ul>` : '<p class="empty">לא שויכו אנשי קשר</p>'}
+          ${edit && !E ? `<form class="link-form" id="linkForm" autocomplete="off">
+            <input name="contact" list="contactList" placeholder="שם איש הקשר" required aria-label="איש קשר לשיוך">
+            <datalist id="contactList">${data.holders().map(h => `<option value="${esc(h.name)}">`).join('')}</datalist>
+            <select name="role" aria-label="תפקיד">${['איש קשר', 'יזם', 'עורך דין', 'אחר'].map(r => `<option>${r}</option>`).join('')}</select>
+            <button type="submit">+ שיוך איש קשר</button></form>
+            <p class="hint">איש קשר שאינו מחזיק בנכס: יזם, עורך דין וכד'. איש קשר חדש מוסיפים בדף "אנשי קשר".</p>` : ''}
+        </section>` : ''}
         ${E || a.institution_name || a.institution_code ? `<section class="card"><h2>מוסד</h2><dl class="fields">
           ${row('שם מוסד', inp('institution_name', esc(a.institution_name)))}
           ${row('סמל מוסד', inp('institution_code', esc(a.institution_code), 'text', 'inputmode="numeric"'))}
@@ -325,6 +336,19 @@
 
     const eb = document.getElementById('editBtn'); if (eb) eb.onclick = () => render(true);
     if (E) wireEdit(a, holding);
+
+    const lf = document.getElementById('linkForm');
+    if (lf) lf.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = lf.elements.contact.value.trim(), h = data.holders().find(x => x.name === name);
+      if (!h) { ui.toast('לא נמצא איש קשר בשם הזה. בוחרים מהרשימה שנפתחת.', 'err'); return; }
+      if (a.contacts.some(x => x.holder_id === h.id)) { ui.toast('איש הקשר כבר משויך לנכס', 'err'); return; }
+      act(() => data.linkContact(a.id, h.id, lf.elements.role.value), 'holders', 'איש הקשר שויך');
+    });
+    main.querySelectorAll('#panel-holders [data-unlink]').forEach(b => b.addEventListener('click', () => {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאישור'; return; }
+      act(() => data.unlinkContact(b.dataset.unlink), 'holders', 'השיוך הוסר');
+    }));
 
     const del = document.getElementById('delBtn');
     if (del) del.onclick = async () => {

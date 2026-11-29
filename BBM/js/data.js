@@ -7,7 +7,7 @@
  */
 (function () {
   const TABLES = ['complexes', 'parcels', 'holders', 'assets', 'asset_parcels', 'asset_holdings',
-    'considerations', 'consideration_assets', 'consideration_surveys', 'asset_notes', 'asset_processes'];
+    'considerations', 'consideration_assets', 'consideration_surveys', 'asset_notes', 'asset_processes', 'asset_contacts'];
 
   // תהליכים בנכס: סוגים וסטטוסים (קוד יציב + כיתוב). סוג שאינו ברשימה מוצג כמו שהוא.
   const PROCESS_TYPES = [['legal_trespass', 'טיפול משפטי בפולש'], ['expropriation_5_7', 'פרסום הפקעה (סעיפים 5 ו-7)'],
@@ -170,6 +170,8 @@
       children: activeAssets().filter(c => c.parent_asset_id === a.id),
       complex: a.complex_id ? byId('complexes', a.complex_id) : null,
       holdings, current_holding: current,
+      // אנשי קשר שמשויכים לנכס בלי להחזיק בו (יזם, עורך דין וכד')
+      contacts: (db.asset_contacts || []).filter(x => x.asset_id === a.id).map(x => ({ ...x, holder: byId('holders', x.holder_id) })).filter(x => x.holder),
       past_holdings: holdings.filter(h => h !== current),
       contract_status: contractStatus(current),
       monthly_fee: current ? current.monthly_fee : null,
@@ -245,6 +247,10 @@
     db.asset_processes[i] = saved; return saved;
   }
   const deleteProcess = id => remove('asset_processes', { id });
+  // שיוך איש קשר לנכס (לא החזקה)
+  const linkContact = (asset_id, holder_id, role) => insertRow('asset_contacts', { asset_id, holder_id, role: role || null }, { created_by_name: demoStamp(), created_at: now() });
+  const unlinkContact = id => remove('asset_contacts', { id });
+  const contactLinks = () => db.asset_contacts || [];
 
   // עדכון תהליך תמורה (רק השדות שנשלחו; התהליך יכול להיות משותף לכמה נכסים)
   async function saveConsideration(row) {
@@ -337,7 +343,7 @@
     holders: () => db.holders.slice().sort((a, b) => a.name.localeCompare(b.name, 'he')),
     complexes: () => db.complexes.slice(),
     nextAssetNumber, saveConsideration, displayName,
-    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess,
+    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, linkContact, unlinkContact, contactLinks,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
     saveHolder, saveHolding, deleteHolding, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
