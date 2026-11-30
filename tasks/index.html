@@ -70,6 +70,19 @@ select.chip{width:auto;padding:3px 8px}
 .newt2 small{font-size:10.5px;color:var(--mut);font-weight:400}
 .chip.big{padding:6px 14px;font-size:13.5px}
 .dlg.wd{width:640px}
+.cmi{padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.cmr{margin:6px 0 0;margin-inline-start:12px;padding-inline-start:10px;border-inline-start:2px solid var(--line);font-size:13.5px}
+.cmm,.cma{color:var(--mut);font-size:12px}
+.cma{margin-top:2px}
+.cma a{color:var(--mut);cursor:pointer}
+.cma a:hover{color:var(--acc)}
+.cmb{white-space:pre-wrap;overflow-wrap:anywhere}
+.cmw{padding:10px 0 2px}
+.cmw textarea{width:100%;resize:none;overflow:auto;min-height:36px}
+.cmbar{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.cmq{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--mut);border-inline-start:2px solid var(--acc);padding-inline-start:8px;margin-bottom:6px}
+.cmq span{flex:1;min-width:0}
+.cmq a{cursor:pointer;color:var(--mut)}
 .urole{margin-top:3px;font-size:12px;color:var(--mut);display:grid;gap:1px}
 .urole b{display:inline-block;min-width:42px;font-weight:500;color:var(--ink)}
 .sxrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -209,7 +222,7 @@ const fmtD = s => { if (!s) return ''; if (s === today()) return 'היום'; if 
   return new Date(s + 'T12:00').toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const fmtT = s => new Date(s).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-const ERR = { last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
+const ERR = { bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
   stale_version: 'מישהו עדכן את המשימה בינתיים. רענן ונסה שוב', user_not_found: 'אין משתמש רשום עם המייל הזה. הוא צריך להירשם קודם',
   not_approved: 'החשבון ממתין לאישור מנהל', managers_only: 'רק מנהל המרחב יכול לעשות את זה', step_not_active: 'הפעולה כבר לא פעילה. רענן',
   later_step_done: 'אי אפשר לבטל: כבר בוצעה פעולה מאוחרת יותר', not_found: 'המשימה לא נמצאה או שאין לך גישה אליה', admins_only: 'רק מנהל מערכת',
@@ -218,7 +231,7 @@ const ERR = { last_manager: 'חייב להישאר לפחות מנהל אחד ב
 const errMsg = e => { const m = String(e && e.message || e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return 'משהו השתבש: ' + m; };
 
 const S = { me: null, profile: null, spaces: [], members: [], people: [], projects: [], board: [], profiles: [], invites: [], recs: [], feedback: [], delreqs: [], q: '', adv: false, cal: { y: new Date().getFullYear(), m: new Date().getMonth(), day: null, mine: false },
-  view: 'list', space: null, sel: null, det: null, f: { whose: 'me', st: '', who: '', overdue: false, when: '', project: '', status: '', owner: '', from: '', to: '', prio: '', sort: '' }, showDone: false, showNod: true, showTl: false, adding: false, demo: false };
+  view: 'list', space: null, sel: null, det: null, f: { whose: 'me', st: '', who: '', overdue: false, when: '', project: '', status: '', owner: '', from: '', to: '', prio: '', sort: '' }, cm: { open: null, doneOpen: false, reply: null, to: undefined, del: null, text: '' }, showDone: false, showNod: true, showTl: false, adding: false, demo: false };
 let api;
 
 /* ------------------------------------------------------------ שרת אמיתי */
@@ -250,10 +263,10 @@ function realApi() {
       return { spaces, members, people, projects, board, profiles, invites, recs, feedback, delreqs };
     },
     async task(id) {
-      const [steps, followups, events] = await Promise.all([
+      const [steps, followups, events, comments] = await Promise.all([
         q(sb.from('steps').select('*').eq('task_id', id).order('position')), q(sb.from('followups').select('*').eq('task_id', id).order('noted_at')),
-        q(sb.from('events').select('*').eq('task_id', id).order('id'))]);
-      return { steps, followups, events };
+        q(sb.from('events').select('*').eq('task_id', id).order('id')), q(sb.from('comments').select('*').eq('task_id', id).order('created_at'))]);
+      return { steps, followups, events, comments };
     }
   };
 }
@@ -278,14 +291,14 @@ const peopleOpts = (sp, sel) => S.people.filter(p => p.space_id === sp && (p.act
 
 // בצד: רק "איפה אני" (מרחב) ומסכים נפרדים. כל הסינון ("אצל מי" ו"מצב") בסרגל שמעל הרשימה.
 const VIEWS = [['list', 'משימות', '📋'], ['cal', 'לוח שנה', '📅'], ['rec', 'חוזרות', '🔁'], ['trash', 'סל מחזור', '🗑']];
-const STS = [['', 'פתוחות', 'כל המשימות הפתוחות'], ['day', '★ להיום', 'משימות שסימנת בכוכב כדי לעבוד עליהן היום'], ['waiting', 'ממתינות', 'משימות שמחכות למישהו אחר'], ['undecided', 'לבירור', 'משימות בלי צעד הבא'], ['overdue', 'באיחור', 'התאריך שלהן כבר עבר'], ['done', 'הסתיימו', 'משימות שהסתיימו או בוטלו']];
+const STS = [['', 'פתוחות', 'כל המשימות הפתוחות'], ['day', '★ להיום', 'משימות שסימנת בכוכב כדי לעבוד עליהן היום'], ['waiting', 'ממתינות', 'משימות שמחכות למישהו אחר'], ['undecided', 'לבירור', 'משימות בלי צעד הבא'], ['overdue', 'באיחור', 'התאריך שלהן כבר עבר'], ['cm', 'הערות אליי', 'משימות שנכתבה בהן הערה אליך, ועוד לא ענית עליה'], ['done', 'הסתיימו', 'משימות שהסתיימו או בוטלו']];
 const PAST = 'אי אפשר לקבוע תאריך שכבר עבר';
 function inView(t, v) {
   if (v === 'trash') return !!t.deleted_at;
   if (t.deleted_at) return false;
   if (v === 'done') return t.state !== 'open';
   if (t.state !== 'open') return false;
-  if (v === 'mine') return t.status === 'undecided' ? P(t.owner_id).user_id === S.me : P(t.doer_id).user_id === S.me || waitMe(t);
+  if (v === 'mine') return !!t.cm_me || (t.status === 'undecided' ? P(t.owner_id).user_id === S.me : P(t.doer_id).user_id === S.me || waitMe(t));
   if (v === 'day') return t.my_day;
   if (v === 'waiting') return t.status === 'waiting';
   if (v === 'undecided') return t.status === 'undecided';
@@ -298,7 +311,7 @@ function whoseOk(t) { const w = S.f.whose; if (!w) return true;
   const u = P(w).user_id, same = id => !!id && (id === w || (!!u && P(id).user_id === u));
   return t.state !== 'open' || t.status === 'undecided' ? same(t.owner_id) : same(t.doer_id) || same(t.waiting_person_id); }
 function stOk(t, st) { if (t.deleted_at) return false; if (st === 'done') return t.state !== 'open'; if (t.state !== 'open') return false;
-  return st === 'day' ? !!t.my_day : st === 'waiting' ? t.status === 'waiting' : st === 'undecided' ? t.status === 'undecided' : st === 'overdue' ? !!t.overdue : true; }
+  return st === 'day' ? !!t.my_day : st === 'waiting' ? t.status === 'waiting' : st === 'undecided' ? t.status === 'undecided' : st === 'overdue' ? !!t.overdue : st === 'cm' ? !!t.cm_me : true; }
 // מבצע: בלי ברירת מחדל, חייבים לבחור. חוץ ממרחב שיש בו רק אדם אחד.
 const doerOpts = (sp, sel) => { const act = S.people.filter(p => p.space_id === sp && p.active); if (!sel && act.length === 1) sel = act[0].id; return `<option value="" ${sel ? '' : 'selected'}>בחר מבצע…</option>` + peopleOpts(sp, sel); };
 function passF(t) {
@@ -430,6 +443,7 @@ function rowHtml(t) {
   if (t.due_date && !fin) chips.push(`<span class="chip plain ${t.overdue ? 'red' : ''}" title="${t.status === 'waiting' ? 'תאריך המעקב הבא' : 'עד מתי הפעולה'}${t.overdue ? ' – עבר' : ''}">${t.status === 'waiting' ? 'מעקב ' : ''}${fmtD(t.due_date)}</span>`);
   if (waitMe(t)) chips.push('<span class="chip plain on" title="מישהו רשם שהוא מחכה לתשובה ממך">מחכים לתשובה ממך</span>');
   if (t.status === 'waiting') chips.push(`<span class="chip plain amb" title="על מי מחכים, וכמה פניות כבר תועדו">ממתין${t.waiting_on ? ': ' + esc(t.waiting_on) : ''}${t.followups ? ' · ' + t.followups + ' פניות' : ''}</span>`);
+  if (t.cm_me) chips.push('<span class="chip plain amb" title="נכתבה אליך הערה במשימה הזאת, ועוד לא ענית עליה">הערה אליך</span>');
   if (t.status === 'undecided') chips.push('<span class="chip plain amb" title="אין פעולה פעילה. הבעלים של המשימה צריך לקבוע צעד הבא">לבירור – מה הצעד הבא?</span>');
   if (t.state === 'cancelled') chips.push('<span class="chip plain">בוטלה</span>');
   if (!fin && t.doer_id && P(t.doer_id).user_id !== S.me && t.status !== 'waiting') chips.push(`<span class="chip plain" title="מי מבצע את הפעולה עכשיו">אצל ${esc(P(t.doer_id).name)}</span>`);
@@ -463,7 +477,7 @@ function renderList() {
   if (S.view === 'rec') return renderRecs();
   if (S.view === 'cal') return renderCal();
   const sp = S.space ? spaceOf(S.space) : null, searching = !!S.q.trim(), trash = S.view === 'trash', f = S.f, solo = !!sp && sp.kind === 'personal', st = trash ? '' : f.st, fin = st === 'done';
-  const base = S.board.filter(inSpace), pick = (t, s) => stOk(t, s) && (solo || whoseOk(t));
+  const base = S.board.filter(inSpace), pick = (t, s) => stOk(t, s) && (solo || s === 'cm' || whoseOk(t));
   const rows = base.filter(t => (trash ? !!t.deleted_at : searching ? !t.deleted_at : pick(t, st)) && (trash || passF(t)) && matchQ(t)).sort(fin || trash ? (a, b) => b.updated_at.localeCompare(a.updated_at) : sortT);
   const canAdd = !fin && !trash, addSp = S.space || personal();
   const tableOn = S.table && !narrow(); if (tableOn && !(fin || trash)) rows.sort(sortU);
@@ -472,12 +486,13 @@ function renderList() {
   const whoList = (S.space ? S.people.filter(p => p.space_id === S.space && p.active) : S.people.filter((p, i, a) => p.user_id && p.active && a.findIndex(x => x.user_id === p.user_id) === i)).filter(p => p.user_id !== S.me);
   const projs = S.projects.filter(p => !S.space || p.space_id === S.space);
   const advOn = f.when || f.prio || f.sort || f.project || f.owner || f.from || f.to, ownerList = whoList.filter(p => p.user_id);
-  const cn = s => { if (!['day', 'waiting', 'undecided', 'overdue'].includes(s)) return ''; const n = base.filter(t => pick(t, s)).length; return n ? ` <b${s === 'overdue' && st !== s ? ' style="color:var(--red)"' : ''}>${n}</b>` : ''; };
+  const cnN = s => base.filter(t => pick(t, s)).length;
+  const cn = s => { if (!['day', 'waiting', 'undecided', 'overdue', 'cm'].includes(s)) return ''; const n = base.filter(t => pick(t, s)).length; return n ? ` <b${s === 'overdue' && st !== s ? ' style="color:var(--red)"' : ''}>${n}</b>` : ''; };
   const others = !searching && !trash && !solo && f.whose === 'me' && !rows.length ? base.filter(t => stOk(t, st) && passF(t)).length : 0;
   $('#list').innerHTML = `<h1>${searching ? 'תוצאות חיפוש' : trash ? 'סל מחזור' : sp ? esc(sp.name) : 'כל המרחבים'} <small>${searching || trash ? (sp ? esc(sp.name) : 'כל המרחבים') : ''}</small><span class="sp"></span>${sp && sp.kind === 'team' && !searching ? `<button class="out sm" id="sp_mng" title="חברים, הזמנות, פרויקטים והגדרות המרחב">⚙ ${iManage(sp.id) ? 'ניהול המרחב והוספת עובדים' : 'פרטי המרחב'}</button>` : ''}<button class="out sm" id="tg_tbl" title="${S.table ? 'חזרה לרשימה הרגילה' : 'טבלה: שורה אחת לכל משימה, לפי דחיפות'}">${S.table ? '☰ רשימה' : '▦ טבלה'}</button><input type="text" id="s_q" placeholder="🔍 חיפוש" value="${esc(S.q)}" style="width:150px;font-size:13px;padding:5px 10px;border-radius:16px" autocomplete="off"><small>${rows.length || ''}</small></h1>
     ${trash && !searching ? '' : `<div class="filters">
       ${solo ? '' : `<select class="chip on" id="f_whose" title="אצל מי המשימות: אצלי, אצל כולם, או אצל עובד מסוים"><option value="me" ${f.whose === 'me' ? 'selected' : ''}>אצלי</option><option value="" ${f.whose === '' ? 'selected' : ''}>כל העובדים</option>${whoList.map(p => `<option value="${p.id}" ${f.whose === p.id ? 'selected' : ''}>אצל ${esc(p.name)}</option>`).join('')}</select>`}
-      ${STS.map(s => `<span class="chip ${st === s[0] ? 'on' : ''}" data-st="${s[0]}" title="${s[2]}">${s[1]}${cn(s[0])}</span>`).join('')}
+      ${STS.map(s => s[0] === 'cm' && st !== 'cm' && !cnN('cm') ? '' : `<span class="chip ${st === s[0] ? 'on' : ''}" data-st="${s[0]}" title="${s[2]}">${s[1]}${cn(s[0])}</span>`).join('')}
       <span class="chip ${S.adv || advOn ? 'on' : ''}" id="f_adv" title="תאריכים, דחיפות, מיון, פרויקט ובעלים">עוד סינון ${S.adv ? '▾' : '◂'}</span>
     </div>${S.adv ? `<div class="filters" style="padding-top:0">
       <select class="chip ${f.when ? 'on' : ''}" id="f_when"><option value="">כל התאריכים</option><option value="today" ${f.when === 'today' ? 'selected' : ''}>היום</option><option value="week" ${f.when === 'week' ? 'selected' : ''}>עד שבוע</option><option value="none" ${f.when === 'none' ? 'selected' : ''}>בלי תאריך</option></select>
@@ -620,7 +635,9 @@ function recDialog() {
         first <= today() ? 'נשמר. המשימה הראשונה כבר נפתחה' : 'נשמר. המשימה הראשונה תיפתח: ' + fmtD(first)); };
   });
 }
-async function openTask(id) { S.sel = id; S.showTl = false; try { S.det = await api.task(id); } catch (e) { toast(errMsg(e)); S.sel = null; } render(); }
+async function openTask(id) { S.sel = id; S.showTl = false; S.cm = { open: null, doneOpen: false, reply: null, to: undefined, del: null, text: '' };
+  try { S.det = await api.task(id); } catch (e) { toast(errMsg(e)); S.sel = null; } render();
+  if (S.sel === id) api.rpc('mark_comments_seen', { p_task: id }).catch(() => {}); }
 
 const EV = { task_created: () => 'המשימה נוצרה', step_started: e => 'נפתחה פעולה: ' + e.body + (e.data && e.data.doer ? ' · אצל ' + P(e.data.doer).name : ''), step_planned: e => 'תוכננה פעולה: ' + e.body,
   step_done: e => 'בוצע: ' + e.body, step_undone: e => 'בוטל הסימון: ' + e.body, step_dropped: e => 'הוסרה פעולה: ' + e.body, step_renamed: e => 'שם הפעולה שונה ל: ' + e.body,
@@ -630,6 +647,49 @@ const EV = { task_created: () => 'המשימה נוצרה', step_started: e => '
   task_reopened: () => 'המשימה נפתחה מחדש', task_trashed: () => 'הועברה לסל המחזור', task_restored: () => 'שוחזרה מסל המחזור', task_renamed: e => 'שם המשימה שונה ל: ' + e.body,
   owner_changed: e => 'הבעלים הוחלף ל' + P(e.data.to).name };
 
+// הערות ותגובות (30.11.2026): שרשור בתוך המשימה. הערה ראשית ותגובות מתחתיה; "טופל" מוריד את כל השרשור למקטע מתקפל.
+// "ממתין לך": הערה שנכתבה אליי, בשרשור שלא טופל, ולא כתבתי בו אחריה.
+const cmKids = (all, id) => all.filter(c => c.parent_id === id);
+const cmWaits = (all, r) => { if (r.done_at) return false; const th = [r].concat(cmKids(all, r.id)); return th.some(c => c.to_user === S.me && !th.some(m => m.author_id === S.me && m.created_at > c.created_at)); };
+function cmSection(t, d) {
+  const all = d.comments || [], roots = all.filter(c => !c.parent_id), openR = roots.filter(r => !r.done_at), doneR = roots.filter(r => r.done_at);
+  const live = !t.deleted_at, solo = isPersonal(t.space_id), mgr = iManage(t.space_id), cm = S.cm, show = cm.open == null ? openR.length > 0 : cm.open;
+  const acts = (c, root) => { const a = [];
+    if (live && root && !c.done_at) a.push(`<a data-cr="${c.id}">הגב</a>`);
+    if (live && root) a.push(`<a data-cd="${c.id}" data-on="${c.done_at ? 0 : 1}">${c.done_at ? 'החזר לפתוחות' : 'טופל'}</a>`);
+    if (live && (c.author_id === S.me || mgr)) a.push(`<a data-cx="${c.id}" ${cm.del === c.id ? 'style="color:var(--red)"' : ''}>${cm.del === c.id ? 'למחוק? לחץ שוב' : 'מחק'}</a>`);
+    return a.length ? `<div class="cma">${a.join(' · ')}</div>` : ''; };
+  const one = (c, root) => `<div class="${root ? 'cmi' : 'cmr'}"><div><b>${esc(c.author_name || '')}</b> <span class="cmm">${c.to_name ? 'אל ' + esc(c.to_name) + ' · ' : ''}${fmtT(c.created_at)}</span>${root && cmWaits(all, c) ? ' <span class="chip plain amb" style="font-size:11px;cursor:default">ממתין לך</span>' : ''}</div>
+      <div class="cmb">${esc(c.body)}</div>${root && c.done_at ? `<div class="cmm">טופל: ${esc(c.done_by_name || '')} · ${fmtT(c.done_at)}</div>` : ''}${acts(c, root)}${root ? cmKids(all, c.id).map(k => one(k, false)).join('') : ''}</div>`;
+  const rep = cm.reply && roots.find(r => r.id === cm.reply && !r.done_at), ppl = S.people.filter(p => p.space_id === t.space_id && p.active && p.user_id && p.user_id !== S.me);
+  const other = P(t.doer_id).user_id === S.me ? t.owner_id : (P(t.doer_id).user_id ? t.doer_id : t.owner_id);
+  const defTo = cm.to !== undefined ? cm.to : rep ? ((ppl.find(p => p.user_id === rep.author_id) || ppl.find(p => p.user_id === rep.to_user) || {}).id || '') : ((ppl.find(p => p.id === other) || {}).id || '');
+  return `<div class="grp" id="cm_tg" style="padding:14px 0 2px">${show ? '▾' : '◂'} הערות ותגובות${openR.length ? ' (' + openR.length + ')' : ''}${!show && openR.some(r => cmWaits(all, r)) ? ' <span class="chip plain amb" style="font-size:11px">ממתין לך</span>' : ''}</div>
+    ${show ? `${openR.map(r => one(r, true)).join('')}
+      ${live ? `<div class="cmw">${rep ? `<div class="cmq"><span>תגובה ל${esc(rep.author_name || '')}: ${esc(rep.body.length > 70 ? rep.body.slice(0, 70) + '…' : rep.body)}</span><a data-cq title="ביטול התגובה">✕</a></div>` : ''}
+        <textarea id="cm_t" rows="1" placeholder="${rep ? 'כתוב תגובה…' : 'כתוב הערה…'}">${esc(cm.text || '')}</textarea>
+        <div class="cmbar">${solo || !ppl.length ? '' : `<select id="cm_to" class="chip" title="אל מי ההערה. הוא יקבל מייל, והמשימה תסומן אצלו"><option value="">בלי נמען</option>${ppl.map(p => `<option value="${p.id}" ${p.id === defTo ? 'selected' : ''}>אל ${esc(p.name)}</option>`).join('')}</select>`}<span class="sp"></span>
+          ${rep ? `<button class="out sm" id="cm_okd" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הוספת הערה</button>`}</div></div>` : ''}
+      ${doneR.length ? `<div class="grp" id="cm_dn" style="padding:10px 0 2px;font-size:12.5px">${cm.doneOpen ? '▾' : '◂'} טופלו (${doneR.length})</div>${cm.doneOpen ? doneR.map(r => one(r, true)).join('') : ''}` : ''}` : ''}`;
+}
+function cmBind(t, d, el) {
+  const cm = S.cm, on = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.onclick = e => { e.preventDefault(); fn(x); });
+  on('#cm_tg', () => { const openR = (d.comments || []).filter(c => !c.parent_id && !c.done_at); cm.open = !(cm.open == null ? openR.length > 0 : cm.open); renderDet(); if (cm.open) { const i = $('#cm_t', el); if (i) i.focus(); } });
+  on('#cm_dn', () => { cm.doneOpen = !cm.doneOpen; renderDet(); });
+  on('[data-cr]', x => { cm.reply = x.dataset.cr; cm.to = undefined; cm.del = null; renderDet(); const i = $('#cm_t', el); if (i) i.focus(); });
+  on('[data-cq]', () => { cm.reply = null; cm.to = undefined; renderDet(); });
+  on('[data-cd]', x => { cm.del = null; if (cm.reply === x.dataset.cd) cm.reply = null; call('set_comment_done', { p_comment: x.dataset.cd, p_done: x.dataset.on === '1' }, x.dataset.on === '1' ? 'סומן כטופל' : 'הוחזר לפתוחות').catch(() => {}); });
+  on('[data-cx]', x => { if (cm.del !== x.dataset.cx) { cm.del = x.dataset.cx; return renderDet(); } cm.del = null; if (cm.reply === x.dataset.cx) cm.reply = null; call('delete_comment', { p_comment: x.dataset.cx }, 'ההערה נמחקה').catch(() => {}); });
+  const ta = $('#cm_t', el); if (!ta) return;
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 160) + 'px'; }, sel = $('#cm_to', el);
+  const send = async done => { const v = ta.value.trim(); if (!v) return; const a = { p_task: t.id, p_body: v, p_to: sel && sel.value ? sel.value : null, p_parent: cm.reply || null, p_done: !!done, p_request: uid() };
+    cm.text = ''; cm.reply = null; cm.to = undefined; cm.del = null; cm.open = true;
+    try { await call('add_comment', a, a.p_to ? 'נשלח אל ' + P(a.p_to).name : 'ההערה נוספה'); } catch (e) { cm.text = v; renderDet(); } };
+  ta.oninput = () => { cm.text = ta.value; fit(); const off = !ta.value.trim(); el.querySelectorAll('#cm_ok,#cm_okd').forEach(b => b.disabled = off); };
+  ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(false); } };
+  if (sel) sel.onchange = () => { cm.to = sel.value; };
+  on('#cm_ok', () => send(false)); on('#cm_okd', () => send(true)); fit();
+}
 function renderDet() {
   const el = $('#det'), t = S.sel && S.board.find(x => x.id === S.sel);
   if (!t || !S.det) { el.classList.add('hid'); return; } el.classList.remove('hid');
@@ -648,7 +708,7 @@ function renderDet() {
     ${open ? `<div class="lbl">${act ? (act.kind === 'waiting' ? 'ממתינים' : solo && !planned.length && !past.length ? 'מה לעשות' : 'הפעולה עכשיו') : 'לבירור'}</div>` : ''}
     ${open && act ? `<div class="box ${act.kind === 'waiting' ? 'wt' : 'act'}">
         <input type="text" id="s_title" value="${esc(act.title)}">
-        ${waitMe(t) ? '<div class="warn"><span>מחכים לתשובה ממך. אפשר לענות בהערה למטה.</span></div>' : ''}
+        ${waitMe(t) ? '<div class="warn"><span>מחכים לתשובה ממך. אפשר לענות ב"הערות ותגובות" למטה.</span></div>' : ''}
         <div class="kv">${act.kind === 'waiting' ? `<span>על מי מחכים</span><input type="text" id="s_w" value="${esc(act.waiting_on || '')}" list="wo_dl" data-wo="${t.space_id}" autocomplete="off">` : ''}
           ${solo ? '' : `<span>${act.kind === 'waiting' ? 'מי עוקב' : 'מבצע'}</span><select id="s_doer">${peopleOpts(sp, act.doer_id)}</select>`}</div>
         <div class="lbl" style="margin-top:8px">${act.kind === 'waiting' ? 'תאריך מעקב' : 'עד מתי'}${t.overdue ? ' · <span style="color:var(--red)">באיחור</span>' : ''}</div>${quick('s_due', act.due_date || '', act.kind !== 'waiting')}
@@ -660,10 +720,9 @@ function renderDet() {
     ${open ? `<div class="lbl">בהמשך</div>${planned.map(s => `<div class="stp"><span>○</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}${s.due_date ? (solo ? '' : ' · ') + fmtD(s.due_date) : ''}</small><button class="x" data-drop="${s.id}" title="הסר">✕</button></div>`).join('')}
       <button class="sm" id="d_add" style="color:var(--acc);margin-inline-start:-8px">＋ ${act ? 'פעולה בהמשך' : 'קבע צעד הבא'}</button>` : ''}
     ${past.length ? `<div class="lbl">בוצעו</div>${past.map(s => `<div class="stp done"><span>✓</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}</small></div>`).join('')}` : ''}
-    <div class="lbl">הערה</div><div style="display:flex;gap:6px"><input type="text" id="d_note" placeholder="הוספת הערה ליומן"><button class="out sm" id="d_noteok">הוסף</button></div>
-    <div class="grp" id="d_tl" style="padding:12px 0 2px">${S.showTl ? '▾' : '◂'} היסטוריה (${d.events.length})</div>
-    ${S.showTl ? `<div class="tl">${d.events.slice().reverse().map(e => `<div class="${e.kind === 'note' ? 'note' : ''}"><time>${fmtT(e.created_at)}</time><b>${esc(e.actor_name || 'מערכת')}</b> · ${esc(e.kind === 'note' ? e.body : (EV[e.kind] ? EV[e.kind](e) : e.kind))}</div>`).join('')}</div>`
-      : d.events.filter(e => e.kind === 'note').slice(-2).map(e => `<div class="tl"><div class="note"><time>${fmtT(e.created_at)}</time><b>${esc(e.actor_name)}</b> · ${esc(e.body)}</div></div>`).join('')}
+    ${cmSection(t, d)}
+    <div class="grp" id="d_tl" style="padding:12px 0 2px">${S.showTl ? '▾' : '◂'} היסטוריה (${d.events.filter(e => e.kind !== 'note').length})</div>
+    ${S.showTl ? `<div class="tl">${d.events.filter(e => e.kind !== 'note').reverse().map(e => `<div><time>${fmtT(e.created_at)}</time><b>${esc(e.actor_name || 'מערכת')}</b> · ${esc(EV[e.kind] ? EV[e.kind](e) : e.kind)}</div>`).join('')}</div>` : ''}
     <div class="acts">${t.deleted_at ? (own ? '<button class="out sm" id="a_restore">שחזר</button>' : '') : own ? `${open ? '<button class="out sm" id="a_finish">סיים משימה</button><button class="sm" id="a_cancel">בטל משימה</button>' : '<button class="out sm" id="a_reopen">פתח מחדש</button>'}<button class="sm danger" id="a_trash">מחק</button>` : '<small style="color:var(--mut)">סגירה ומחיקה – רק הבעלים של המשימה או מנהל המרחב</small>'}</div>`;
   const on = (id, ev, fn) => { const x = $(id, el); if (x) x[ev] = fn; };
   const ta = $('#d_title', el); const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }; fit(); ta.oninput = fit;
@@ -686,8 +745,7 @@ function renderDet() {
   }
   on('#d_add', 'onclick', () => addStepDialog(t));
   el.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => call('drop_step', { p_step: b.dataset.drop }));
-  const note = () => { const i = $('#d_note', el), v = i.value.trim(); if (v) call('add_note', { p_task: t.id, p_body: v, p_request: uid() }); };
-  on('#d_noteok', 'onclick', note); on('#d_note', 'onkeydown', e => { if (e.key === 'Enter') note(); });
+  cmBind(t, d, el);
   on('#d_tl', 'onclick', () => { S.showTl = !S.showTl; renderDet(); });
   on('#a_finish', 'onclick', () => call('set_task_state', { p_task: t.id, p_state: 'done' }, 'המשימה הסתיימה'));
   on('#a_cancel', 'onclick', () => call('set_task_state', { p_task: t.id, p_state: 'cancelled' }, 'המשימה בוטלה. היא נשארת בחיפוש וב"הסתיימו"'));
@@ -765,7 +823,7 @@ function simpleTaskDialog(o) {
         if (st.due && st.due < today()) return toast(PAST);
         closeDialog(); S.adding = false; let n = 0;
         try { for (const title of many) { const id = await api.rpc('create_task', { p_space: st.space, p_title: title, p_doer: st.doer || null, p_due: st.due || null, p_request: uid() });
-            if (note && id) await api.rpc('add_note', { p_task: id, p_body: note, p_request: uid() });
+            if (note && id) await api.rpc('add_comment', { p_task: id, p_body: note, p_request: uid() });
             if (st.prio && id) await api.rpc('set_task_priority', { p_task: id, p_priority: st.prio }); n++; }
           await refresh(); const at = st.doer && P(st.doer).user_id !== S.me ? ', אצל ' + P(st.doer).name : ''; toast(n > 1 ? 'נוספו ' + n + ' משימות' + at : 'המשימה נוספה' + at); }
         catch (e) { await refresh().catch(() => {}); toast((n ? 'נוספו ' + n + ' מתוך ' + many.length + '. ' : '') + errMsg(e)); } };
@@ -823,7 +881,7 @@ function newTaskDialog(o) {
         return; }
       try { const id = await api.rpc('create_task', { p_space: st.space, p_title: title, p_step_title: v('nt_st') || null, p_doer: v('nt_d') || null, p_due: due, p_kind: st.waiting ? 'waiting' : 'action',
           p_waiting_on: st.waiting ? v('nt_w') || null : null, p_project: v('nt_p') || null, p_final_due: v('nt_fin') || null, p_request: uid() });
-        if (note && id) await api.rpc('add_note', { p_task: id, p_body: note, p_request: uid() });
+        if (note && id) await api.rpc('add_comment', { p_task: id, p_body: note, p_request: uid() });
         if (st.prio && id) await api.rpc('set_task_priority', { p_task: id, p_priority: st.prio });
         await refresh(); toast('המשימה נוספה'); } catch (e) { toast(errMsg(e)); await refresh().catch(() => {}); }
     };
@@ -1028,6 +1086,8 @@ async function start() {
     d.innerHTML = `<b>הדגמה</b> נתוני דוגמה בלבד, שום דבר לא נשמר. צפייה בתור: <select id="as">${api.users.map(x => `<option value="${x.user_id}" ${x.user_id === S.me ? 'selected' : ''}>${esc(x.full_name)}${x.user_id === 'u1' ? ' (מנהל)' : ' (עובד)'}</option>`).join('')}</select>`;
     $('#as').onchange = e => { api.as(e.target.value); S.sel = null; S.det = null; S.space = null; start(); }; }
   await refresh();
+  // קישור ישיר למשימה (מהמיילים): ?t=מזהה
+  try { const tp = new URLSearchParams(location.search).get('t'); if (tp) { history.replaceState(null, '', location.pathname); if (S.board.some(x => x.id === tp)) openTask(tp); else toast('המשימה מהקישור לא נמצאה, או שאין לך גישה אליה'); } } catch (e) {}
 }
 // השלמת שמות בשדה "על מי מחכים": האנשים של אותו מרחב. עובד עם חשבון יקבל מייל ויראה את המשימה אצלו.
 document.addEventListener('focusin', e => { const el = e.target, sp = el && el.dataset ? el.dataset.wo : null; if (!sp) return;
