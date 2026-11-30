@@ -8,13 +8,14 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>תהליכים · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261130d">
+<link rel="stylesheet" href="css/app.css?v=20261130e">
 </head>
 <body>
 <div class="band">
   <div class="band-in">
     <div><h1>תהליכים</h1><p class="sub" id="count" aria-live="polite">כל התהליכים מכל הנכסים</p></div>
-    <div class="actions"><button id="exportBtn" type="button" class="on-dark">ייצוא לאקסל</button></div>
+    <div class="actions"><button id="exportBtn" type="button" class="on-dark">ייצוא לאקסל</button>
+      <button class="btn gold" id="newBtn" type="button" hidden>＋ פתיחת תהליך</button></div>
   </div>
 </div>
 <main class="under-band">
@@ -29,14 +30,27 @@
     </div>
     <input type="hidden" name="status" value="open">
   </form>
+  <section class="card" id="newCard" hidden>
+    <h2>תהליך חדש</h2>
+    <form id="newForm" class="sig-form" autocomplete="off">
+      <label class="f grow">לאיזה נכס<input name="asset" list="assetList" required placeholder="מספר נכס או כתובת – בוחרים מהרשימה"></label>
+      <label class="f">סוג התהליך<select name="process_type"></select></label>
+      <label class="f">סטטוס<select name="status"></select></label>
+      <label class="f">אחראי לביצוע<select name="assignee_id"></select></label>
+      <label class="f full">פירוט<input name="description" maxlength="1000" placeholder="למשל: הוגשה תביעת פינוי, ממתין לדיון"></label>
+      <div class="full sig-actions"><button class="primary" type="submit">שמירת תהליך</button> <button type="button" id="newCancel">ביטול</button>
+        <span class="hint">השם שלך ותאריך הפתיחה נרשמים אוטומטית.</span></div>
+    </form>
+    <datalist id="assetList"></datalist>
+  </section>
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261130d"></script>
-<script src="js/vendor/supabase.umd.js?v=20261130d"></script>
-<script src="js/lookups.js?v=20261130d"></script>
-<script src="js/demo-data.js?v=20261130d"></script>
-<script src="js/data.js?v=20261130d"></script>
-<script src="js/ui.js?v=20261130d"></script>
+<script src="js/config.js?v=20261130e"></script>
+<script src="js/vendor/supabase.umd.js?v=20261130e"></script>
+<script src="js/lookups.js?v=20261130e"></script>
+<script src="js/demo-data.js?v=20261130e"></script>
+<script src="js/data.js?v=20261130e"></script>
+<script src="js/ui.js?v=20261130e"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -45,15 +59,16 @@
   const when = d => d ? new Date(d).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';
   const PST = { active: 'warn', pending: 'info', closed: 'ok' };
   const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳]/g, '');
-  const all = data.allProcesses().sort((x, y) => (y.last_activity || '').localeCompare(x.last_activity || ''));
+  const load = () => data.allProcesses().sort((x, y) => (y.last_activity || '').localeCompare(x.last_activity || ''));
+  let all = load();
   let shown = [];
   if (ui.param('mine')) form.elements.mine.checked = true;
 
   document.getElementById('assigneeSel').innerHTML = '<option value="">הכול</option><option value="-">ללא אחראי</option>' +
     data.users().map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
-  document.getElementById('mineN').textContent = all.filter(p => p.waiting_me).length || '';
 
   function render() {
+    document.getElementById('mineN').textContent = all.filter(p => p.waiting_me).length || '';
     const f = Object.fromEntries(new FormData(form));
     const inStatus = (p, st) => st === 'all' || (st === 'open' ? p.status !== 'closed' : p.status === st);
     document.getElementById('statusChips').innerHTML = [['open', 'פתוחים'], ['active', 'פעיל'], ['pending', 'ממתין'], ['closed', 'נסגר'], ['all', 'הכול']]
@@ -86,6 +101,32 @@
     { title: 'סטטוס', value: p => data.processStatusLabel(p.status) }, { title: 'אחראי', value: p => p.assignee_name }, { title: 'פירוט', value: p => p.description },
     { title: 'נפתח על ידי', value: p => p.opened_by_name }, { title: 'נפתח בתאריך', value: p => when(p.opened_at) }, { title: 'הערות פתוחות', value: p => p.open_threads.length }, { title: 'הערות שבוצעו', value: p => p.done_threads.length },
     { title: 'הערה אחרונה', value: p => p.last_comment ? `${p.last_comment.created_by_name || ''}, ${when(p.last_comment.created_at)}: ${p.last_comment.body}` : '' }]));
+
+  // ---------- פתיחת תהליך מכאן: בוחרים נכס, ממלאים ושומרים ----------
+  if (ui.canEditLimited()) {
+    const nb = document.getElementById('newBtn'), card = document.getElementById('newCard'), nf = document.getElementById('newForm');
+    nb.hidden = false;
+    nf.elements.process_type.innerHTML = data.PROCESS_TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    nf.elements.status.innerHTML = data.PROCESS_STATUS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    nf.elements.assignee_id.innerHTML = '<option value="">— ללא אחראי —</option>' + data.users().map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+    const close = () => { nf.reset(); nf.querySelectorAll('select').forEach(x => x.dispatchEvent(new Event('change'))); card.hidden = true; nb.hidden = false; };
+    nb.onclick = () => {
+      document.getElementById('assetList').innerHTML = data.listAssets().map(a => `<option value="${esc(a.asset_number)}">${esc(a.title || a.address || '')}</option>`).join('');
+      card.hidden = false; nb.hidden = true; card.scrollIntoView({ block: 'start' }); nf.elements.asset.focus();
+    };
+    document.getElementById('newCancel').onclick = close;
+    nf.addEventListener('submit', async e => {
+      e.preventDefault();
+      const num = nf.elements.asset.value.trim(), a = data.listAssets().find(x => String(x.asset_number) === num);
+      if (!a) { ui.toast('לא נמצא נכס עם המספר הזה. בוחרים נכס מהרשימה שנפתחת.', 'err'); return; }
+      const btn = nf.querySelector('button[type=submit]'); btn.disabled = true;
+      try {
+        await data.addProcess({ asset_id: a.id, process_type: nf.elements.process_type.value, status: nf.elements.status.value, assignee_id: nf.elements.assignee_id.value, description: nf.elements.description.value });
+        ui.toast(`התהליך נפתח בנכס ${a.asset_number}`); close(); all = load(); form.elements.status.value = 'open'; render();
+      } catch (err) { ui.toast('הפתיחה נכשלה: ' + (err.message || err), 'err'); }
+      btn.disabled = false;
+    });
+  }
   render();
 })();
 </script>

@@ -127,9 +127,9 @@
     const toOpts = sel => `<option value="">— בלי נמען —</option>${data.users().filter(u => u.id !== me).map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}`;
     // הצד השני בתהליך: אם אני האחראי – מי שפתח; אחרת – האחראי
     const otherParty = p => p.assignee_id && p.assignee_id !== me ? p.assignee_id : p.opened_by !== me ? p.opened_by : '';
-    // כרטיס הודעה בסגנון מערכת התיקים: מימין – למי ההודעה מיועדת; משמאל – מי כתב ומתי
+    // הודעה: מי כתב (מודגש), אל מי, ומשמאל מתי
     const msgHtml = (c, cls) => `<div class="msg ${cls}${c.created_by === me ? ' mine' : ''}" data-comment="${esc(c.id)}">
-        <div class="msg-head"><strong class="msg-to">${c.to_name ? esc(c.to_name) : '<span class="muted">כללי</span>'}</strong><span class="msg-by">${esc(c.created_by_name || 'לא ידוע')} · ${when(c.created_at)}</span></div>
+        <div class="msg-head"><span class="msg-who"><strong>${esc(c.created_by_name || 'לא ידוע')}</strong>${c.to_name ? ` <span class="to">← אל ${esc(c.to_name)}</span>` : ''}</span><span class="msg-when">${when(c.created_at)}</span></div>
         <div class="log-body">${esc(c.body)}</div>`;
     const delBtn = c => !E && (isAdmin || c.created_by === me) ? '<button type="button" class="link" data-del-comment>מחיקה</button>' : '';
     const short = t => { const x = String(t || '').replace(/\s+/g, ' '); return x.length > 90 ? x.slice(0, 90) + '…' : x; };
@@ -137,8 +137,8 @@
     const threadHtml = (p, t) => `<div class="thread-item${t.done_at ? ' done' : ''}${t.waiting_me ? ' waiting' : ''}" data-thread="${esc(t.id)}" data-replyto="${esc(t.tail.created_by !== me ? t.tail.created_by || '' : t.tail.to_id || otherParty(p))}" data-quote="${esc((t.tail.created_by_name || '') + ': ' + short(t.tail.body))}">
         ${msgHtml(t, 'top')}
           ${t.done_at ? `<div class="hint">✓ בוצע · ${esc(t.done_by_name || '')} · ${when(t.done_at)}</div>` : ''}
-          ${canNote || delBtn(t) ? `<div class="msg-actions">${canNote ? (t.done_at ? '<button type="button" class="link" data-undone>↺ החזרה לפתוחות</button>'
-            : '<button type="button" class="link" data-replybtn>↩ הגב</button><button type="button" class="link ok" data-done>✓ בוצע</button>') : ''}${delBtn(t)}</div>` : ''}
+          ${canNote || delBtn(t) || t.waiting_me ? `<div class="msg-actions">${t.waiting_me ? '<span class="pill warn">ממתין לך</span>' : ''}${canNote ? (t.done_at ? '<button type="button" class="link" data-undone>↺ החזרה לפתוחות</button>'
+            : '<button type="button" class="link" data-replybtn>↩ הגב</button><button type="button" class="link" data-done>✓ בוצע</button>') : ''}${delBtn(t)}</div>` : ''}
         </div>
         ${t.replies.map(r => msgHtml(r, 'sub') + (delBtn(r) ? `<div class="msg-actions">${delBtn(r)}</div>` : '') + '</div>').join('')}
       </div>`;
@@ -155,25 +155,25 @@
           ${p.open_threads.map(t => threadHtml(p, t)).join('') || `<p class="empty">${p.done_threads.length ? 'אין הערות פתוחות' : 'עוד אין הערות בתהליך'}</p>`}
           ${canNote ? `<form class="composer" data-reply autocomplete="off">
             <div class="quote" hidden><span class="quote-text"></span><button type="button" class="quote-x" data-noreply aria-label="ביטול התגובה" title="ביטול התגובה">✕</button></div>
-            <label class="to-pick">מיועד ל: <select name="to_id" aria-label="למי ההודעה מיועדת">${toOpts(otherParty(p))}</select></label>
-            <div class="composer-row"><input name="body" maxlength="5000" placeholder="כתוב הודעה…" aria-label="הודעה" autocomplete="off">
-              <button type="submit" name="go" value="send" disabled>הוספת הערה</button><button type="submit" name="go" value="done" class="done-btn" disabled hidden>הגב וסמן בוצע</button></div>
+            <div class="composer-row"><input name="body" maxlength="5000" placeholder="כתוב הערה…" aria-label="הערה" autocomplete="off">
+              <label class="to-pick">אל <select name="to_id" aria-label="למי ההערה מיועדת">${toOpts(otherParty(p))}</select></label>
+              <button type="submit" name="go" value="send" class="primary" disabled>הוספת הערה</button><button type="submit" name="go" value="done" disabled hidden>הגב וסמן בוצע</button></div>
             <input type="hidden" name="parent_id" value=""></form>` : ''}
           ${p.done_threads.length ? `<details class="more done-box"><summary>✓ בוצע (${p.done_threads.length})</summary>${p.done_threads.map(t => threadHtml(p, t)).join('')}</details>` : ''}
         </details>
       </article>`;
     const openP = a.processes.filter(p => p.status !== 'closed'), closedP = a.processes.filter(p => p.status === 'closed');
     const procHtml = `
-      ${canNote ? `<form id="procForm" class="inline-form">
+      ${canNote ? `<form id="procForm" class="inline-form" hidden>
           <div class="proc-new">
             <label class="f">סוג התהליך<select name="process_type">${data.PROCESS_TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
             <label class="f">סטטוס<select name="status">${data.PROCESS_STATUS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
             <label class="f">אחראי לביצוע<select name="assignee_id">${userOpts('')}</select></label>
             <label class="f grow">פירוט<input name="description" maxlength="1000" placeholder="למשל: הוגשה תביעת פינוי, ממתין לדיון"></label>
           </div>
-          <p><button class="primary" type="submit">פתיחת תהליך</button> <span class="hint">השם שלך ותאריך הפתיחה נרשמים אוטומטית. אחרי הפתיחה אפשר לכתוב בתהליך הערות ותגובות.</span></p>
+          <p><button class="primary" type="submit">שמירת תהליך</button> <button type="button" id="procCancel">ביטול</button> <span class="hint">השם שלך ותאריך הפתיחה נרשמים אוטומטית.</span></p>
         </form>` : ''}
-      ${openP.length ? openP.map(procItem).join('') : '<p class="empty">אין תהליכים פתוחים בנכס</p>'}
+      ${openP.length ? openP.map(procItem).join('') : `<p class="empty">אין תהליכים פתוחים בנכס.${canNote ? ' לפתיחת תהליך לוחצים על "＋ פתיחת תהליך".' : ''}</p>`}
       ${closedP.length ? `<details class="more"><summary>תהליכים שנסגרו (${closedP.length})</summary>${closedP.map(procItem).join('')}</details>` : ''}`;
 
     main.innerHTML = `
@@ -321,7 +321,7 @@
       </div>
 
       <div class="tabpanel" role="tabpanel" id="panel-proc" aria-labelledby="tab-proc" hidden>
-        <section class="card"><h2>תהליכים</h2>${procHtml}</section>
+        <section class="card"><div class="card-head"><h2>תהליכים</h2>${canNote ? '<button type="button" class="primary" id="newProcBtn">＋ פתיחת תהליך</button>' : ''}</div>${procHtml}</section>
       </div>
 
       ${E ? '<div class="sticky-actions edit-actions"><button class="primary" id="saveBtn" type="button">שמירה</button><button id="cancelBtn" type="button">ביטול</button><span class="hint">מצב עריכה – השינויים נשמרים רק בלחיצה על "שמירה"</span></div>' : ''}
@@ -350,7 +350,13 @@
     const nf = document.getElementById('noteForm');
     if (nf) nf.addEventListener('submit', e => { e.preventDefault(); const body = nf.body.value.trim(); if (!body) return; nf.querySelector('button').disabled = true;
       act(() => data.addNote(a.id, body), 'notes', 'ההערה נוספה'); });
-    const pf = document.getElementById('procForm');
+    const pf = document.getElementById('procForm'), npb = document.getElementById('newProcBtn');
+    // טופס התהליך החדש מוסתר עד שלוחצים "פתיחת תהליך"
+    if (pf && npb) {
+      const toggle = open => { pf.hidden = !open; npb.hidden = open; if (open) pf.description.focus(); };
+      npb.onclick = () => toggle(true); document.getElementById('procCancel').onclick = () => { pf.reset(); pf.querySelectorAll('select').forEach(x => x.dispatchEvent(new Event('change'))); toggle(false); };
+      if (ui.param('newproc')) { show('proc'); toggle(true); }
+    }
     if (pf) pf.addEventListener('submit', e => { e.preventDefault(); pf.querySelector('button[type=submit]').disabled = true;
       act(() => data.addProcess({ asset_id: a.id, process_type: pf.process_type.value, description: pf.description.value, status: pf.status.value, assignee_id: pf.assignee_id.value }), 'proc', 'התהליך נפתח'); });
     main.querySelectorAll('[data-status]').forEach(sel => sel.addEventListener('change', () =>
