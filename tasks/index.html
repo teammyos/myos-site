@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>MyOS משימות</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230b57d0'/%3E%3Cpath d='M17 33.5l10.5 10.5L47 21' fill='none' stroke='%23fff' stroke-width='7.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#f6f8fc;--card:#fff;--ink:#1f1f1f;--mut:#5f6368;--line:#e3e6ea;--acc:#0b57d0;--acc-bg:#e8f0fe;--red:#c5221f;--red-bg:#fce8e6;--amb:#b06000;--amb-bg:#fef7e0;--grn:#137333;--hover:#f1f3f4;--r:16px}
 *{box-sizing:border-box}
@@ -736,7 +737,7 @@ function simpleTaskDialog(o) {
       ${solo ? '' : `<div class="f"><label>מי מבצע</label><select id="sx_ds" class="sxb ${st.doer ? 'on' : 'need'}">${doerOpts(sp, st.doer)}</select></div>`}
       <div class="f"><label>דחיפות</label><select id="sx_pr" class="sxb ${st.prio ? 'on' : ''}">${[[1, '⚑ גבוהה'], [0, 'רגילה'], [-1, '⚐ נמוכה']].map(x => `<option value="${x[0]}" ${st.prio === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div>
     </div>
-    <div class="f"><label>עד מתי</label><div class="seg" style="align-items:center;position:relative"><span class="chip big ${st.due === def ? 'on' : ''}" data-xdue="${def}">${defLbl}</span><span class="chip big ${st.due ? '' : 'on'}" data-xdue="">בלי תאריך</span>${custom ? `<span class="chip big on" style="cursor:default">${esc(fmtD(st.due))}</span>` : ''}<a href="#" id="sx_cal" style="font-size:13px;margin-inline-start:6px">📅 ${custom ? 'תאריך אחר' : 'בחירת תאריך'}</a><input type="date" id="sx_dt" min="${today()}" value="${custom ? st.due : ''}" ${st.pick ? 'style="width:auto;margin-inline-start:6px"' : 'tabindex="-1" style="position:absolute;inset-inline-end:0;bottom:0;opacity:0;pointer-events:none;width:1px;height:1px;padding:0;border:0"'}></div></div>
+    <div class="f"><label>עד מתי</label><div class="seg" style="align-items:center;position:relative"><span class="chip big ${st.due === def ? 'on' : ''}" data-xdue="${def}">${defLbl}</span><span class="chip big ${st.due ? '' : 'on'}" data-xdue="">בלי תאריך</span><span class="chip big ${custom ? 'on' : ''}" id="sx_cal" title="בחירת תאריך מלוח השנה">📅 ${custom ? esc(fmtD(st.due)) : 'בחר תאריך'}</span><input type="date" id="sx_dt" min="${today()}" value="${custom ? st.due : ''}" ${st.pick ? 'style="width:auto;margin-inline-start:6px"' : 'tabindex="-1" style="position:absolute;inset-inline-end:0;bottom:0;opacity:0;pointer-events:none;width:1px;height:1px;padding:0;border:0"'}></div></div>
     <div class="f"><label>פירוט (רשות)</label><textarea id="sx_n" rows="3" placeholder="רקע, פרטים, מספר תיק…"></textarea></div>
     <div class="btns"><button class="pri" id="ok">שמור משימה</button><button id="no">ביטול</button><button class="out" id="sx_full" style="margin-inline-start:auto;color:var(--acc);border-color:var(--acc);font-weight:500" title="החלון עם כל הפרטים: המתנה למישהו, פעולה ראשונה, פרויקט, יעד סופי">עוד פרטים…</button></div>`, dlg => {
       dlg.classList.add('wd'); const T = $('#sx_t', dlg); T.value = st.title; $('#sx_n', dlg).value = st.note;
