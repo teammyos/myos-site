@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>תהליכים · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261130a">
+<link rel="stylesheet" href="css/app.css?v=20261130b">
 </head>
 <body>
 <div class="band">
@@ -31,12 +31,12 @@
   </form>
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261130a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261130a"></script>
-<script src="js/lookups.js?v=20261130a"></script>
-<script src="js/demo-data.js?v=20261130a"></script>
-<script src="js/data.js?v=20261130a"></script>
-<script src="js/ui.js?v=20261130a"></script>
+<script src="js/config.js?v=20261130b"></script>
+<script src="js/vendor/supabase.umd.js?v=20261130b"></script>
+<script src="js/lookups.js?v=20261130b"></script>
+<script src="js/demo-data.js?v=20261130b"></script>
+<script src="js/data.js?v=20261130b"></script>
+<script src="js/ui.js?v=20261130b"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -75,7 +75,7 @@
             ${p.waiting_me ? '<span class="pill warn">ממתין לתגובה שלך</span>' : ''}</span></span>
         ${p.description ? `<span class="proc-desc">${esc(p.description)}</span>` : ''}
         <span class="proc-meta">אחראי: <strong>${esc(p.assignee_name || 'לא נקבע')}</strong> · נפתח: ${esc(p.opened_by_name || '')} ${when(p.opened_at)}
-          ${p.last_comment ? ` · <span class="proc-last">הערה אחרונה (${p.comments.length}): ${esc(p.last_comment.created_by_name || '')}, ${when(p.last_comment.created_at)} – "${esc(p.last_comment.body.length > 110 ? p.last_comment.body.slice(0, 110) + '…' : p.last_comment.body)}"</span>` : ' · עוד אין הערות'}</span>
+          ${p.last_comment ? ` · הערות פתוחות: <strong>${p.open_threads.length}</strong>${p.done_threads.length ? `, בוצעו: ${p.done_threads.length}` : ''} · <span class="proc-last">אחרונה: ${esc(p.last_comment.created_by_name || '')}, ${when(p.last_comment.created_at)} – "${esc(p.last_comment.body.length > 110 ? p.last_comment.body.slice(0, 110) + '…' : p.last_comment.body)}"</span>` : ' · עוד אין הערות'}</span>
       </a>`).join('')}</div>`;
   }
   document.getElementById('statusChips').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; form.elements.status.value = b.dataset.st; render(); });
@@ -84,7 +84,7 @@
   document.getElementById('exportBtn').onclick = () => ui.download(`תהליכים-${new Date().toISOString().slice(0, 10)}.csv`, data.toCsv(shown, [
     { title: 'מספר נכס', value: p => p.asset.asset_number }, { title: 'נכס', value: p => p.asset.title }, { title: 'סוג התהליך', value: p => data.processTypeLabel(p.process_type) },
     { title: 'סטטוס', value: p => data.processStatusLabel(p.status) }, { title: 'אחראי', value: p => p.assignee_name }, { title: 'פירוט', value: p => p.description },
-    { title: 'נפתח על ידי', value: p => p.opened_by_name }, { title: 'נפתח בתאריך', value: p => when(p.opened_at) }, { title: 'מספר הערות', value: p => p.comments.length },
+    { title: 'נפתח על ידי', value: p => p.opened_by_name }, { title: 'נפתח בתאריך', value: p => when(p.opened_at) }, { title: 'הערות פתוחות', value: p => p.open_threads.length }, { title: 'הערות שבוצעו', value: p => p.done_threads.length },
     { title: 'הערה אחרונה', value: p => p.last_comment ? `${p.last_comment.created_by_name || ''}, ${when(p.last_comment.created_at)}: ${p.last_comment.body}` : '' }]));
   render();
 })();

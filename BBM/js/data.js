@@ -153,9 +153,16 @@
   function processView(p) {
     const comments = (db.process_comments || []).filter(c => c.process_id === p.id).sort((x, y) => (x.created_at || '').localeCompare(y.created_at || ''));
     const last = comments[comments.length - 1] || null, me = meId();
-    const mine = p.opened_by === me || p.assignee_id === me;
-    const waiting_me = p.status !== 'closed' && mine && (last ? last.created_by !== me : (p.assignee_id === me && p.opened_by !== me));
-    return { ...p, comments, last_comment: last, waiting_me, last_activity: (last && last.created_at) || p.status_at || p.opened_at };
+    // שרשורים: הערה ראשית + התגובות אליה. הערה שסומנה "בוצע" יורדת לרשימת "בוצע"
+    const threads = comments.filter(c => !c.parent_id).map(c => {
+      const replies = comments.filter(r => r.parent_id === c.id), tail = replies[replies.length - 1] || c;
+      // "ממתין לי": ההודעה האחרונה בשרשור ממוענת אליי (בהערות ישנות בלי נמען – נכתבה בידי מישהו אחר ואני צד בתהליך)
+      const waiting = !c.done_at && tail.created_by !== me && (tail.to_id ? tail.to_id === me : (p.opened_by === me || p.assignee_id === me));
+      return { ...c, replies, tail, waiting_me: waiting };
+    });
+    const open_threads = threads.filter(t => !t.done_at), done_threads = threads.filter(t => t.done_at);
+    const waiting_me = p.status !== 'closed' && (open_threads.some(t => t.waiting_me) || (!comments.length && p.assignee_id === me && p.opened_by !== me));
+    return { ...p, comments, threads, open_threads, done_threads, last_comment: last, waiting_me, last_activity: (last && last.created_at) || p.status_at || p.opened_at };
   }
   function enrichAsset(a) {
     const parcels = db.asset_parcels.filter(x => x.asset_id === a.id).map(x => byId('parcels', x.parcel_id)).filter(Boolean);
@@ -261,7 +268,20 @@
     if (error) throw error;
     db.asset_processes[i] = saved; return saved;
   }
-  const addProcessComment = (process_id, body) => insertRow('process_comments', { process_id, body: String(body).trim() }, { created_by: 'demo', created_by_name: demoStamp(), created_at: now() });
+  // opt: to_id (אל מי), parent_id (תגובה להערה), done (לסמן את ההערה הראשית "בוצע" יחד עם התגובה)
+  async function addProcessComment(process_id, body, opt = {}) {
+    const saved = await insertRow('process_comments', { process_id, body: String(body).trim(), to_id: opt.to_id || null, parent_id: opt.parent_id || null },
+      { created_by: 'demo', created_by_name: demoStamp(), created_at: now(), to_name: userName(opt.to_id), done_at: null });
+    if (opt.done && opt.parent_id) await setCommentDone(opt.parent_id, true);
+    return saved;
+  }
+  async function setCommentDone(id, done) {
+    const i = db.process_comments.findIndex(r => r.id === id); if (i < 0) throw new Error('ההערה לא נמצאה');
+    if (mode === 'demo') { db.process_comments[i] = { ...db.process_comments[i], done_at: done ? now() : null, done_by_name: done ? demoStamp() : null }; persistDemo(); return db.process_comments[i]; }
+    const { data: saved, error } = await sb.from('process_comments').update({ done_at: done ? now() : null }).eq('id', id).select().single();
+    if (error) throw error;
+    db.process_comments[i] = saved; return saved;
+  }
   const deleteProcessComment = id => remove('process_comments', { id });
   // כל התהליכים של נכסים פעילים, עם פרטי הנכס – לדף "תהליכים"
   const allProcesses = () => { const assets = new Map(activeAssets().map(a => [a.id, a]));
@@ -376,7 +396,7 @@
     holders: () => db.holders.slice().sort((a, b) => a.name.localeCompare(b.name, 'he')),
     complexes: () => db.complexes.slice(),
     nextAssetNumber, saveConsideration, displayName,
-    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs,
+    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
     saveHolder, saveHolding, deleteHolding, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,

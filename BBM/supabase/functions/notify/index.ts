@@ -8,6 +8,8 @@
 //   feedback → פנייה חדשה (שיפור/הערה/תקלה). user_id כאן = מזהה הפנייה.
 //              נמענים: הסוד FEEDBACK_TO (מופרד בפסיקים), ואם אין – כל המנהלים.
 //   feedback_status → לשולח הפנייה: הפנייה סומנה "טופלה" / "לא תטופל" (עם הערת המנהל).
+//   process_assigned → לאחראי לביצוע: הוקצה לו תהליך בנכס. user_id כאן = מזהה התהליך.
+//   process_comment  → לנמען: נכתבה לו הערה או תגובה בתהליך. user_id כאן = מזהה ההערה.
 // הפונקציה מקבלת רק kind + user_id, ומאתרת בעצמה את הנמענים במסד הנתונים.
 // כך גם מי שמשיג את הסוד לא יכול לשלוח מיילים לכתובות שרירותיות.
 //
@@ -123,6 +125,42 @@ Deno.serve(async (req) => {
         done ? "כניסה לאתר המעודכן" : "לפניות שלי", `${SITE}${done ? "" : "feedback.html"}?r=${Date.now()}`,
         "אם השינוי לא מופיע, לחצו Ctrl+F5 בדף."));
       return json({ ok: true, kind: "feedback_status", res });
+    }
+
+    if (body.kind === "process_assigned" || body.kind === "process_comment") {
+      const PT: Record<string, string> = { general: "תהליך כללי", legal_trespass: "טיפול משפטי" };
+      let c: { process_id: string; body: string; to_id: string; created_by_name: string; parent_id: string | null } | null = null;
+      let pid = uid;
+      if (body.kind === "process_comment") {
+        [c] = await db(`process_comments?id=eq.${uid}&select=process_id,body,to_id,created_by_name,parent_id`);
+        if (!c) return json({ error: "comment not found" }, 404);
+        pid = c.process_id;
+      }
+      const [p] = await db(`asset_processes?id=eq.${pid}&select=id,asset_id,process_type,description,status,assignee_id,opened_by_name`);
+      if (!p) return json({ error: "process not found" }, 404);
+      const toId = c ? c.to_id : p.assignee_id;
+      if (!toId) return json({ skipped: "no recipient" });
+      const [u] = await db(`app_users?id=eq.${toId}&approved=eq.true&select=email`);
+      if (!u) return json({ skipped: "no user" });
+      const [a] = await db(`assets?id=eq.${p.asset_id}&select=id,asset_number,name,street,house_number`);
+      const addr = a ? [a.street, a.house_number].filter(Boolean).join(" ") : "";
+      const assetTitle = a ? `נכס ${a.asset_number}${a.name ? " · " + a.name : ""}${addr ? " – " + addr : ""}` : "נכס";
+      const type = PT[p.process_type] || "תהליך";
+      const href = `${SITE}assets/asset.html?id=${p.asset_id}&r=${Date.now()}#proc`;
+      if (c) {
+        const res = await send([u.email], `${c.parent_id ? "תגובה" : "הערה"} עבורך בתהליך – ${a ? "נכס " + a.asset_number : ""}`, wrap(
+          `${esc(c.created_by_name || "משתמש")} כתב/ה לך ${c.parent_id ? "תגובה" : "הערה"}`,
+          [`<strong>${esc(assetTitle)}</strong>`, `<strong>${esc(type)}</strong>${p.description ? ": " + esc(p.description) : ""}`,
+           `<span style="white-space:pre-wrap;display:block;background:#f4f6f8;border-right:3px solid #1f5f8b;padding:10px 12px;">${esc(c.body)}</span>`],
+          "לתהליך בנכס", href, "אפשר להגיב להערה או לסמן אותה \"בוצע\" בלשונית התהליכים של הנכס."));
+        return json({ ok: true, kind: "process_comment", res });
+      }
+      const res = await send([u.email], `הוקצה לך תהליך לטיפול – ${a ? "נכס " + a.asset_number : ""}`, wrap(
+        "הוקצה לך תהליך לטיפול",
+        [`<strong>${esc(assetTitle)}</strong>`, `<strong>${esc(type)}</strong>${p.description ? ": " + esc(p.description) : ""}`,
+         p.opened_by_name ? `נפתח על ידי ${esc(p.opened_by_name)}.` : ""].filter(Boolean),
+        "לתהליך בנכס", href, "בלשונית התהליכים של הנכס אפשר לכתוב מה נעשה ולעדכן את הסטטוס."));
+      return json({ ok: true, kind: "process_assigned", res });
     }
 
     const [user] = await db(`app_users?id=eq.${uid}&select=email,full_name,role,approved,created_at`);
