@@ -385,3 +385,5 @@ details.done-box { margin-top: 12px; }
 .backup-warn { background: #fff4d6; border: 1px solid #f0dca0; color: #5c4300; border-radius: 10px; padding: 9px 14px; margin: 0 0 14px; font-size: 14.5px; }
 .backup-warn a { font-weight: 700; }
 .ok-box { background: #e9f6ee; border: 1px solid #bfe3cc; color: #1e5c37; border-radius: 10px; padding: 10px 14px; }
+/* מה שמסומן "מוסתר" באמת מוסתר, גם כשיש לו כלל תצוגה משלו (ציטוט התגובה, כפתור "הגב וסמן בוצע", טופס תהליך חדש) */
+[hidden] { display: none !important; }
