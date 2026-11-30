@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const param = name => new URLSearchParams(location.search).get(name);
   // גרסת האתר: מוצמדת לקישורים פנימיים, כדי שהדפדפן לא יציג דף ישן מהזיכרון אחרי עדכון
-  const VERSION = '20261130b';
+  const VERSION = '20261130c';
   const withV = url => url + (url.includes('?') ? '&' : '?') + 'v=' + VERSION;
   // קישור חזרה לרשימת הנכסים – עם החיפוש והסינון האחרונים
   function listUrl(base = '') {
@@ -52,6 +52,25 @@
       const u = new URL(location.href); u.searchParams.set('v', v);
       location.replace(u.toString());
     } catch (e) { /* בלי רשת או בלי אחסון – ממשיכים כרגיל */ }
+  }
+
+  // תזכורת גיבוי למנהל: אם עבר יותר משבוע מהגיבוי האחרון (או שלא נעשה אף פעם), מוצג פס בראש הדף.
+  // הבדיקה מול המסד נעשית לכל היותר פעם בשעה (נשמרת בלשונית).
+  async function backupReminder(base, active) {
+    if (active === 'backup') return;
+    try {
+      let c = null; try { c = JSON.parse(sessionStorage.getItem('bbm_backup_check') || 'null'); } catch (e) { c = null; }
+      if (!c || Date.now() - c.at > 3600000) {
+        const { data: rows, error } = await BBM.data.supabase.from('backup_log').select('created_at').order('created_at', { ascending: false }).limit(1);
+        if (error) return;
+        c = { at: Date.now(), last: rows[0] ? rows[0].created_at : null };
+        try { sessionStorage.setItem('bbm_backup_check', JSON.stringify(c)); } catch (e) { /* לא קריטי */ }
+      }
+      const days = c.last ? Math.floor((Date.now() - new Date(c.last)) / 86400000) : null;
+      if (days !== null && days < 7) return;
+      const m = document.querySelector('main'); if (!m) return;
+      m.insertAdjacentHTML('afterbegin', `<div class="backup-warn" role="status">💾 ${days === null ? 'עוד לא נעשה גיבוי לנתוני המערכת.' : `הגיבוי האחרון נעשה לפני ${days} ימים.`} <a href="${withV(base + 'backup.html')}">לגיבוי עכשיו</a></div>`);
+    } catch (e) { /* תזכורת בלבד – לא עוצרת את הדף */ }
   }
 
   // ---------- רשימה נפתחת עם חיפוש ----------
@@ -145,7 +164,8 @@
       if (me.role === 'admin') {
         const nav = document.querySelector('header.top nav');
         const link = (href, text, key, ico) => `<a href="${withV(base + href)}"${active === key ? ' aria-current="page"' : ''}><span class="ico" aria-hidden="true">${ico}</span>${text}</a>`;
-        nav.insertAdjacentHTML('beforeend', '<div class="nav-sep">ניהול</div>' + link('users.html', 'ניהול משתמשים', 'users', '🔑') + link('import.html', 'ייבוא', 'import', '⬆️'));
+        nav.insertAdjacentHTML('beforeend', '<div class="nav-sep">ניהול</div>' + link('users.html', 'ניהול משתמשים', 'users', '🔑') + link('import.html', 'ייבוא', 'import', '⬆️') + link('backup.html', 'גיבוי', 'backup', '💾'));
+        backupReminder(base, active);
       }
     } else {
       BBM.me = { role: 'admin', approved: true };

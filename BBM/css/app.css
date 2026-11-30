@@ -370,3 +370,8 @@ details.thread > summary .n { display: inline-block; min-width: 20px; text-align
 .to-pick { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); margin-inline-end: auto; }
 .to-pick .combo-btn { width: auto; min-width: 150px; }
 details.done-box { margin-top: 14px; }
+
+/* ---------- גיבוי (30.11) ---------- */
+.backup-warn { background: #fff4d6; border: 1px solid #f0dca0; color: #5c4300; border-radius: 10px; padding: 9px 14px; margin: 0 0 14px; font-size: 14.5px; }
+.backup-warn a { font-weight: 700; }
+.ok-box { background: #e9f6ee; border: 1px solid #bfe3cc; color: #1e5c37; border-radius: 10px; padding: 10px 14px; }

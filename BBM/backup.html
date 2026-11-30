@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17344d">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>גיבוי · BBM</title>
+<link rel="stylesheet" href="css/app.css?v=20261130c">
+</head>
+<body>
+<div class="band">
+  <div class="band-in">
+    <div><h1>גיבוי</h1><p class="sub" id="lastLine">גיבוי של כל נתוני המערכת לקובץ</p></div>
+  </div>
+</div>
+<main class="under-band">
+  <section class="card">
+    <h2>הורדת גיבוי</h2>
+    <p>לחיצה על הכפתור מורידה קובץ אחד עם <strong>כל נתוני המערכת</strong> כפי שהם ברגע זה: נכסים, חלקות, מחזיקים ואנשי קשר, תמורות וביקורות, הערות, תהליכים, מעקב חתימות, פניות ומשתמשים.</p>
+    <p><button class="primary" id="backupBtn" type="button">⬇ הורדת גיבוי עכשיו</button> <span id="msg" role="status"></span></p>
+    <p class="hint">שומרים את הקובץ בתיקיית <strong>גיבויים</strong> שבתיקיית הפרויקט. הקובץ כולל שמות, טלפונים וכתובות מייל, ולכן לא שולחים אותו ולא מעלים אותו לשום מקום אחר. כדאי לגבות פעם בשבוע; המערכת תזכיר כשיעבור יותר משבוע.</p>
+    <div id="result"></div>
+  </section>
+  <section class="card">
+    <h2>גיבויים אחרונים</h2>
+    <div id="log"><p class="hint">טוען…</p></div>
+    <p class="hint">הרשימה מראה מתי הורד גיבוי ועל ידי מי. הקבצים עצמם נמצאים רק אצל מי שהוריד אותם.</p>
+  </section>
+  <section class="card">
+    <h2>שחזור</h2>
+    <p class="hint">שחזור מקובץ גיבוי אינו כפתור: הוא נעשה ידנית ובזהירות, כי הוא מחליף נתונים קיימים. אם צריך לשחזר, שומרים את הקובץ ופונים למי שמתחזק את המערכת.</p>
+  </section>
+</main>
+<script src="js/config.js?v=20261130c"></script>
+<script src="js/vendor/supabase.umd.js?v=20261130c"></script>
+<script src="js/lookups.js?v=20261130c"></script>
+<script src="js/demo-data.js?v=20261130c"></script>
+<script src="js/data.js?v=20261130c"></script>
+<script src="js/ui.js?v=20261130c"></script>
+<script>
+(async function () {
+  const { ui, data } = BBM, esc = ui.esc;
+  if (!(await ui.start({ base: '', active: 'backup' }))) return;
+  const main = document.querySelector('main');
+  if (data.mode !== 'live') { main.innerHTML = '<div class="card">במצב הדגמה אין גיבוי.</div>'; return; }
+  if (!BBM.me || BBM.me.role !== 'admin') { main.innerHTML = '<div class="card error">הדף הזה מיועד למנהלים בלבד.</div>'; return; }
+  const sb = data.supabase;
+  const when = d => new Date(d).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
+  // כל הטבלאות, ובסוגריים העמודות למיון (כדי שקריאה בדפים של 1,000 שורות תהיה יציבה)
+  const TABLES = [['assets'], ['parcels'], ['asset_parcels', 'asset_id,parcel_id'], ['complexes'], ['holders'], ['asset_holdings'], ['asset_contacts'],
+    ['considerations'], ['consideration_assets', 'consideration_id,asset_id'], ['consideration_surveys'], ['asset_notes'], ['asset_processes'], ['process_comments'],
+    ['signatures'], ['feedback'], ['lookup_values', 'list_name,code'], ['app_users'], ['backup_log']];
+  const NAMES = { assets: 'נכסים', parcels: 'חלקות', asset_parcels: 'קישור נכס–חלקה', complexes: 'מתחמים', holders: 'מחזיקים ואנשי קשר', asset_holdings: 'החזקות',
+    asset_contacts: 'שיוכי אנשי קשר לנכסים', considerations: 'תמורות', consideration_assets: 'קישור תמורה–נכס', consideration_surveys: 'ביקורות', asset_notes: 'הערות בנכסים',
+    asset_processes: 'תהליכים', process_comments: 'הערות בתהליכים', signatures: 'מעקב חתימות', feedback: 'פניות', lookup_values: 'רשימות מערכת', app_users: 'משתמשים', backup_log: 'יומן גיבויים' };
+  async function fetchAll(table, order) {
+    const rows = [], page = 1000;
+    for (let from = 0; ; from += page) {
+      let q = sb.from(table).select('*');
+      (order || 'id').split(',').forEach(c => { q = q.order(c); });
+      const { data: d, error } = await q.range(from, from + page - 1);
+      if (error) throw error;
+      rows.push(...d); if (d.length < page) return rows;
+    }
+  }
+  async function showLog() {
+    const { data: rows, error } = await sb.from('backup_log').select('*').order('created_at', { ascending: false }).limit(12);
+    const box = document.getElementById('log');
+    if (error) { box.innerHTML = `<p class="error">${esc(error.message)}</p>`; return; }
+    if (!rows.length) { box.innerHTML = '<p class="empty">עוד לא נעשה גיבוי</p>'; document.getElementById('lastLine').textContent = 'עוד לא נעשה גיבוי'; return; }
+    const days = Math.floor((Date.now() - new Date(rows[0].created_at)) / 86400000);
+    document.getElementById('lastLine').textContent = `גיבוי אחרון: ${when(rows[0].created_at)} (${days === 0 ? 'היום' : days === 1 ? 'אתמול' : 'לפני ' + days + ' ימים'})`;
+    box.innerHTML = `<table class="data"><thead><tr><th>מתי</th><th>מי</th><th>שורות</th></tr></thead><tbody>${rows.map(r =>
+      `<tr><td>${when(r.created_at)}</td><td>${esc(r.created_by_name || '')}</td><td class="num">${ui.fmtNum(r.total_rows)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  const btn = document.getElementById('backupBtn'), msg = document.getElementById('msg');
+  btn.onclick = async () => {
+    btn.disabled = true; const out = { meta: {}, tables: {} }, counts = {}, failed = [];
+    for (const [t, order] of TABLES) {
+      msg.textContent = `קורא: ${NAMES[t] || t}…`;
+      try { out.tables[t] = await fetchAll(t, order); counts[t] = out.tables[t].length; }
+      catch (e) { failed.push(`${NAMES[t] || t}: ${e.message || e}`); }
+    }
+    const total = Object.values(counts).reduce((s, n) => s + n, 0), now = new Date();
+    out.meta = { system: 'BBM – ניהול נכסים, עיריית בני ברק', created_at: now.toISOString(), created_by: BBM.me.full_name || BBM.me.email, site_version: ui.VERSION, row_counts: counts, total_rows: total, failed };
+    const stamp = now.toLocaleString('sv-SE').slice(0, 16).replace(' ', '_').replace(':', '');
+    ui.download(`BBM-גיבוי-${stamp}.json`, JSON.stringify(out), 'application/json');
+    if (!failed.length) { const { error } = await sb.from('backup_log').insert({ row_counts: counts, total_rows: total }); if (error) failed.push('רישום ביומן: ' + error.message); }
+    try { sessionStorage.removeItem('bbm_backup_check'); } catch (e) { /* לא קריטי */ }
+    msg.textContent = '';
+    document.getElementById('result').innerHTML = `<div class="${failed.length ? 'error' : 'ok-box'}"><strong>${failed.length ? 'הגיבוי חלקי – חלק מהטבלאות לא נקראו:' : 'הגיבוי הורד.'}</strong>
+      ${failed.length ? `<ul>${failed.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ` ${ui.fmtNum(total)} שורות ב-${Object.keys(counts).length} טבלאות. לשמור את הקובץ בתיקיית "גיבויים".`}</div>
+      <table class="data" style="margin-top:10px"><thead><tr><th>טבלה</th><th>שורות</th></tr></thead><tbody>${Object.entries(counts).map(([t, n]) => `<tr><td>${esc(NAMES[t] || t)}</td><td class="num">${ui.fmtNum(n)}</td></tr>`).join('')}</tbody></table>`;
+    btn.disabled = false; showLog();
+  };
+  showLog();
+})();
+</script>
+</body>
+</html>
