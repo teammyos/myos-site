@@ -70,6 +70,8 @@ select.chip{width:auto;padding:3px 8px}
 .newt2 small{font-size:10.5px;color:var(--mut);font-weight:400}
 .chip.big{padding:6px 14px;font-size:13.5px}
 .dlg.wd{width:640px}
+.urole{margin-top:3px;font-size:12px;color:var(--mut);display:grid;gap:1px}
+.urole b{display:inline-block;min-width:42px;font-weight:500;color:var(--ink)}
 .sxrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .sxb{width:100%;border-radius:12px;padding:9px 10px;font-size:14px;background:#f4f6fa;border:1.5px solid var(--line);cursor:pointer}
 .sxb.on{background:var(--acc-bg);border-color:var(--acc);font-weight:500}
@@ -910,16 +912,22 @@ function deleteSpaceDialog(id) {
 }
 function usersDialog() {
   // חיפוש, סינון לפי מצב, ותפקידים במרחבים (מגיעים מהשרת, רק למנהל מערכת)
-  const ust = { q: '', f: '', roles: {} };
+  const ust = { q: '', f: '', roles: {}, inv: [] };
   const mgrOf = u => (ust.roles[u.user_id] || []).filter(s => s.role === 'manager');
-  const kind = u => !u.approved ? 'off' : u.is_admin ? 'admin' : mgrOf(u).length ? 'mgr' : 'user';
-  const FL = [['', 'הכול', () => true], ['off', 'ממתינים לאישור / מושבתים', u => !u.approved], ['on', 'פעילים', u => u.approved], ['mgr', 'מנהלי מרחב', u => u.approved && mgrOf(u).length > 0]];
-  const listHtml = () => { const q = ust.q.trim().toLowerCase(), fl = FL.find(x => x[0] === ust.f) || FL[0];
-    const list = S.profiles.filter(u => fl[2](u) && (!q || ((u.full_name || '') + ' ' + (u.email || '')).toLowerCase().includes(q)))
-      .sort((a, b) => (Number(a.approved) - Number(b.approved)) || (a.full_name || a.email || '').localeCompare(b.full_name || b.email || '', 'he'));
-    return list.length ? list.map(u => { const sp = ust.roles[u.user_id] || [], mg = sp.filter(s => s.role === 'manager'), mb = sp.filter(s => s.role !== 'manager'), k = kind(u);
-      return `<div class="ppl" style="align-items:flex-start"><span>${esc(u.full_name || u.email)} ${k === 'off' ? '<span class="chip plain amb" style="font-size:11px;cursor:default">לא פעיל</span>' : k === 'admin' ? '<span class="chip plain" style="font-size:11px;cursor:default">מנהל מערכת</span>' : k === 'mgr' ? '<span class="chip plain" style="font-size:11px;cursor:default;color:var(--acc)">מנהל מרחב</span>' : ''}<br><small style="color:var(--mut)">${esc(u.email || '')}</small>${sp.length ? `<br><small style="color:var(--mut)">${mg.length ? 'מנהל במרחב: ' + esc(mg.map(s => s.name).join(', ')) : ''}${mg.length && mb.length ? ' · ' : ''}${mb.length ? 'חבר ב: ' + esc(mb.map(s => s.name).join(', ')) : ''}</small>` : ''}</span><span class="sp"></span>
-      ${u.is_admin ? '' : `<button class="sm ${u.approved ? '' : 'pri'}" data-u="${u.user_id}" data-a="${u.approved ? 0 : 1}">${u.approved ? 'השבת' : 'אשר'}</button>${u.approved ? '' : `<button class="sm danger out" data-del="${u.user_id}">מחק</button>`}`}</div>`; }).join('') : '<div class="empty" style="padding:18px 0">לא נמצאו משתמשים</div>'; };
+  // לא מאושר שמעולם לא אושר = ממתין לאישור; לא מאושר שאושר בעבר = מושבת
+  const kind = u => !u.approved ? (u.ever_approved ? 'dis' : 'pend') : u.is_admin ? 'admin' : mgrOf(u).length ? 'mgr' : 'user';
+  const FL = [['', 'הכול', () => true], ['pend', 'ממתינים לאישור', u => kind(u) === 'pend'], ['on', 'פעילים', u => u.approved], ['mgr', 'מנהלי מרחב', u => u.approved && mgrOf(u).length > 0], ['dis', 'מושבתים', u => kind(u) === 'dis'], ['inv', 'הוזמנו, עוד לא נכנסו', () => false]];
+  const ORD = { pend: 0, admin: 1, mgr: 1, user: 1, dis: 2 }, TAG = { pend: '<span class="chip plain amb" style="font-size:11px;cursor:default">ממתין לאישור</span>', dis: '<span class="chip plain" style="font-size:11px;cursor:default;color:var(--red)">מושבת</span>', admin: '<span class="chip plain" style="font-size:11px;cursor:default">מנהל מערכת</span>', mgr: '<span class="chip plain" style="font-size:11px;cursor:default;color:var(--acc)">מנהל מרחב</span>', user: '' };
+  const has = (q, ...a) => !q || a.join(' ').toLowerCase().includes(q);
+  const listHtml = () => { const q = ust.q.trim().toLowerCase(), f = q ? '' : ust.f, fl = FL.find(x => x[0] === f) || FL[0];   // חיפוש מחפש בכולם, בלי קשר לסינון
+    const list = S.profiles.filter(u => fl[2](u) && has(q, u.full_name || '', u.email || ''))
+      .sort((a, b) => (ORD[kind(a)] - ORD[kind(b)]) || (a.full_name || a.email || '').localeCompare(b.full_name || b.email || '', 'he'));
+    const inv = (f === '' || f === 'inv') ? ust.inv.filter(i => has(q, i.name || '', i.email || '')) : [];
+    const rows = list.map(u => { const sp = ust.roles[u.user_id] || [], k = kind(u);
+      return `<div class="ppl" style="align-items:flex-start"><span>${esc(u.full_name || u.email)} ${TAG[k]}<br><small style="color:var(--mut)">${esc(u.email || '')}</small>${sp.length ? `<div class="urole">${sp.map(s => `<div><b>${s.role === 'manager' ? 'מנהל' : 'חבר'}</b>${esc(s.name)}</div>`).join('')}</div>` : ''}</span><span class="sp"></span>
+      ${u.is_admin ? '' : `<button class="sm ${u.approved ? '' : 'pri'}" data-u="${u.user_id}" data-a="${u.approved ? 0 : 1}">${u.approved ? 'השבת' : k === 'dis' ? 'הפעל מחדש' : 'אשר'}</button>${u.approved ? '' : `<button class="sm danger out" data-del="${u.user_id}">מחק</button>`}`}</div>`; })
+      .concat(inv.map(i => `<div class="ppl" style="align-items:flex-start"><span>${esc(i.name || i.email)} <span class="chip plain" style="font-size:11px;cursor:default">הוזמן, עוד לא נכנס</span><br><small style="color:var(--mut)">${esc(i.email)}</small><div class="urole"><div><b>הוזמן</b>${esc(i.space_name || '')}${i.invited_by_name ? ' · בידי ' + esc(i.invited_by_name) : ''}${i.created_at ? ' · ' + esc(fmtD(String(i.created_at).slice(0, 10))) : ''}</div></div></span></div>`));
+    return rows.length ? rows.join('') : '<div class="empty" style="padding:18px 0">לא נמצאו משתמשים</div>'; };
   const draw = () => dialog(`<h2>משתמשים ואישורים</h2>
     ${S.delreqs.length ? '<p><b>בקשות למחיקת מרחב</b></p>' + S.delreqs.map(r => `<div class="warn"><span>המרחב "${esc(r.space_name)}" · ${r.task_count} משימות<br><small>ביקש: ${esc(r.requester_name || '')}</small></span><span class="sp"></span><button class="sm danger out" data-dr="${r.id}" data-ok="1">אשר מחיקה</button><button class="sm" data-dr="${r.id}" data-ok="0">דחה</button></div>`).join('') : ''}
     <p>מי שנרשם לבד נכנס רק אחרי אישור כאן. מי שמנהל מרחב הזמין לפי המייל שלו מאושר אוטומטית.</p>
@@ -928,8 +936,8 @@ function usersDialog() {
     <div id="u_list" style="margin-top:6px;max-height:52vh;overflow:auto"></div>
     <div class="btns"><button id="no">סגור</button></div>`, dlg => { dlg.classList.add('wd'); $('#no', dlg).onclick = closeDialog;
     const paint = () => { if (!$('#u_list', dlg)) return;
-      $('#u_f', dlg).innerHTML = FL.map(x => `<span class="chip ${ust.f === x[0] ? 'on' : ''}" data-uf="${x[0]}">${x[1]} <b>${S.profiles.filter(x[2]).length}</b></span>`).join('');
-      $('#u_f', dlg).querySelectorAll('[data-uf]').forEach(c => c.onclick = () => { ust.f = c.dataset.uf; paint(); });
+      $('#u_f', dlg).innerHTML = FL.map(x => { const n = x[0] === 'inv' ? ust.inv.length : S.profiles.filter(x[2]).length; return x[0] && !n ? '' : `<span class="chip ${!ust.q.trim() && ust.f === x[0] ? 'on' : ''}" data-uf="${x[0]}">${x[1]} <b>${n}</b></span>`; }).join('');
+      $('#u_f', dlg).querySelectorAll('[data-uf]').forEach(c => c.onclick = () => { ust.f = c.dataset.uf; ust.q = ''; $('#u_q', dlg).value = ''; paint(); });
       $('#u_list', dlg).innerHTML = listHtml();
       dlg.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => { try { await call('admin_set_user', { p_user: b.dataset.u, p_approved: b.dataset.a === '1' }); } catch (e) {} paint(); });
       dlg.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const u = S.profiles.find(x => x.user_id === b.dataset.del); if (!u) return;
@@ -943,7 +951,10 @@ function usersDialog() {
     dlg.querySelectorAll('[data-dr]').forEach(b => b.onclick = async () => { try { await call('admin_decide_space_delete', { p_request: b.dataset.dr, p_approve: b.dataset.ok === '1' }, b.dataset.ok === '1' ? 'המרחב נמחק' : 'הבקשה נדחתה'); } catch (e) {} draw(); });
     paint(); ust.paint = paint; });
   draw();
+  // הרשימה נטענת מחדש בכל פתיחה, כדי שמי שנרשם בדקות האחרונות יופיע
+  refresh().then(() => { if (ust.paint) ust.paint(); }).catch(() => {});
   api.rpc('admin_users').then(r => { (r || []).forEach(x => { ust.roles[x.user_id] = x.spaces || []; }); if (ust.paint) ust.paint(); }).catch(() => {});
+  api.rpc('admin_invites').then(r => { ust.inv = r || []; if (ust.paint) ust.paint(); }).catch(() => {});
 }
 
 // פניות למנהל המערכת: כל משתמש שולח ורואה את הפניות של עצמו ואת התשובה. מנהל מערכת רואה את כולן, מעדכן מצב ועונה.
