@@ -122,22 +122,36 @@
 
     // ----- תהליכים: פעיל / ממתין / נסגר -----
     const PST = { active: 'warn', pending: 'info', closed: 'ok' };
-    const procItem = p => `<article class="log-item" data-proc="${esc(p.id)}">
-        <div class="log-head"><span><strong>${esc(data.processTypeLabel(p.process_type))}</strong> <span class="pill ${PST[p.status] || ''}">${esc(data.processStatusLabel(p.status))}</span></span>
+    const userOpts = sel => `<option value="">— ללא אחראי —</option>${data.users().map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}`;
+    const procItem = p => `<article class="log-item proc${p.waiting_me ? ' waiting' : ''}" data-proc="${esc(p.id)}">
+        <div class="log-head"><span><strong>${esc(data.processTypeLabel(p.process_type))}</strong> <span class="pill ${PST[p.status] || ''}">${esc(data.processStatusLabel(p.status))}</span>
+            ${p.assignee_name ? `<span class="tag">אחראי: ${esc(p.assignee_name)}</span>` : ''}${p.waiting_me ? ' <span class="pill warn">ממתין לתגובה שלך</span>' : ''}</span>
           ${canNote ? `<span class="proc-actions"><select data-status aria-label="סטטוס התהליך">${data.PROCESS_STATUS.map(([v, t]) => `<option value="${v}"${v === p.status ? ' selected' : ''}>${t}</option>`).join('')}</select>
+            <select data-assignee aria-label="אחראי לביצוע">${userOpts(p.assignee_id)}</select>
             ${isAdmin ? '<button type="button" class="link" data-del-proc>מחיקה</button>' : ''}</span>` : ''}</div>
         ${p.description ? `<div class="log-body">${esc(p.description)}</div>` : ''}
         <div class="hint">נפתח: ${esc(p.opened_by_name || 'לא ידוע')} · ${when(p.opened_at)}${p.status_at ? ` · סטטוס עודכן: ${esc(p.status_by_name || '')} · ${when(p.status_at)}` : ''}${p.closed_at ? ` · נסגר ${when(p.closed_at)}` : ''}</div>
+        <details class="thread"${p.status !== 'closed' || p.waiting_me ? ' open' : ''}>
+          <summary>הערות ותגובות <span class="n">${p.comments.length}</span></summary>
+          ${p.comments.map(c => `<div class="msg${c.created_by === data.meId() ? ' mine' : ''}" data-comment="${esc(c.id)}">
+              <div class="log-head"><strong>${esc(c.created_by_name || 'לא ידוע')}</strong><span class="log-when">${when(c.created_at)}</span></div>
+              <div class="log-body">${esc(c.body)}</div>
+              ${!E && (isAdmin || c.created_by === data.meId()) ? '<div class="log-foot"><button type="button" class="link" data-del-comment>מחיקה</button></div>' : ''}
+            </div>`).join('') || '<p class="empty">עוד אין הערות בתהליך</p>'}
+          ${canNote ? `<form class="reply" data-reply autocomplete="off"><textarea name="body" rows="2" maxlength="5000" required placeholder="${p.comments.length ? 'תגובה…' : 'מה נעשה? מה מצב הטיפול?'}" aria-label="הערה או תגובה"></textarea>
+            <button type="submit">${p.comments.length ? 'שליחת תגובה' : 'הוספת הערה'}</button></form>` : ''}
+        </details>
       </article>`;
     const openP = a.processes.filter(p => p.status !== 'closed'), closedP = a.processes.filter(p => p.status === 'closed');
     const procHtml = `
       ${canNote ? `<form id="procForm" class="inline-form">
           <div class="proc-new">
-            <label class="f">סוג התהליך<select name="process_type" required><option value="">— בחר —</option>${data.PROCESS_TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+            <label class="f">סוג התהליך<select name="process_type">${data.PROCESS_TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
             <label class="f">סטטוס<select name="status">${data.PROCESS_STATUS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+            <label class="f">אחראי לביצוע<select name="assignee_id">${userOpts('')}</select></label>
             <label class="f grow">פירוט<input name="description" maxlength="1000" placeholder="למשל: הוגשה תביעת פינוי, ממתין לדיון"></label>
           </div>
-          <p><button class="primary" type="submit">פתיחת תהליך</button> <span class="hint">השם שלך ותאריך הפתיחה נרשמים אוטומטית.</span></p>
+          <p><button class="primary" type="submit">פתיחת תהליך</button> <span class="hint">השם שלך ותאריך הפתיחה נרשמים אוטומטית. אחרי הפתיחה אפשר לכתוב בתהליך הערות ותגובות.</span></p>
         </form>` : ''}
       ${openP.length ? openP.map(procItem).join('') : '<p class="empty">אין תהליכים פתוחים בנכס</p>'}
       ${closedP.length ? `<details class="more"><summary>תהליכים שנסגרו (${closedP.length})</summary>${closedP.map(procItem).join('')}</details>` : ''}`;
@@ -317,16 +331,23 @@
     if (nf) nf.addEventListener('submit', e => { e.preventDefault(); const body = nf.body.value.trim(); if (!body) return; nf.querySelector('button').disabled = true;
       act(() => data.addNote(a.id, body), 'notes', 'ההערה נוספה'); });
     const pf = document.getElementById('procForm');
-    if (pf) pf.addEventListener('submit', e => { e.preventDefault(); if (!pf.process_type.value) return; pf.querySelector('button').disabled = true;
-      act(() => data.addProcess({ asset_id: a.id, process_type: pf.process_type.value, description: pf.description.value, status: pf.status.value }), 'proc', 'התהליך נפתח'); });
-    main.addEventListener('change', e => { const sel = e.target.closest('[data-status]'); if (!sel) return;
-      act(() => data.setProcessStatus(sel.closest('[data-proc]').dataset.proc, sel.value), 'proc', 'הסטטוס עודכן'); });
-    main.addEventListener('click', e => {
-      const dn = e.target.closest('[data-del-note]'), dp = e.target.closest('[data-del-proc]');
-      if (dn && dn.dataset.sure) act(() => data.deleteNote(dn.closest('[data-note]').dataset.note), 'notes', 'ההערה נמחקה');
-      else if (dp && dp.dataset.sure) act(() => data.deleteProcess(dp.closest('[data-proc]').dataset.proc), 'proc', 'התהליך נמחק');
-      else if (dn || dp) { const b = dn || dp; b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאישור המחיקה'; }  // אישור בלי חלון קופץ
-    });
+    if (pf) pf.addEventListener('submit', e => { e.preventDefault(); pf.querySelector('button[type=submit]').disabled = true;
+      act(() => data.addProcess({ asset_id: a.id, process_type: pf.process_type.value, description: pf.description.value, status: pf.status.value, assignee_id: pf.assignee_id.value }), 'proc', 'התהליך נפתח'); });
+    main.querySelectorAll('[data-status]').forEach(sel => sel.addEventListener('change', () =>
+      act(() => data.setProcessStatus(sel.closest('[data-proc]').dataset.proc, sel.value), 'proc', 'הסטטוס עודכן')));
+    main.querySelectorAll('[data-assignee]').forEach(sel => sel.addEventListener('change', () =>
+      act(() => data.setProcessAssignee(sel.closest('[data-proc]').dataset.proc, sel.value), 'proc', 'האחראי עודכן')));
+    main.querySelectorAll('[data-reply]').forEach(rf => rf.addEventListener('submit', e => { e.preventDefault(); const body = rf.body.value.trim(); if (!body) return;
+      rf.querySelector('button').disabled = true; act(() => data.addProcessComment(rf.closest('[data-proc]').dataset.proc, body), 'proc', 'נשלח'); }));
+    main.querySelectorAll('[data-del-comment]').forEach(b => b.addEventListener('click', () => {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאישור המחיקה'; return; }
+      act(() => data.deleteProcessComment(b.closest('[data-comment]').dataset.comment), 'proc', 'נמחק'); }));
+    // מחיקה: לחיצה ראשונה מבקשת אישור, שנייה מוחקת (בלי חלון קופץ)
+    main.querySelectorAll('[data-del-note], [data-del-proc]').forEach(b => b.addEventListener('click', () => {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאישור המחיקה'; return; }
+      if (b.hasAttribute('data-del-note')) act(() => data.deleteNote(b.closest('[data-note]').dataset.note), 'notes', 'ההערה נמחקה');
+      else act(() => data.deleteProcess(b.closest('[data-proc]').dataset.proc), 'proc', 'התהליך נמחק');
+    }));
 
     // #cons (חזרה מעריכת התמורה): לשונית ראשי עם נתוני התמורה פתוחים
     const h0 = location.hash.slice(1);

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17344d">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>תהליכים · BBM</title>
+<link rel="stylesheet" href="css/app.css?v=20261130a">
+</head>
+<body>
+<div class="band">
+  <div class="band-in">
+    <div><h1>תהליכים</h1><p class="sub" id="count" aria-live="polite">כל התהליכים מכל הנכסים</p></div>
+    <div class="actions"><button id="exportBtn" type="button" class="on-dark">ייצוא לאקסל</button></div>
+  </div>
+</div>
+<main class="under-band">
+  <form class="card search" id="filters" autocomplete="off">
+    <input class="big" name="q" type="search" placeholder="חיפוש לפי נכס, כתובת, פירוט התהליך או הערה…" aria-label="חיפוש">
+    <div class="chips-row">
+      <div class="chips" id="statusChips" role="group" aria-label="סטטוס"></div>
+      <div class="sig-filters">
+        <label class="group-by">אחראי <select name="assignee" id="assigneeSel"></select></label>
+        <label class="group-by chk"><input type="checkbox" name="mine" value="1"> ממתין לתגובה שלי <span class="n" id="mineN"></span></label>
+      </div>
+    </div>
+    <input type="hidden" name="status" value="open">
+  </form>
+  <div id="results"><p class="hint">טוען…</p></div>
+</main>
+<script src="js/config.js?v=20261130a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261130a"></script>
+<script src="js/lookups.js?v=20261130a"></script>
+<script src="js/demo-data.js?v=20261130a"></script>
+<script src="js/data.js?v=20261130a"></script>
+<script src="js/ui.js?v=20261130a"></script>
+<script>
+(async function () {
+  const { ui, data } = BBM, esc = ui.esc;
+  if (!(await ui.start({ base: '', active: 'processes' }))) return;
+  const form = document.getElementById('filters'), results = document.getElementById('results');
+  const when = d => d ? new Date(d).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  const PST = { active: 'warn', pending: 'info', closed: 'ok' };
+  const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳]/g, '');
+  const all = data.allProcesses().sort((x, y) => (y.last_activity || '').localeCompare(x.last_activity || ''));
+  let shown = [];
+  if (ui.param('mine')) form.elements.mine.checked = true;
+
+  document.getElementById('assigneeSel').innerHTML = '<option value="">הכול</option><option value="-">ללא אחראי</option>' +
+    data.users().map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+  document.getElementById('mineN').textContent = all.filter(p => p.waiting_me).length || '';
+
+  function render() {
+    const f = Object.fromEntries(new FormData(form));
+    const inStatus = (p, st) => st === 'all' || (st === 'open' ? p.status !== 'closed' : p.status === st);
+    document.getElementById('statusChips').innerHTML = [['open', 'פתוחים'], ['active', 'פעיל'], ['pending', 'ממתין'], ['closed', 'נסגר'], ['all', 'הכול']]
+      .map(([k, t]) => `<button type="button" class="chip" data-st="${k}" aria-pressed="${f.status === k}">${t} <span class="n">${all.filter(p => inStatus(p, k)).length}</span></button>`).join('');
+    const q = norm(f.q).trim();
+    shown = all.filter(p => {
+      if (!inStatus(p, f.status)) return false;
+      if (f.assignee === '-' ? p.assignee_id : f.assignee && p.assignee_id !== f.assignee) return false;
+      if (f.mine && !p.waiting_me) return false;
+      if (!q) return true;
+      const hay = norm([p.asset.asset_number, p.asset.title, p.asset.address, data.processTypeLabel(p.process_type), p.description, p.assignee_name, p.opened_by_name, ...p.comments.map(c => c.body)].join(' '));
+      return q.split(/\s+/).every(w => hay.includes(w));
+    });
+    document.getElementById('count').textContent = `${shown.length === all.length ? all.length : shown.length + ' מתוך ' + all.length} תהליכים`;
+    if (!shown.length) { results.innerHTML = `<div class="card empty">${all.length ? 'לא נמצאו תהליכים לפי החיפוש והסינון' : 'עוד לא נפתחו תהליכים. תהליך פותחים מתוך כרטיס הנכס, בלשונית "תהליכים".'}</div>`; return; }
+    results.innerHTML = `<div class="contacts">${shown.map(p => `<a class="proc-row${p.waiting_me ? ' waiting' : ''}" href="assets/asset.html?id=${encodeURIComponent(p.asset.id)}#proc">
+        <span class="proc-main"><strong>${esc(p.asset.asset_number)} · ${esc(p.asset.title || p.asset.address || '')}</strong>
+          <span class="proc-tags"><span class="tag">${esc(data.processTypeLabel(p.process_type))}</span> <span class="pill ${PST[p.status] || ''}">${esc(data.processStatusLabel(p.status))}</span>
+            ${p.waiting_me ? '<span class="pill warn">ממתין לתגובה שלך</span>' : ''}</span></span>
+        ${p.description ? `<span class="proc-desc">${esc(p.description)}</span>` : ''}
+        <span class="proc-meta">אחראי: <strong>${esc(p.assignee_name || 'לא נקבע')}</strong> · נפתח: ${esc(p.opened_by_name || '')} ${when(p.opened_at)}
+          ${p.last_comment ? ` · <span class="proc-last">הערה אחרונה (${p.comments.length}): ${esc(p.last_comment.created_by_name || '')}, ${when(p.last_comment.created_at)} – "${esc(p.last_comment.body.length > 110 ? p.last_comment.body.slice(0, 110) + '…' : p.last_comment.body)}"</span>` : ' · עוד אין הערות'}</span>
+      </a>`).join('')}</div>`;
+  }
+  document.getElementById('statusChips').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; form.elements.status.value = b.dataset.st; render(); });
+  form.addEventListener('input', render); form.addEventListener('change', render);
+  form.addEventListener('submit', e => e.preventDefault());
+  document.getElementById('exportBtn').onclick = () => ui.download(`תהליכים-${new Date().toISOString().slice(0, 10)}.csv`, data.toCsv(shown, [
+    { title: 'מספר נכס', value: p => p.asset.asset_number }, { title: 'נכס', value: p => p.asset.title }, { title: 'סוג התהליך', value: p => data.processTypeLabel(p.process_type) },
+    { title: 'סטטוס', value: p => data.processStatusLabel(p.status) }, { title: 'אחראי', value: p => p.assignee_name }, { title: 'פירוט', value: p => p.description },
+    { title: 'נפתח על ידי', value: p => p.opened_by_name }, { title: 'נפתח בתאריך', value: p => when(p.opened_at) }, { title: 'מספר הערות', value: p => p.comments.length },
+    { title: 'הערה אחרונה', value: p => p.last_comment ? `${p.last_comment.created_by_name || ''}, ${when(p.last_comment.created_at)}: ${p.last_comment.body}` : '' }]));
+  render();
+})();
+</script>
+</body>
+</html>

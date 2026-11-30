@@ -7,14 +7,17 @@
  */
 (function () {
   const TABLES = ['complexes', 'parcels', 'holders', 'assets', 'asset_parcels', 'asset_holdings',
-    'considerations', 'consideration_assets', 'consideration_surveys', 'asset_notes', 'asset_processes', 'asset_contacts'];
+    'considerations', 'consideration_assets', 'consideration_surveys', 'asset_notes', 'asset_processes', 'asset_contacts', 'process_comments'];
+  let users = [];   // משתמשי המערכת המאושרים (מזהה ושם) – לבחירת אחראי לתהליך
 
   // תהליכים בנכס: סוגים וסטטוסים (קוד יציב + כיתוב). סוג שאינו ברשימה מוצג כמו שהוא.
-  const PROCESS_TYPES = [['legal_trespass', 'טיפול משפטי בפולש'], ['expropriation_5_7', 'פרסום הפקעה (סעיפים 5 ו-7)'],
-    ['allocation', 'הקצאה'], ['contract', 'חידוש חוזה / הסדרת שימוש'], ['eviction', 'פינוי'], ['demolition', 'הריסה'],
-    ['registration', 'רישום זכויות'], ['survey', 'ביקורת / בירור מצב'], ['renovation', 'שיפוץ / התאמה'], ['other', 'אחר']];
+  // סוגי תהליך לבחירה. בכוונה רשימה קצרה: מוסיפים סוג רק כשברור שצריך אותו. בלי סוג = "תהליך כללי".
+  const PROCESS_TYPES = [['general', 'תהליך כללי'], ['legal_trespass', 'טיפול משפטי']];
+  // סוגים מהרשימה הישנה – רק כדי להציג נכון תהליכים שכבר נפתחו
+  const PROCESS_TYPES_OLD = [['expropriation_5_7', 'פרסום הפקעה (סעיפים 5 ו-7)'], ['allocation', 'הקצאה'], ['contract', 'חידוש חוזה / הסדרת שימוש'], ['eviction', 'פינוי'],
+    ['demolition', 'הריסה'], ['registration', 'רישום זכויות'], ['survey', 'ביקורת / בירור מצב'], ['renovation', 'שיפוץ / התאמה'], ['other', 'אחר']];
   const PROCESS_STATUS = [['active', 'פעיל'], ['pending', 'ממתין'], ['closed', 'נסגר']];
-  const processTypeLabel = c => (PROCESS_TYPES.find(t => t[0] === c) || [c, c])[1];
+  const processTypeLabel = c => (PROCESS_TYPES.concat(PROCESS_TYPES_OLD).find(t => t[0] === c) || [c, c || 'תהליך כללי'])[1];
   const processStatusLabel = c => (PROCESS_STATUS.find(t => t[0] === c) || [c, c])[1];
 
   const cfg = window.BBM_CONFIG || {};
@@ -61,6 +64,7 @@
   async function init() {
     if (loaded) return;
     if (mode === 'demo') {
+      users = [{ id: 'demo', name: 'משתמש הדגמה' }, { id: 'demo2', name: 'עובד לדוגמה' }];
       // במצב הדגמה שינויים נשמרים בלשונית הנוכחית בלבד, כדי שאפשר יהיה לעבור בין דפים
       let saved = null;
       try { saved = JSON.parse(sessionStorage.getItem(DEMO_KEY) || 'null'); } catch (e) { saved = null; }
@@ -72,6 +76,7 @@
       for (const t of TABLES) db[t] = d[t] || [];
       lookups = lookupsFromJs();
     } else {
+      const ua = await sb.rpc('list_assignees'); users = ua.error ? [] : (ua.data || []);
       const results = await Promise.all(TABLES.map(fetchAll));
       TABLES.forEach((t, i) => { db[t] = results[i]; });
       const lv = await fetchAll('lookup_values');
@@ -143,6 +148,15 @@
     return `${base} – ${where}`;
   }
 
+  // תהליך עם שרשור ההערות שלו. waiting_me = הכדור אצלי: אני פתחתי או אני האחראי, וההערה האחרונה נכתבה בידי מישהו אחר
+  const meId = () => (window.BBM.me && window.BBM.me.id) || 'demo';
+  function processView(p) {
+    const comments = (db.process_comments || []).filter(c => c.process_id === p.id).sort((x, y) => (x.created_at || '').localeCompare(y.created_at || ''));
+    const last = comments[comments.length - 1] || null, me = meId();
+    const mine = p.opened_by === me || p.assignee_id === me;
+    const waiting_me = p.status !== 'closed' && mine && (last ? last.created_by !== me : (p.assignee_id === me && p.opened_by !== me));
+    return { ...p, comments, last_comment: last, waiting_me, last_activity: (last && last.created_at) || p.status_at || p.opened_at };
+  }
   function enrichAsset(a) {
     const parcels = db.asset_parcels.filter(x => x.asset_id === a.id).map(x => byId('parcels', x.parcel_id)).filter(Boolean);
     const holdings = db.asset_holdings.filter(h => h.asset_id === a.id)
@@ -177,7 +191,7 @@
       monthly_fee: current ? current.monthly_fee : null,
       holder_name: current && current.holder ? current.holder.name : '',
       asset_notes: (db.asset_notes || []).filter(n => n.asset_id === a.id).sort((x, y) => (y.created_at || '').localeCompare(x.created_at || '')),
-      processes: (db.asset_processes || []).filter(p => p.asset_id === a.id).sort((x, y) => (y.opened_at || '').localeCompare(x.opened_at || '')),
+      processes: (db.asset_processes || []).filter(p => p.asset_id === a.id).sort((x, y) => (y.opened_at || '').localeCompare(x.opened_at || '')).map(processView),
       active_processes: (db.asset_processes || []).filter(p => p.asset_id === a.id && p.status === 'active'),
       open_processes: (db.asset_processes || []).filter(p => p.asset_id === a.id && p.status !== 'closed'),
       considerations,
@@ -237,8 +251,22 @@
   }
   const addNote = (asset_id, body) => insertRow('asset_notes', { asset_id, body: String(body).trim() }, { created_by_name: demoStamp(), created_at: now() });
   const deleteNote = id => remove('asset_notes', { id });
-  const addProcess = p => insertRow('asset_processes', { asset_id: p.asset_id, process_type: p.process_type, description: (p.description || '').trim() || null, status: p.status || 'active' },
-    { opened_by_name: demoStamp(), opened_at: now(), closed_at: p.status === 'closed' ? now() : null });
+  const userName = id => (users.find(u => u.id === id) || {}).name || null;
+  const addProcess = p => insertRow('asset_processes', { asset_id: p.asset_id, process_type: p.process_type || 'general', description: (p.description || '').trim() || null, status: p.status || 'active', assignee_id: p.assignee_id || null },
+    { opened_by: 'demo', opened_by_name: demoStamp(), opened_at: now(), closed_at: p.status === 'closed' ? now() : null, assignee_name: userName(p.assignee_id) });
+  async function setProcessAssignee(id, assignee_id) {
+    const i = db.asset_processes.findIndex(r => r.id === id); if (i < 0) throw new Error('התהליך לא נמצא');
+    if (mode === 'demo') { db.asset_processes[i] = { ...db.asset_processes[i], assignee_id: assignee_id || null, assignee_name: userName(assignee_id) }; persistDemo(); return db.asset_processes[i]; }
+    const { data: saved, error } = await sb.from('asset_processes').update({ assignee_id: assignee_id || null }).eq('id', id).select().single();
+    if (error) throw error;
+    db.asset_processes[i] = saved; return saved;
+  }
+  const addProcessComment = (process_id, body) => insertRow('process_comments', { process_id, body: String(body).trim() }, { created_by: 'demo', created_by_name: demoStamp(), created_at: now() });
+  const deleteProcessComment = id => remove('process_comments', { id });
+  // כל התהליכים של נכסים פעילים, עם פרטי הנכס – לדף "תהליכים"
+  const allProcesses = () => { const assets = new Map(activeAssets().map(a => [a.id, a]));
+    return (db.asset_processes || []).filter(p => assets.has(p.asset_id)).map(p => { const a = assets.get(p.asset_id);
+      return { ...processView(p), asset: { id: a.id, asset_number: a.asset_number, title: displayName(a), address: [a.street, a.house_number].filter(Boolean).join(' ') } }; }); };
   async function setProcessStatus(id, status) {
     const i = db.asset_processes.findIndex(r => r.id === id); if (i < 0) throw new Error('התהליך לא נמצא');
     if (mode === 'demo') { db.asset_processes[i] = { ...db.asset_processes[i], status, status_by_name: demoStamp(), status_at: now(), closed_at: status === 'closed' ? now() : null }; persistDemo(); return db.asset_processes[i]; }
@@ -348,7 +376,7 @@
     holders: () => db.holders.slice().sort((a, b) => a.name.localeCompare(b.name, 'he')),
     complexes: () => db.complexes.slice(),
     nextAssetNumber, saveConsideration, displayName,
-    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs,
+    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
     saveHolder, saveHolding, deleteHolding, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
