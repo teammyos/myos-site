@@ -127,19 +127,20 @@
     const toOpts = sel => `<option value="">— בלי נמען —</option>${data.users().filter(u => u.id !== me).map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}`;
     // הצד השני בתהליך: אם אני האחראי – מי שפתח; אחרת – האחראי
     const otherParty = p => p.assignee_id && p.assignee_id !== me ? p.assignee_id : p.opened_by !== me ? p.opened_by : '';
+    // כרטיס הודעה בסגנון מערכת התיקים: מימין – למי ההודעה מיועדת; משמאל – מי כתב ומתי
     const msgHtml = (c, cls) => `<div class="msg ${cls}${c.created_by === me ? ' mine' : ''}" data-comment="${esc(c.id)}">
-        <div class="log-head"><span><strong>${esc(c.created_by_name || 'לא ידוע')}</strong>${c.to_name ? ` <span class="to">← אל ${esc(c.to_name)}</span>` : ''}</span><span class="log-when">${when(c.created_at)}</span></div>
+        <div class="msg-head"><strong class="msg-to">${c.to_name ? esc(c.to_name) : '<span class="muted">כללי</span>'}</strong><span class="msg-by">${esc(c.created_by_name || 'לא ידוע')} · ${when(c.created_at)}</span></div>
         <div class="log-body">${esc(c.body)}</div>`;
     const delBtn = c => !E && (isAdmin || c.created_by === me) ? '<button type="button" class="link" data-del-comment>מחיקה</button>' : '';
+    const short = t => { const x = String(t || '').replace(/\s+/g, ' '); return x.length > 90 ? x.slice(0, 90) + '…' : x; };
     // שרשור: הערה ראשית, התגובות אליה, ופעולות: הגב / בוצע
-    const threadHtml = (p, t) => `<div class="thread-item${t.done_at ? ' done' : ''}${t.waiting_me ? ' waiting' : ''}" data-thread="${esc(t.id)}" data-replyto="${esc(t.tail.created_by !== me ? t.tail.created_by || '' : t.tail.to_id || otherParty(p))}">
-        ${msgHtml(t, 'top')}${t.waiting_me ? '<div><span class="pill warn">ממתין לתגובה שלך</span></div>' : ''}
+    const threadHtml = (p, t) => `<div class="thread-item${t.done_at ? ' done' : ''}${t.waiting_me ? ' waiting' : ''}" data-thread="${esc(t.id)}" data-replyto="${esc(t.tail.created_by !== me ? t.tail.created_by || '' : t.tail.to_id || otherParty(p))}" data-quote="${esc((t.tail.created_by_name || '') + ': ' + short(t.tail.body))}">
+        ${msgHtml(t, 'top')}
           ${t.done_at ? `<div class="hint">✓ בוצע · ${esc(t.done_by_name || '')} · ${when(t.done_at)}</div>` : ''}
-          ${canNote || delBtn(t) ? `<div class="log-foot msg-actions">${canNote ? (t.done_at ? '<button type="button" class="link" data-undone>↺ החזרה לפתוחות</button>'
+          ${canNote || delBtn(t) ? `<div class="msg-actions">${canNote ? (t.done_at ? '<button type="button" class="link" data-undone>↺ החזרה לפתוחות</button>'
             : '<button type="button" class="link" data-replybtn>↩ הגב</button><button type="button" class="link ok" data-done>✓ בוצע</button>') : ''}${delBtn(t)}</div>` : ''}
         </div>
-        ${t.replies.map(r => msgHtml(r, 'sub') + (delBtn(r) ? `<div class="log-foot">${delBtn(r)}</div>` : '') + '</div>').join('')}
-        <div class="reply-slot"></div>
+        ${t.replies.map(r => msgHtml(r, 'sub') + (delBtn(r) ? `<div class="msg-actions">${delBtn(r)}</div>` : '') + '</div>').join('')}
       </div>`;
     const procItem = p => `<article class="log-item proc${p.waiting_me ? ' waiting' : ''}" data-proc="${esc(p.id)}">
         <div class="log-head"><span><strong>${esc(data.processTypeLabel(p.process_type))}</strong> <span class="pill ${PST[p.status] || ''}">${esc(data.processStatusLabel(p.status))}</span>
@@ -152,9 +153,12 @@
         <details class="thread"${p.status !== 'closed' || p.waiting_me ? ' open' : ''}>
           <summary>הערות ותגובות <span class="n">${p.open_threads.length}</span></summary>
           ${p.open_threads.map(t => threadHtml(p, t)).join('') || `<p class="empty">${p.done_threads.length ? 'אין הערות פתוחות' : 'עוד אין הערות בתהליך'}</p>`}
-          ${canNote ? `<form class="reply" data-reply autocomplete="off"><textarea name="body" rows="2" maxlength="5000" required placeholder="הערה חדשה: מה נעשה? מה מתעכב?" aria-label="הערה חדשה"></textarea>
-            <label class="to-pick">אל <select name="to_id" aria-label="אל מי ההערה">${toOpts(otherParty(p))}</select></label>
-            <button type="submit">הוספת הערה</button></form>` : ''}
+          ${canNote ? `<form class="composer" data-reply autocomplete="off">
+            <div class="quote" hidden><span class="quote-text"></span><button type="button" class="quote-x" data-noreply aria-label="ביטול התגובה" title="ביטול התגובה">✕</button></div>
+            <label class="to-pick">מיועד ל: <select name="to_id" aria-label="למי ההודעה מיועדת">${toOpts(otherParty(p))}</select></label>
+            <div class="composer-row"><input name="body" maxlength="5000" placeholder="כתוב הודעה…" aria-label="הודעה" autocomplete="off">
+              <button type="submit" name="go" value="send" disabled>הוספת הערה</button><button type="submit" name="go" value="done" class="done-btn" disabled hidden>הגב וסמן בוצע</button></div>
+            <input type="hidden" name="parent_id" value=""></form>` : ''}
           ${p.done_threads.length ? `<details class="more done-box"><summary>✓ בוצע (${p.done_threads.length})</summary>${p.done_threads.map(t => threadHtml(p, t)).join('')}</details>` : ''}
         </details>
       </article>`;
@@ -353,21 +357,30 @@
       act(() => data.setProcessStatus(sel.closest('[data-proc]').dataset.proc, sel.value), 'proc', 'הסטטוס עודכן')));
     main.querySelectorAll('[data-assignee]').forEach(sel => sel.addEventListener('change', () =>
       act(() => data.setProcessAssignee(sel.closest('[data-proc]').dataset.proc, sel.value), 'proc', 'האחראי עודכן')));
-    main.querySelectorAll('[data-reply]').forEach(rf => rf.addEventListener('submit', e => { e.preventDefault(); const body = rf.body.value.trim(); if (!body) return;
-      rf.querySelector('button[type=submit]').disabled = true; act(() => data.addProcessComment(rf.closest('[data-proc]').dataset.proc, body, { to_id: rf.to_id.value }), 'proc', 'ההערה נוספה'); }));
     main.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => act(() => data.setCommentDone(b.closest('[data-thread]').dataset.thread, true), 'proc', 'סומן כבוצע')));
     main.querySelectorAll('[data-undone]').forEach(b => b.addEventListener('click', () => act(() => data.setCommentDone(b.closest('[data-thread]').dataset.thread, false), 'proc', 'הוחזר לפתוחות')));
-    // "הגב": תיבת תגובה נפתחת מתחת לשרשור, עם שתי אפשרויות – תגובה בלבד, או תגובה וסימון "בוצע"
-    main.querySelectorAll('[data-replybtn]').forEach(b => b.addEventListener('click', () => {
-      const th = b.closest('[data-thread]'), slot = th.querySelector('.reply-slot');
-      if (slot.firstChild) { slot.innerHTML = ''; return; }
-      slot.innerHTML = `<form class="reply sub" autocomplete="off"><textarea name="body" rows="2" maxlength="5000" required placeholder="תגובה…" aria-label="תגובה"></textarea>
-        <label class="to-pick">אל <select name="to_id" aria-label="אל מי התגובה">${toOpts(th.dataset.replyto)}</select></label>
-        <button type="submit" name="go" value="reply">שליחת תגובה</button><button type="submit" name="go" value="done" class="primary">תגובה + ✓ בוצע</button></form>`;
-      const rf = slot.firstChild; rf.body.focus();
+    // תיבת הכתיבה שבתחתית התהליך: הערה חדשה, או – אחרי "הגב" – תגובה להערה (עם ציטוט), ואז אפשר "הגב" או "הגב וסמן בוצע"
+    main.querySelectorAll('[data-reply]').forEach(rf => {
+      const send = rf.querySelector('[value=send]'), doneB = rf.querySelector('[value=done]'), quote = rf.querySelector('.quote'), dto = rf.to_id.value;
+      const refresh = () => { const empty = !rf.body.value.trim(); send.disabled = doneB.disabled = empty; };
+      const setReply = th => {
+        rf.parent_id.value = th ? th.dataset.thread : ''; quote.hidden = !th; doneB.hidden = !th; send.textContent = th ? 'הגב' : 'הוספת הערה';
+        if (th) quote.querySelector('.quote-text').textContent = '↩ ' + th.dataset.quote;
+        rf.to_id.value = th ? th.dataset.replyto : dto; rf.to_id.dispatchEvent(new Event('change'));
+        rf.closest('[data-proc]').querySelectorAll('.thread-item').forEach(x => x.classList.toggle('replying', x === th));
+        if (th) { rf.scrollIntoView({ block: 'nearest' }); rf.body.focus(); }
+      };
+      rf._setReply = setReply;
+      rf.body.addEventListener('input', refresh);
+      rf.querySelector('[data-noreply]').addEventListener('click', () => setReply(null));
       rf.addEventListener('submit', e => { e.preventDefault(); const body = rf.body.value.trim(); if (!body) return;
-        const done = e.submitter && e.submitter.value === 'done'; rf.querySelectorAll('button').forEach(x => { x.disabled = true; });
-        act(() => data.addProcessComment(th.closest('[data-proc]').dataset.proc, body, { to_id: rf.to_id.value, parent_id: th.dataset.thread, done }), 'proc', done ? 'התגובה נשלחה וההערה סומנה כבוצע' : 'התגובה נשלחה'); });
+        const parent = rf.parent_id.value, done = !!parent && e.submitter && e.submitter.value === 'done'; send.disabled = doneB.disabled = true;
+        act(() => data.addProcessComment(rf.closest('[data-proc]').dataset.proc, body, { to_id: rf.to_id.value, parent_id: parent, done }), 'proc',
+          done ? 'התגובה נשלחה וההערה סומנה כבוצע' : parent ? 'התגובה נשלחה' : 'ההערה נוספה'); });
+    });
+    main.querySelectorAll('[data-replybtn]').forEach(b => b.addEventListener('click', () => {
+      const th = b.closest('[data-thread]'), rf = th.closest('[data-proc]').querySelector('[data-reply]');
+      if (rf) rf._setReply(th.classList.contains('replying') ? null : th);
     }));
     main.querySelectorAll('[data-del-comment]').forEach(b => b.addEventListener('click', () => {
       if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאישור המחיקה'; return; }
