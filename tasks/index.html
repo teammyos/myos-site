@@ -89,6 +89,11 @@ select.chip{width:auto;padding:3px 8px}
 .sxb{width:100%;border-radius:12px;padding:9px 10px;font-size:14px;background:#f4f6fa;border:1.5px solid var(--line);cursor:pointer}
 .sxb.on{background:var(--acc-bg);border-color:var(--acc);font-weight:500}
 .sxb.need{background:var(--amb-bg);border-color:var(--amb)}
+.sxrow.nar{grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:8px}
+.sxrow.nar .f>label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.sxrow.nar .sxb{padding:7px 8px;font-size:13.5px}
+.sxb.ro{cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sxb:disabled{opacity:1;color:var(--ink);cursor:default}
 .lnk{display:inline-block;margin-top:5px;font-size:12.5px;color:var(--acc);cursor:pointer}
 .cd.drop{outline:2px dashed var(--acc);outline-offset:-3px;background:var(--acc-bg)}
 .ce[draggable=true]{cursor:grab}
@@ -222,7 +227,7 @@ const fmtD = s => { if (!s) return ''; if (s === today()) return 'היום'; if 
   return new Date(s + 'T12:00').toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const fmtT = s => new Date(s).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-const ERR = { bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
+const ERR = { move_limit: 'כבר הזזת את התאריך של הפעולה הזו. הזזה נוספת עושים הבעלים של המשימה או מנהל המרחב', bad_value: 'ערך לא תקין', bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
   stale_version: 'מישהו עדכן את המשימה בינתיים. רענן ונסה שוב', user_not_found: 'אין משתמש רשום עם המייל הזה. הוא צריך להירשם קודם',
   not_approved: 'החשבון ממתין לאישור מנהל', managers_only: 'רק מנהל המרחב יכול לעשות את זה', step_not_active: 'הפעולה כבר לא פעילה. רענן',
   later_step_done: 'אי אפשר לבטל: כבר בוצעה פעולה מאוחרת יותר', not_found: 'המשימה לא נמצאה או שאין לך גישה אליה', admins_only: 'רק מנהל מערכת',
@@ -697,29 +702,34 @@ function renderDet() {
   const act = d.steps.find(s => s.state === 'active'), planned = d.steps.filter(s => s.state === 'planned'), past = d.steps.filter(s => s.state === 'done');
   const fu = act ? d.followups.filter(f => f.step_id === act.id) : [];
   const projs = S.projects.filter(p => p.space_id === sp);
-  el.innerHTML = `<div class="top"><span class="chip plain">${esc(spaceOf(sp).name)}</span><span class="sp"></span>
+  const simple = !!act && act.kind !== 'waiting' && act.title === t.title && !planned.length && !past.length;
+  el.innerHTML = `<div class="top"><span class="sp"></span>
       ${open ? `<button class="star ${t.my_day ? 'on' : ''}" id="d_star" title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>` : ''}<button class="out sm" id="d_x">סגור ✕</button></div>
     <textarea class="title" id="d_title" rows="1" ${open ? '' : 'readonly'}>${esc(t.title)}</textarea>
-    <div class="kv">${solo ? '' : `<span>בעלים</span><select id="d_owner" ${own && open ? '' : 'disabled'}>${peopleOpts(sp, t.owner_id)}</select>`}
-      <span>דחיפות</span>${own && open ? `<div class="seg">${[[1, '⚑ גבוהה'], [0, 'רגילה'], [-1, '⚐ נמוכה']].map(x => `<span class="chip ${(t.priority || 0) === x[0] ? 'on' : ''}" data-pr="${x[0]}">${x[1]}</span>`).join('')}</div>` : `<span>${flag(t)}${PRN[t.priority || 0]}</span>`}
-      <span>יעד סופי</span><input type="date" id="d_final" value="${t.final_due || ''}" min="${today()}" ${open ? '' : 'disabled'}>
-      ${projs.length || t.project_id ? `<span>פרויקט</span><select id="d_proj" ${open ? '' : 'disabled'}><option value="">ללא</option>${projs.map(p => `<option value="${p.id}" ${p.id === t.project_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}</div>
+    <div class="sxrow nar">
+      <div class="f"><label>מרחב</label><div class="sxb ro on" title="${esc(spaceOf(sp).name)}">${esc(spaceOf(sp).name)}</div></div>
+      ${solo ? '' : `<div class="f"><label>${act && act.kind === 'waiting' ? 'מי עוקב' : 'מי מבצע'}</label>${open && act ? `<select id="s_doer" class="sxb on">${peopleOpts(sp, act.doer_id)}</select>` : `<div class="sxb ro">${t.doer_id ? esc(pname(t.doer_id)) : '—'}</div>`}</div>`}
+      <div class="f"><label>דחיפות</label><select id="d_pr" class="sxb ${t.priority ? 'on' : ''}" ${own && open ? '' : 'disabled title="רק הבעלים של המשימה או מנהל המרחב"'}>${[[1, '⚑ גבוהה'], [0, 'רגילה'], [-1, '⚐ נמוכה']].map(x => `<option value="${x[0]}" ${(t.priority || 0) === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div>
+    </div>
     ${t.deleted_at ? '<div class="box wt">המשימה בסל המחזור</div>' : t.state === 'done' ? '<div class="box">המשימה הסתיימה</div>' : t.state === 'cancelled' ? '<div class="box">המשימה בוטלה</div>' : ''}
-    ${open ? `<div class="lbl">${act ? (act.kind === 'waiting' ? 'ממתינים' : solo && !planned.length && !past.length ? 'מה לעשות' : 'הפעולה עכשיו') : 'לבירור'}</div>` : ''}
-    ${open && act ? `<div class="box ${act.kind === 'waiting' ? 'wt' : 'act'}">
+    ${open && act ? `${waitMe(t) ? '<div class="warn"><span>מחכים לתשובה ממך. אפשר לענות ב"הערות ותגובות" למטה.</span></div>' : ''}
+      <div class="lbl">${act.kind === 'waiting' ? 'תאריך מעקב' : 'עד מתי'}${t.overdue ? ' · <span style="color:var(--red)">באיחור</span>' : ''}</div>${quick('s_due', act.due_date || '', act.kind !== 'waiting')}
+      ${simple ? '<div style="margin-top:12px"><button class="pri sm" id="s_done">בוצע ✓</button></div>' : `<div class="lbl">${act.kind === 'waiting' ? 'ממתינים' : 'הפעולה עכשיו'}</div>
+      <div class="box ${act.kind === 'waiting' ? 'wt' : 'act'}">
         <input type="text" id="s_title" value="${esc(act.title)}">
-        ${waitMe(t) ? '<div class="warn"><span>מחכים לתשובה ממך. אפשר לענות ב"הערות ותגובות" למטה.</span></div>' : ''}
-        <div class="kv">${act.kind === 'waiting' ? `<span>על מי מחכים</span><input type="text" id="s_w" value="${esc(act.waiting_on || '')}" list="wo_dl" data-wo="${t.space_id}" autocomplete="off">` : ''}
-          ${solo ? '' : `<span>${act.kind === 'waiting' ? 'מי עוקב' : 'מבצע'}</span><select id="s_doer">${peopleOpts(sp, act.doer_id)}</select>`}</div>
-        <div class="lbl" style="margin-top:8px">${act.kind === 'waiting' ? 'תאריך מעקב' : 'עד מתי'}${t.overdue ? ' · <span style="color:var(--red)">באיחור</span>' : ''}</div>${quick('s_due', act.due_date || '', act.kind !== 'waiting')}
-        ${act.kind === 'waiting' ? `<div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="out sm" id="s_fu">פניתי שוב</button><span>${fu.length ? fu.length + ' פניות שתועדו' : 'עוד לא תועדו פניות'}</span></div>
+        ${act.kind === 'waiting' ? `<div class="kv"><span>על מי מחכים</span><input type="text" id="s_w" value="${esc(act.waiting_on || '')}" list="wo_dl" data-wo="${t.space_id}" autocomplete="off"></div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="out sm" id="s_fu">פניתי שוב</button><span>${fu.length ? fu.length + ' פניות שתועדו' : 'עוד לא תועדו פניות'}</span></div>
           ${fu.length ? `<div class="tl">${fu.map(f => `<div><time>${fmtT(f.noted_at)}</time>${esc(f.noted_by_name || '')}${f.note ? ' – ' + esc(f.note) : ''}${f.reference ? ` · <a href="${esc(f.reference)}" target="_blank" rel="noopener">אסמכתה</a>` : ''}</div>`).join('')}</div>` : ''}` : ''}
-        <div style="margin-top:10px"><button class="pri sm" id="s_done">${act.kind === 'waiting' ? 'התקבל ✓' : 'בוצע ✓'}</button></div></div>` : ''}
+        <div style="margin-top:10px"><button class="pri sm" id="s_done">${act.kind === 'waiting' ? 'התקבל ✓' : 'בוצע ✓'}</button></div></div>`}` : ''}
     ${open ? '<div style="font-size:12px;color:var(--mut);margin-top:6px">כל שינוי נשמר מיד. לחזרה לרשימה: "סגור" למעלה, או Esc.</div>' : ''}
-    ${open && !act ? `<div class="box wt">אין פעולה פעילה. ${own ? 'מה הצעד הבא?' : 'מחכה להחלטה של ' + esc(pname(t.owner_id))}</div>` : ''}
+    ${open && !act ? `<div class="lbl">לבירור</div><div class="box wt">אין פעולה פעילה. ${own ? 'מה הצעד הבא?' : 'מחכה להחלטה של ' + esc(pname(t.owner_id))}</div>` : ''}
     ${open ? `<div class="lbl">בהמשך</div>${planned.map(s => `<div class="stp"><span>○</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}${s.due_date ? (solo ? '' : ' · ') + fmtD(s.due_date) : ''}</small><button class="x" data-drop="${s.id}" title="הסר">✕</button></div>`).join('')}
       <button class="sm" id="d_add" style="color:var(--acc);margin-inline-start:-8px">＋ ${act ? 'פעולה בהמשך' : 'קבע צעד הבא'}</button>` : ''}
     ${past.length ? `<div class="lbl">בוצעו</div>${past.map(s => `<div class="stp done"><span>✓</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}</small></div>`).join('')}` : ''}
+    <div class="lbl" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">פרטים נוספים</div>
+    <div class="kv" style="margin-top:0">${solo ? '' : `<span>בעלים</span><select id="d_owner" ${own && open ? '' : 'disabled'}>${peopleOpts(sp, t.owner_id)}</select>`}
+      <span>יעד סופי</span><input type="date" id="d_final" value="${t.final_due || ''}" min="${today()}" ${open ? '' : 'disabled'}>
+      ${projs.length || t.project_id ? `<span>פרויקט</span><select id="d_proj" ${open ? '' : 'disabled'}><option value="">ללא</option>${projs.map(p => `<option value="${p.id}" ${p.id === t.project_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}</div>
     ${cmSection(t, d)}
     <div class="grp" id="d_tl" style="padding:12px 0 2px">${S.showTl ? '▾' : '◂'} היסטוריה (${d.events.filter(e => e.kind !== 'note').length})</div>
     ${S.showTl ? `<div class="tl">${d.events.filter(e => e.kind !== 'note').reverse().map(e => `<div><time>${fmtT(e.created_at)}</time><b>${esc(e.actor_name || 'מערכת')}</b> · ${esc(EV[e.kind] ? EV[e.kind](e) : e.kind)}</div>`).join('')}</div>` : ''}
@@ -727,8 +737,9 @@ function renderDet() {
   const on = (id, ev, fn) => { const x = $(id, el); if (x) x[ev] = fn; };
   const ta = $('#d_title', el); const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }; fit(); ta.oninput = fit;
   ta.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } };
-  ta.onchange = () => { const v = ta.value.trim(); if (v && v !== t.title) call('update_task', { p_task: t.id, p_version: t.version, p_title: v }); };
-  el.querySelectorAll('[data-pr]').forEach(x => x.onclick = () => { const p = Number(x.dataset.pr); if (p !== (t.priority || 0)) call('set_task_priority', { p_task: t.id, p_priority: p }, 'דחיפות: ' + PRN[p]).catch(() => {}); });
+  // משימה פשוטה (פעולה אחת, באותו שם): שינוי שם המשימה משנה גם את שם הפעולה, כדי שלא ייווצרו שני שמות
+  ta.onchange = async () => { const v = ta.value.trim(); if (!v || v === t.title) return; if (simple && open) await api.rpc('update_step', { p_step: act.id, p_version: act.version, p_title: v }).catch(() => {}); call('update_task', { p_task: t.id, p_version: t.version, p_title: v }).catch(() => {}); };
+  on('#d_pr', 'onchange', e => { const p = Number(e.target.value); if (p !== (t.priority || 0)) call('set_task_priority', { p_task: t.id, p_priority: p }, 'דחיפות: ' + PRN[p]).catch(() => {}); });
   on('#d_x', 'onclick', () => { S.sel = null; S.det = null; render(); });
   on('#d_star', 'onclick', () => call('set_my_day', { p_task: t.id, p_on: !t.my_day }));
   on('#d_owner', 'onchange', e => call('update_task', { p_task: t.id, p_version: t.version, p_owner: e.target.value }, 'הבעלים של המשימה הוחלף'));
@@ -767,15 +778,34 @@ const taskLines = tx => {
   }
   return out.map(x => x.replace(/^\s*(?:[-*•·▪◦–]|\d{1,3}[.)])\s*/, '').trim()).filter(Boolean);
 };
-// שינוי תאריך של פעולה. מי שאינו מנהל המרחב או הבעלים של המשימה חייב לכתוב סיבה, והיא נשמרת בהיסטוריה.
+// שינוי תאריך של פעולה. מי שאינו מנהל המרחב או הבעלים של המשימה חייב לכתוב סיבה (נשמרת בהיסטוריה ונשלחת לבעלים),
+// ויכול להזיז בעצמו רק מספר מוגבל של פעמים – לפי הגדרת המרחב (ברירת מחדל: פעם אחת). מעבר לזה: בקשה לבעלים.
+const maxMoves = sp => { const m = spaceOf(sp).max_moves; return m === undefined ? 1 : m; };
+const DMY = d => d ? String(d).slice(0, 10).split('-').reverse().join('.') : 'בלי תאריך';
+const MVN = n => n === 1 ? 'פעם אחת' : n === 2 ? 'פעמיים' : n + ' פעמים';
 function changeDue(t, step, v, onCancel) {
   v = v || null; if (v === (step.due_date || null)) return;
   if (v && v < today()) { toast(PAST); if (onCancel) onCancel(); return; }
-  const go = why => call('update_step', Object.assign({ p_step: step.id, p_version: step.version, p_due: v, p_clear_due: !v }, why ? { p_reason: why } : {}), v ? 'נשמר: ' + fmtD(v) : 'נשמר: בלי תאריך').catch(() => { if (onCancel) onCancel(); });
+  const mx = maxMoves(t.space_id), back = () => { if (onCancel) onCancel(); }, chg = fmtD(step.due_date) + ' ← ' + (v ? fmtD(v) : 'בלי תאריך');
+  const used = S.det && S.sel === t.id ? (S.det.events || []).filter(e => e.kind === 'due_changed' && e.step_id === step.id && e.actor_id === S.me && e.data && e.data.from).length : null;
+  const ownP = P(t.owner_id), toOwn = ownP.user_id && ownP.user_id !== S.me && ownP.active !== false ? t.owner_id : null;
+  const ask = why0 => dialog(`<h2>בקשה להזיז תאריך</h2><p>${esc(t.title)}<br>${chg}</p>
+    <div class="warn"><span>כבר הזזת את התאריך של הפעולה הזו ${MVN(mx || 1)}. הזזה נוספת עושים הבעלים של המשימה${ownP.name ? ' (' + esc(ownP.name) + ')' : ''} או מנהל המרחב.</span></div>
+    <div class="f"><label>למה צריך להזיז? (${toOwn ? 'יישלח כהערה אל ' + esc(ownP.name) : 'יירשם כהערה במשימה'})</label><textarea id="rs_t" rows="3" maxlength="500"></textarea></div>
+    <div class="btns"><button class="pri" id="ok">שלח בקשה</button><button id="no">ביטול</button></div>`, dlg => {
+    const cancel = () => { closeDialog(); back(); };
+    $('#modal .ovl').onmousedown = e => { if (e.target === e.currentTarget) cancel(); };
+    $('#rs_t', dlg).value = why0 || ''; $('#rs_t', dlg).focus(); $('#no', dlg).onclick = cancel;
+    $('#ok', dlg).onclick = () => { const r = $('#rs_t', dlg).value.trim(); if (r.length < 2) return toast(ERR.reason_required); closeDialog();
+      call('add_comment', Object.assign({ p_task: t.id, p_body: 'בקשה להזיז את התאריך של "' + step.title + '": ' + DMY(step.due_date) + ' ← ' + DMY(v) + '\nהסיבה: ' + r, p_request: uid() }, toOwn ? { p_to: toOwn } : {}), toOwn ? 'הבקשה נשלחה אל ' + ownP.name : 'הבקשה נרשמה בהערות של המשימה').catch(() => {}).then(back); }; });
+  const go = async why => { try { await api.rpc('update_step', Object.assign({ p_step: step.id, p_version: step.version, p_due: v, p_clear_due: !v }, why ? { p_reason: why } : {})); await refresh(); toast(v ? 'נשמר: ' + fmtD(v) : 'נשמר: בלי תאריך'); }
+    catch (e) { await refresh().catch(() => {}); if (String(e && e.message || e).includes('move_limit')) return ask(why); toast(errMsg(e)); back(); } };
   if (isPersonal(t.space_id) || iOwn(t) || !step.due_date) return go();
-  const cancel = () => { closeDialog(); if (onCancel) onCancel(); };
-  dialog(`<h2>למה התאריך משתנה?</h2><p>${esc(t.title)}<br>${fmtD(step.due_date)} ← ${v ? fmtD(v) : 'בלי תאריך'}</p>
-    <div class="f"><label>הסיבה (תירשם בהיסטוריה של המשימה)</label><textarea id="rs_t" rows="3" maxlength="500" placeholder="למשל: הלקוח ביקש לדחות לשבוע הבא"></textarea></div>
+  if (mx != null && used != null && used >= mx) return ask('');
+  const cancel = () => { closeDialog(); back(); };
+  dialog(`<h2>למה התאריך משתנה?</h2><p>${esc(t.title)}<br>${chg}</p>
+    <div class="f"><label>הסיבה (תירשם בהיסטוריה${toOwn ? ', ותישלח אל ' + esc(ownP.name) : ''})</label><textarea id="rs_t" rows="3" maxlength="500" placeholder="למשל: הלקוח ביקש לדחות לשבוע הבא"></textarea>
+      ${mx != null ? `<small style="display:block;margin-top:5px;color:var(--mut);font-size:12.5px">במרחב הזה אפשר להזיז תאריך של פעולה בעצמך ${MVN(mx)}${mx > 1 && used ? ' (כבר הזזת ' + MVN(used) + ')' : ''}. הזזה נוספת תדרוש את הבעלים של המשימה או את מנהל המרחב.</small>` : ''}</div>
     <div class="btns"><button class="pri" id="ok">שמירה</button><button id="no">ביטול</button></div>`, dlg => {
     $('#modal .ovl').onmousedown = e => { if (e.target === e.currentTarget) cancel(); };
     $('#rs_t', dlg).focus(); $('#no', dlg).onclick = cancel;
@@ -836,14 +866,19 @@ function newTaskDialog(o) {
   const st = { space: o.space, waiting: false, multi: !!o.multi, prio: o.prio || 0 };
   dialog(`<h2>משימה חדשה – כל הפרטים</h2>
     <div class="f"><label id="nt_tl"></label><div id="nt_tw"></div><small id="nt_multi" style="display:block;margin-top:5px;color:var(--mut);font-size:12.5px"></small></div>
-    <div class="f"><label>מרחב</label><select id="nt_s">${S.spaces.map(x => `<option value="${x.id}" ${x.id === o.space ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="sxrow">
+      <div class="f"><label>מרחב</label><select id="nt_s" class="sxb on">${S.spaces.map(x => `<option value="${x.id}" ${x.id === o.space ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+      <div class="f" id="nt_dw"></div>
+      <div class="f"><label>דחיפות</label><select id="nt_pr" class="sxb ${st.prio ? 'on' : ''}">${[[1, '⚑ גבוהה'], [0, 'רגילה'], [-1, '⚐ נמוכה']].map(x => `<option value="${x[0]}" ${st.prio === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div>
+    </div>
+    <div class="f" id="nt_duew"></div>
+    <div class="lbl" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">פרטים נוספים</div>
     <div class="f"><label>הצעד הראשון</label><div class="quick"><span class="chip" data-k="a">פעולה</span><span class="chip" data-k="w">ממתין ל…</span></div></div>
     <div id="nt_f"></div>
-    <div class="f"><label>דחיפות</label><div class="seg" id="nt_pr"></div></div>
     <div class="f" id="nt_nw"><label>הערה (רשות)</label><textarea id="nt_n" rows="2" placeholder="פירוט, רקע, מספר תיק…"></textarea></div>
     <div class="btns"><button class="pri" id="ok">הוספה</button><button id="no">ביטול</button></div>`, dlg => {
     const keep = {};
-    const drawPr = () => { $('#nt_pr', dlg).innerHTML = `${[[1, '⚑ גבוהה'], [0, 'רגילה'], [-1, '⚐ נמוכה']].map(x => `<span class="chip ${(st.prio || 0) === x[0] ? 'on' : ''}" data-np="${x[0]}">${x[1]}</span>`).join('')}`; $('#nt_pr', dlg).querySelectorAll('[data-np]').forEach(x => x.onclick = () => { st.prio = Number(x.dataset.np); drawPr(); }); }; drawPr();
+    dlg.classList.add('wd'); { const pr = $('#nt_pr', dlg); pr.onchange = () => { st.prio = Number(pr.value); pr.classList.toggle('on', pr.value !== '0'); }; }
     // שדה אחד: שורה אחת היא משימה אחת, כמה שורות הן כמה משימות. אין מצב נפרד שצריך למצוא.
     const syncT = () => { const el = $('#nt_t', dlg), n = taskLines(el.value).length, m = n > 1; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, 300) + 'px';
       $('#nt_tl', dlg).textContent = m ? n + ' משימות – כל שורה היא משימה נפרדת' : 'שם המשימה';
@@ -854,15 +889,17 @@ function newTaskDialog(o) {
       const el = $('#nt_t', dlg); el.value = String(val || '').trim(); el.oninput = syncT; st.multi = taskLines(el.value).length > 1; syncT(); };
     const draw = () => { const sp = st.space, solo = isPersonal(sp), projs = S.projects.filter(x => x.space_id === sp && x.state !== 'closed');
       ['nt_st', 'nt_w', 'nt_due', 'nt_fin', 'nt_d'].forEach(i => { const e = $('#' + i, dlg); if (e) keep[i] = e.value; });
+      { const dsel = (S.people.find(x => x.id === (keep.nt_d || o.doer) && x.space_id === sp) || {}).id || (st.waiting ? myPerson(sp) : null), dw = $('#nt_dw', dlg);
+        dw.classList.toggle('hid', solo); dw.innerHTML = solo ? '' : `<label>${st.waiting ? 'מי עוקב' : 'מי מבצע'}</label><select id="nt_d" class="sxb">${doerOpts(sp, dsel)}</select>`;
+        const ds = $('#nt_d', dlg); if (ds) { const pt = () => { ds.classList.toggle('on', !!ds.value); ds.classList.toggle('need', !ds.value); }; ds.onchange = pt; pt(); } }
+      $('#nt_duew', dlg).innerHTML = `<label>${st.waiting ? 'תאריך מעקב (חובה)' : 'עד מתי'}</label>${quick('nt_due', keep.nt_due != null ? keep.nt_due : (o.due || ''))}`;
       $('#nt_f', dlg).innerHTML = `
         ${st.multi ? '' : `<div class="f"><label>${st.waiting ? 'למה מחכים?' : 'מה הפעולה הראשונה? (אם שונה משם המשימה)'}</label><input type="text" id="nt_st" value="${esc(keep.nt_st || '')}" placeholder="${st.waiting ? 'למשל: אישור הוועדה' : 'למשל: להכין טיוטה'}"></div>`}
         ${st.waiting ? `<div class="f"><label>על מי מחכים?</label><input type="text" id="nt_w" value="${esc(keep.nt_w || '')}" placeholder="שם הגורם, או עובד מהרשימה" list="wo_dl" data-wo="${st.space}" autocomplete="off"></div>` : ''}
-        ${solo ? '' : `<div class="f"><label>${st.waiting ? 'מי עוקב' : 'מבצע'}</label><select id="nt_d">${doerOpts(sp, (S.people.find(x => x.id === (keep.nt_d || o.doer) && x.space_id === sp) || {}).id || (st.waiting ? myPerson(sp) : null))}</select></div>`}
-        <div class="f"><label>${st.waiting ? 'תאריך מעקב (חובה)' : 'עד מתי'}</label>${quick('nt_due', keep.nt_due != null ? keep.nt_due : (o.due || ''))}</div>
         ${projs.length ? `<div class="f"><label>פרויקט</label><select id="nt_p"><option value="">ללא</option>${projs.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>` : ''}
         <div class="f"><label>יעד סופי למשימה כולה (רשות)</label><input type="date" id="nt_fin" value="${keep.nt_fin || ''}" min="${today()}"></div>`;
-      bindQuick($('#nt_f', dlg)); dlg.querySelectorAll('[data-k]').forEach(c => c.classList.toggle('on', (c.dataset.k === 'w') === st.waiting)); };
-    dlg.querySelectorAll('[data-k]').forEach(c => c.onclick = () => { st.waiting = c.dataset.k === 'w'; draw(); if (st.waiting && !$('#nt_due', dlg).value) { $('#nt_due', dlg).value = plusW(7); bindQuick($('#nt_f', dlg)); } });
+      bindQuick($('#nt_duew', dlg)); dlg.querySelectorAll('[data-k]').forEach(c => c.classList.toggle('on', (c.dataset.k === 'w') === st.waiting)); };
+    dlg.querySelectorAll('[data-k]').forEach(c => c.onclick = () => { st.waiting = c.dataset.k === 'w'; draw(); if (st.waiting && !$('#nt_due', dlg).value) { $('#nt_due', dlg).value = plusW(7); bindQuick($('#nt_duew', dlg)); } });
     $('#nt_s', dlg).onchange = e => { st.space = e.target.value; draw(); };
     drawTitle(o.title || ''); draw(); if (o.note) $('#nt_n', dlg).value = o.note; $('#nt_t', dlg).focus(); $('#no', dlg).onclick = closeDialog;
     $('#ok', dlg).onclick = async () => {
@@ -936,6 +973,7 @@ function spaceDialog(id) {
     <div class="f"><label>הוספת גורם בלי חשבון (ספק, רשות, יועץ)</label><div style="display:flex;gap:6px"><input type="text" id="sp_n"><button class="out sm" id="sp_ok">הוסף</button></div></div>
     <div class="f"><label>פרויקט חדש</label><div style="display:flex;gap:6px"><input type="text" id="pj_n"><button class="out sm" id="pj_ok">הוסף</button></div></div>
     ${mgr ? `<div class="f"><label>שם המרחב</label><div style="display:flex;gap:6px"><input type="text" id="sn_n" value="${esc(spaceOf(id).name)}" maxlength="80"><button class="out sm" id="sn_ok">שמור שם</button></div></div>` : ''}
+    ${mgr && spaceOf(id).kind !== 'personal' ? `<div class="f"><label>כמה פעמים עובד יכול להזיז בעצמו תאריך של פעולה</label><select id="mv_n">${[[1, 'פעם אחת (ברירת מחדל)'], [2, 'פעמיים'], [3, 'שלוש פעמים'], ['', 'בלי הגבלה']].map(x => `<option value="${x[0]}" ${String(maxMoves(id) == null ? '' : maxMoves(id)) === String(x[0]) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select><small style="display:block;margin-top:4px;color:var(--mut);font-size:12px">חל על מי שאינו הבעלים של המשימה ואינו מנהל המרחב. בכל הזזה הוא כותב סיבה, והיא נשלחת לבעלים. מעבר למספר הזה – הוא שולח בקשה, והבעלים או המנהל מזיזים.</small></div>` : ''}
     ${mgr && S.delreqs.some(r => r.space_id === id) ? `<div class="warn"><span>נשלחה בקשה למחוק את המרחב. היא מחכה לאישור של מנהל המערכת.</span><span class="sp"></span><button class="sm" id="sd_c">בטל בקשה</button></div>` : ''}
     <div class="btns"><button id="no">סגור</button>${mgr ? `<button class="out" id="sv">${spaceOf(id).visibility === 'open' ? 'הפוך למוגבל' : 'הפוך לפתוח'}</button>` : ''}${mgr && SPACE_DELETE_READY && !S.delreqs.some(r => r.space_id === id) ? `<button class="out danger" id="sd" style="margin-inline-end:auto">מחיקת המרחב</button>` : ''}</div>`, dlg => {
     const go = async (fn, a) => { try { await call(fn, a); } catch (e) {} draw(); };
@@ -947,6 +985,7 @@ function spaceDialog(id) {
     on('#pj_ok', () => { const n = $('#pj_n', dlg).value.trim(); if (n) go('create_project', { p_space: id, p_name: n }); });
     on('#sv', () => go('update_space', { p_space: id, p_visibility: spaceOf(id).visibility === 'open' ? 'restricted' : 'open' }));
     on('#sn_ok', () => { const n = $('#sn_n', dlg).value.trim(); if (n && n !== spaceOf(id).name) go('update_space', { p_space: id, p_name: n }); });
+    { const mv = $('#mv_n', dlg); if (mv) mv.onchange = async () => { try { await call('set_space_moves', { p_space: id, p_max: mv.value ? Number(mv.value) : null }, 'נשמר'); } catch (e) {} draw(); }; }
     on('#sd_c', () => go('cancel_space_delete', { p_space: id }));
     on('#sd', () => deleteSpaceDialog(id));
     dlg.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => go('remove_member', { p_space: id, p_user: b.dataset.rm }));
