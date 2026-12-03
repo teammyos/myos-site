@@ -35,12 +35,15 @@
 
     <details class="section" open><summary>2. התחייבות, היתר וטופס 4</summary><div class="body">
       ${field('יש התחייבות', yn('has_commitment'))}
-      ${field('היזם בונה את השטח', yn('developer_builds'))}
+      ${field('סוג התחייבות', `<select name="commitment_type"><option value="">לא הוגדר</option><option value="shell"${c.commitment_type === 'shell' ? ' selected' : ''}>רמת מעטפת</option><option value="finish"${c.commitment_type === 'finish' ? ' selected' : ''}>רמת גמר</option></select>`
+        + (c.developer_builds != null && !c.commitment_type ? `<span class="hint">ברישום הישן – "היזם בונה את השטח": ${c.developer_builds ? 'כן' : 'לא'}</span>` : ''))}
       ${field('פרסום 77', input('publication_77', 'text', 'placeholder="לפני פרסום / אחרי פרסום"'))}
       ${field('יש היתר', yn('has_permit'))}
       ${field('תאריך היתר', input('permit_date', 'date'))}
-      ${field('יש טופס 4', yn('has_form4'))}
-      ${field('תאריך טופס 4', input('form4_date', 'date'))}
+      ${field('יש טופס 4 (לבניין)', yn('has_form4'))}
+      ${field('תאריך טופס 4 (לבניין)', input('form4_date', 'date'))}
+      ${field('יש טופס 4 לשטח הציבורי', yn('has_public_form4'))}
+      ${field('תאריך טופס 4 לשטח הציבורי', input('public_form4_date', 'date'))}
       ${field('מסירה וחזקה', input('handover_status'))}
     </div></details>
 
@@ -70,11 +73,12 @@
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const fd = new FormData(form), row = { id: c.id };
-    const TEXT = ['request_number', 'stage', 'project_name', 'developer', 'publication_77', 'handover_status', 'area_match',
+    const TEXT = ['commitment_type', 'request_number', 'stage', 'project_name', 'developer', 'publication_77', 'handover_status', 'area_match',
       'area_match_note', 'expropriation_note', 'required_action', 'notes'];
     const NUM = ['promised_area', 'area_floor40', 'area_committee', 'permit_area', 'area_commitment'];
-    const BOOL = ['has_commitment', 'developer_builds', 'has_permit', 'has_form4', 'power_of_attorney', 'section_126'];
-    const DATE = ['permit_date', 'form4_date'];
+    // developer_builds ("היזם בונה את השטח") לא נערך יותר ולכן לא נשלח – הערך הישן נשאר במסד כמו שהוא
+    const BOOL = ['has_commitment', 'has_permit', 'has_form4', 'has_public_form4', 'power_of_attorney', 'section_126'];
+    const DATE = ['permit_date', 'form4_date', 'public_form4_date'];
     TEXT.forEach(k => { const t = String(fd.get(k) || '').trim(); row[k] = t || null; });
     NUM.forEach(k => { const t = String(fd.get(k) || '').trim(); row[k] = t === '' ? null : Number(t); });
     BOOL.forEach(k => { const t = fd.get(k); row[k] = t === 'true' ? true : t === 'false' ? false : null; });

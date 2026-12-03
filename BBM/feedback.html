@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203a">
+<link rel="stylesheet" href="css/app.css?v=20261203b">
 </head>
 <body>
 <main>
@@ -33,12 +33,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261203a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203a"></script>
-<script src="js/lookups.js?v=20261203a"></script>
-<script src="js/demo-data.js?v=20261203a"></script>
-<script src="js/data.js?v=20261203a"></script>
-<script src="js/ui.js?v=20261203a"></script>
+<script src="js/config.js?v=20261203b"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203b"></script>
+<script src="js/lookups.js?v=20261203b"></script>
+<script src="js/demo-data.js?v=20261203b"></script>
+<script src="js/data.js?v=20261203b"></script>
+<script src="js/ui.js?v=20261203b"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -113,7 +113,8 @@
     };
     // פתוחות (חדשה / בטיפול) למעלה ופתוחות לתצוגה; סגורות (טופלה / לא תטופל) למטה ומקופלות – היסטוריה
     const closed = r => ['done', 'declined'].includes(r.status);
-    const open = rows.filter(r => !closed(r)), done = rows.filter(closed);
+    // "לטיפול": הישנות למעלה (מטפלים לפי סדר הגעה). הסגורות: החדשות למעלה.
+    const open = rows.filter(r => !closed(r)).reverse(), done = rows.filter(closed);
     const group = (title, arr, isOpen, empty) => `<details class="group"${isOpen ? ' open' : ''}>
       <summary><span class="dot"></span>${title} <span class="n">${arr.length}</span></summary>
       ${arr.length ? arr.map(item).join('') : `<p class="hint">${empty}</p>`}</details>`;

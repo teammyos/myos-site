@@ -3,6 +3,7 @@
   if (!(await ui.start({ base: '../', active: 'assets' }))) return;
   const esc = ui.esc, L = data.label, main = document.getElementById('main');
 
+  const CT = { shell: 'רמת מעטפת', finish: 'רמת גמר' };   // סוג ההתחייבות של היזם בתמורה
   let dirty = false, leaveEdit = null;
   // שינוי כלשהו בשדה במצב עריכה מסמן שיש מה לשמור
   ['input', 'change'].forEach(t => main.addEventListener(t, () => { if (leaveEdit) dirty = true; }));
@@ -51,10 +52,11 @@
         ${row('שטח שנמסר', realized.length ? `${ui.fmtNum(delivered)} מ"ר <span class="calc-note">(מחושב מ-${realized.length} נכסים)</span>` : '', true)}
         ${row('התאמת שטחים', esc(L('area_match', c.area_match)))}
         ${row('היתר', c.has_permit ? 'יש' + (c.permit_date ? ' · ' + ui.fmtDate(c.permit_date) : '') : c.has_permit === false ? 'אין' : '')}
-        ${row('טופס 4', c.has_form4 ? 'יש' + (c.form4_date ? ' · ' + ui.fmtDate(c.form4_date) : '') : c.has_form4 === false ? 'אין' : '')}
+        ${row('טופס 4 (לבניין)', c.has_form4 ? 'יש' + (c.form4_date ? ' · ' + ui.fmtDate(c.form4_date) : '') : c.has_form4 === false ? 'אין' : '')}
+        ${row('טופס 4 לשטח הציבורי', c.has_public_form4 ? 'יש' + (c.public_form4_date ? ' · ' + ui.fmtDate(c.public_form4_date) : '') : c.has_public_form4 === false ? 'אין' : '')}
         ${row('מסירה וחזקה', esc(c.handover_status))}
         ${row('פרסום 77', esc(c.publication_77))}
-        ${row('היזם בונה את השטח', yn(c.developer_builds))}
+        ${row('סוג התחייבות', CT[c.commitment_type] || (c.developer_builds != null ? `<span class="hint">לא הוגדר. ברישום הישן – "היזם בונה את השטח": ${yn(c.developer_builds)}</span>` : ''))}
         ${row('תאימות שטחים', [['40% מקומה א\'', c.area_floor40], ['החלטת ועדה', c.area_committee], ['היתר', c.permit_area], ['התחייבות', c.area_commitment]]
             .filter(x => x[1] != null).map(x => `${x[0]}: ${ui.fmtNum(x[1])} מ"ר`).join(' · ') + (c.area_match_note ? `<br><span class="hint" style="white-space:pre-wrap">${esc(c.area_match_note)}</span>` : ''))}
         ${row('ייפוי כוח', yn(c.power_of_attorney))}
@@ -97,9 +99,12 @@
         ${sv.notes ? `<br><span style="white-space:pre-wrap">${esc(sv.notes)}</span>` : ''}</li>`).join('')}</ul>`
       : '<p class="empty">לא נרשמו ביקורות לנכס</p>';
 
-    // שורת סיכום לכותרת המקופלת של התמורה: שלב · היתר · טופס 4
+    // שורת סיכום לכותרת המקופלת של התמורה: שלב · היתר · טופס 4 · טופס 4 לשטח הציבורי · סוג התחייבות
     const mark = v => v === true ? '✓' : v === false ? '✗' : '?';
-    const consSummary = k.map(c => [L('consideration_stage', c.stage), `היתר ${mark(c.has_permit)}`, `טופס 4 ${mark(c.has_form4)}`,
+    // כולל התאריכים, כדי שהפרטים החשובים ייראו בלי לפתוח את המקטע
+    const withDate = (label, has, date) => `${label} ${mark(has)}${has && date ? ' ' + ui.fmtDate(date) : ''}`;
+    const consSummary = k.map(c => [L('consideration_stage', c.stage), withDate('היתר', c.has_permit, c.permit_date), withDate('טופס 4', c.has_form4, c.form4_date),
+      c.has_public_form4 != null ? withDate('טופס 4 לשטח הציבורי', c.has_public_form4, c.public_form4_date) : '', CT[c.commitment_type] || '',
       c.request_number ? `בקשה ${esc(c.request_number)}` : ''].filter(Boolean).map(t => `<span class="pill">${t}</span>`).join('')).join(' ');
 
     // לשוניות הכרטיס
