@@ -394,3 +394,8 @@ details.done-box { margin-top: 12px; }
 .other-hint { margin: 8px 2px 0; font-size: 14px; color: var(--muted); }
 .other-hint a { font-weight: 600; }
 .more-link { margin: 8px 4px 0; font-size: 14px; }
+
+/* ---------- פניות: הערת מנהל רב-שורתית והערות פנימיות (3.12) ---------- */
+.fb-admin .full { flex: 1 1 100%; }
+.fb-admin textarea { width: 100%; resize: vertical; min-height: 40px; overflow: hidden; }
+.fb-admin .internal textarea { background: #f6f7f9; border-style: dashed; }

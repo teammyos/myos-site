@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203d">
+<link rel="stylesheet" href="css/app.css?v=20261203e">
 </head>
 <body>
 <main>
@@ -33,12 +33,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261203d"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203d"></script>
-<script src="js/lookups.js?v=20261203d"></script>
-<script src="js/demo-data.js?v=20261203d"></script>
-<script src="js/data.js?v=20261203d"></script>
-<script src="js/ui.js?v=20261203d"></script>
+<script src="js/config.js?v=20261203e"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203e"></script>
+<script src="js/lookups.js?v=20261203e"></script>
+<script src="js/demo-data.js?v=20261203e"></script>
+<script src="js/data.js?v=20261203e"></script>
+<script src="js/ui.js?v=20261203e"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -86,8 +86,10 @@
     let q = sb.from('feedback').select('*').order('created_at', { ascending: false });
     const { data: rows, error } = await q;
     if (error) { list.innerHTML = `<p class="error">לא ניתן לטעון את הפניות: ${esc(error.message)}</p>`; return; }
-    let users = new Map();
+    let users = new Map(), internal = new Map();
     if (isAdmin && rows.length) {
+      const { data: notes } = await sb.from('feedback_internal').select('feedback_id,note');
+      internal = new Map((notes || []).map(n => [n.feedback_id, n.note]));
       const { data: us } = await sb.from('app_users').select('id,email,full_name');
       users = new Map((us || []).map(u => [u.id, u]));
     }
@@ -105,10 +107,11 @@
         ${r.page_url ? `<p class="hint">נשלח מ: ${esc(r.page_url)}</p>` : ''}
         ${isAdmin ? `<div class="fb-admin">
             <label class="f">סטטוס<select data-k="status">${STATUS.map(([v, t]) => `<option value="${v}"${v === r.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="f grow">הערת מנהל (גלויה לשולח)<input data-k="admin_note" value="${esc(r.admin_note || '')}"></label>
+            <label class="f full">הערת מנהל – <strong>גלויה לשולח</strong>, ונשלחת אליו במייל כשהפנייה נסגרת<textarea data-k="admin_note" rows="2" class="auto-grow">${esc(r.admin_note || '')}</textarea></label>
+            <label class="f full internal">הערות פנימיות – <strong>רק מנהלים רואים</strong> (תובנות, מה מוסכם ומה לא, מה לבצע)<textarea data-internal rows="2" class="auto-grow">${esc(internal.get(r.id) || '')}</textarea></label>
             <button type="button" data-save>שמירה</button>
           </div>`
-          : (r.admin_note ? `<div class="acard-note">תגובת המנהל: ${esc(r.admin_note)}</div>` : '')}
+          : (r.admin_note ? `<div class="acard-note" style="white-space:pre-wrap">תגובת המנהל: ${esc(r.admin_note)}</div>` : '')}
       </article>`;
     };
     // פתוחות (חדשה / בטיפול) למעלה ופתוחות לתצוגה; סגורות (טופלה / לא תטופל) למטה ומקופלות – היסטוריה
@@ -119,6 +122,8 @@
       <summary><span class="dot"></span>${title} <span class="n">${arr.length}</span></summary>
       ${arr.length ? arr.map(item).join('') : `<p class="hint">${empty}</p>`}</details>`;
     list.innerHTML = group('לטיפול', open, true, 'אין פניות פתוחות') + group('טופלו / סגורות', done, false, 'אין עדיין פניות סגורות');
+    // תיבות ההערה גדלות לפי הטקסט (Enter פותח שורה חדשה)
+    list.querySelectorAll('textarea.auto-grow').forEach(t => { const fit = () => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; t.addEventListener('input', fit); fit(); });
   }
 
   document.getElementById('list').addEventListener('click', async e => {
@@ -127,7 +132,10 @@
     const patch = {};
     item.querySelectorAll('[data-k]').forEach(el => patch[el.dataset.k] = el.value.trim() || null);
     b.disabled = true;
-    const { error } = await sb.from('feedback').update(patch).eq('id', item.dataset.id);
+    let { error } = await sb.from('feedback').update(patch).eq('id', item.dataset.id);
+    // ההערה הפנימית נשמרת בטבלה נפרדת שרק מנהל רואה
+    const inner = item.querySelector('[data-internal]');
+    if (!error && inner) ({ error } = await sb.from('feedback_internal').upsert({ feedback_id: item.dataset.id, note: inner.value.trim() || null }));
     b.disabled = false;
     if (error) ui.toast('השמירה נכשלה: ' + error.message, 'err'); else { ui.toast('נשמר'); load(); }
   });
