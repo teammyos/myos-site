@@ -117,6 +117,7 @@ select.chip{width:auto;padding:3px 8px}
 .card.wide{max-width:1180px}
 .trow{display:grid;grid-template-columns:22px minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) 128px 104px;gap:10px;align-items:center;padding:6px 16px;font-size:13.5px;border-top:1px solid var(--line);border-inline-start:4px solid transparent}
 .trow > div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow > div:nth-child(2){white-space:normal;overflow-wrap:anywhere}
 .trow.th{font-size:12px;color:var(--mut);border-top:0;padding-top:10px}
 #list{container-type:inline-size}
 @container (max-width:640px){.trow{grid-template-columns:22px minmax(0,1fr) 96px 86px;gap:8px;align-items:start}.trow > div:nth-child(3),.trow > div:nth-child(4),.trow > div:nth-child(5){display:none}.trow > div:nth-child(2){white-space:normal;overflow-wrap:anywhere}}
@@ -124,14 +125,18 @@ select.chip{width:auto;padding:3px 8px}
 .trow .ck{margin-top:0}.trow .mu{color:var(--mut)}
 .trow.s-red{border-inline-start-color:var(--red)}.trow.s-amb{border-inline-start-color:#e8a000}.trow.s-acc{border-inline-start-color:var(--acc)}
 .trow .d-red{color:var(--red);font-weight:600}
-@media (max-width:900px){#tg_tbl{display:none}}
+@media (max-width:700px){#tg_tbl{display:none}}
 #nod{flex:none;width:330px;max-width:none;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
 #nod h1{font-size:15px}
 #nod .row{padding-inline:14px}
 #rz{flex:none;align-self:stretch;width:14px;margin:0 -14px;cursor:col-resize;position:relative;z-index:2;touch-action:none}
 #rz::after{content:'';position:absolute;top:40px;bottom:40px;left:5px;width:4px;border-radius:2px;background:transparent;transition:background .15s}
 #rz:hover::after,#rz.on::after{background:var(--acc)}
-#det{width:var(--detw,clamp(410px,43vw,640px));max-width:calc(100% - 250px);flex:none;background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.08);padding:14px 18px 18px;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
+main:has(> #det:not(.hid)) > #list{max-width:none}
+main.tight #det{width:100%;max-width:none}
+main.tight #rz{display:none!important}
+main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod{display:none}
+#det{width:var(--detw,max(clamp(410px,43vw,640px),calc(100% - 774px)));max-width:calc(100% - 264px);flex:none;background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.08);padding:14px 18px 18px;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
 #det .top{display:flex;align-items:center;gap:4px;margin:-4px -8px 4px}
 #det .top .sp{margin-inline-start:auto}
 #det textarea.title{font-size:16px;font-weight:500;resize:none}
@@ -192,7 +197,7 @@ select.chip{width:auto;padding:3px 8px}
 .cm{font-size:11px;color:var(--mut);margin-top:2px}
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
 #shade{display:none}
-@media (max-width:900px){
+@media (max-width:700px){
  #app,#app.rail{grid-template-columns:56px 1fr}
  #app:not(.rail) aside{position:fixed;inset:0 0 0 auto;width:272px;background:var(--bg);z-index:30;box-shadow:0 0 20px rgba(0,0,0,.25)}
  #shade{display:block;position:fixed;inset:0;background:rgba(32,33,36,.35);z-index:29}
@@ -417,7 +422,7 @@ function closeDialog() { $('#modal').innerHTML = ''; }
 /* ------------------------------------------------------------ תצוגה */
 function render() { renderSide(); renderList(); renderDet(); }
 // תפריט הצד: ☰ פותח ומצמצם. במצב מצומצם נשאר פס צר עם סמלים (כמו ב-Gmail). במסך צר התפריט הפתוח צף מעל, ולחיצה בחוץ מצמצמת.
-const narrow = () => window.matchMedia('(max-width:900px)').matches;
+const narrow = () => window.matchMedia('(max-width:700px)').matches;
 function toggleSide(on) { S.rail = on === undefined ? !S.rail : !on; try { localStorage.setItem('myos_rail', S.rail ? '1' : '0'); } catch (e) {} renderSide(); }
 function renderSide() {
   const open = S.board.filter(t => !t.deleted_at && inSpace(t));
@@ -1142,11 +1147,13 @@ document.addEventListener('focusin', e => { const el = e.target, sp = el && el.d
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { const a = document.activeElement; if (S.spaces.length && !$('#modal').innerHTML && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderList(); }, 200); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (narrow() && !S.rail) toggleSide(false); else if ($('#modal').innerHTML) closeDialog(); else if (S.sel && !(document.activeElement && document.activeElement.id === 'q')) { S.sel = null; S.det = null; render(); } } });
 (function boot() {
+  // חלון צר (אין מקום לרשימה ולכרטיס זה לצד זה): הכרטיס הפתוח תופס את כל האזור, ו"סגור" מחזיר לרשימה
+  { const mn = $('main'), fit = () => mn.classList.toggle('tight', mn.clientWidth < 700); fit(); try { new ResizeObserver(fit).observe(mn); } catch (e) { window.addEventListener('resize', fit); } }
   // פס גרירה בין רשימת המשימות לכרטיס המשימה: הרוחב נשמר בדפדפן. לחיצה כפולה מחזירה לרוחב הרגיל
   { const rz = $('#rz'), det = $('#det'), root = document.documentElement, setW = w => root.style.setProperty('--detw', Math.round(w) + 'px');
     try { const w = Number(localStorage.getItem('myos_detw')); if (w >= 360 && w <= 1400) setW(w); } catch (e) {}
     rz.onpointerdown = e => { e.preventDefault(); rz.setPointerCapture(e.pointerId); rz.classList.add('on'); document.body.style.userSelect = 'none';
-      const left = det.getBoundingClientRect().left, max = det.parentElement.clientWidth - 260;
+      const left = det.getBoundingClientRect().left, max = det.parentElement.clientWidth - 290;
       rz.onpointermove = m => setW(Math.max(360, Math.min(max, m.clientX - left)));
       rz.onpointerup = rz.onpointercancel = () => { rz.onpointermove = rz.onpointerup = rz.onpointercancel = null; rz.classList.remove('on'); document.body.style.userSelect = ''; try { localStorage.setItem('myos_detw', String(det.offsetWidth)); } catch (x) {} }; };
     rz.ondblclick = () => { root.style.removeProperty('--detw'); try { localStorage.removeItem('myos_detw'); } catch (x) {} }; }
