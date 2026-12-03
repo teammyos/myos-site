@@ -161,7 +161,7 @@
       const body = rows.map(a => `<tr data-href="asset.html?id=${encodeURIComponent(a.id)}">` + columns.map(c => `<td class="${c.cls || ''}">${c.html ? c.html(a) : esc(c.value(a) ?? '')}</td>`).join('') + '</tr>').join('');
       results.innerHTML = `<div class="table-wrap"><table class="data clickable">${head}<tbody>${body}</tbody></table></div>`;
     } else {
-      const g = GROUPS[f.group || 'stage'];
+      const g = GROUPS[f.group];   // ברירת המחדל: ללא קיבוץ (רשימה אחת רציפה)
       byStage = g === GROUPS.stage;
       if (!g) { results.innerHTML = `<div class="cards">${rows.map(card).join('')}</div>`; }
       else {
