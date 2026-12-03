@@ -48,7 +48,7 @@ button.danger.out{border-color:var(--red)}
 .sec button{margin-inline-start:auto;padding:2px 8px;font-size:18px;line-height:1}
 main{padding:14px 16px 14px 6px;overflow:auto;display:flex;gap:14px;align-items:flex-start}
 .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.08);flex:1;min-width:0;max-width:760px}
-.card h1{font-size:18px;font-weight:500;margin:0;padding:16px 20px 6px;display:flex;align-items:center;gap:8px}
+.card h1{font-size:18px;font-weight:500;margin:0;padding:16px 20px 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h1 small{font-size:12px;color:var(--mut);font-weight:400}
 .card h1 .sp{margin-inline-start:auto}
 .filters{display:flex;flex-wrap:wrap;gap:6px;padding:4px 20px 8px;align-items:center}
@@ -125,11 +125,12 @@ select.chip{width:auto;padding:3px 8px}
 #nod{flex:none;width:330px;max-width:none;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
 #nod h1{font-size:15px}
 #nod .row{padding-inline:14px}
-#det{width:400px;flex:none;background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.08);padding:14px 18px 18px;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
+#det{width:clamp(410px,43vw,640px);flex:none;background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.08);padding:14px 18px 18px;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
 #det .top{display:flex;align-items:center;gap:4px;margin:-4px -8px 4px}
 #det .top .sp{margin-inline-start:auto}
-#det textarea.title{font-size:18px;border-color:transparent;resize:none;padding:4px 6px;margin:0 -6px;width:calc(100% + 12px)}
-#det textarea.title:hover{border-color:var(--line)}
+#det textarea.title{font-size:16px;font-weight:500;resize:none}
+#det .f{margin-top:10px}#det .f>label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:3px}
+#det .sxrow{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 .lbl{font-size:12px;color:var(--mut);margin:14px 0 4px}
 .kv{display:grid;grid-template-columns:104px 1fr;gap:6px 8px;align-items:center;margin-top:8px}
 .kv>span{font-size:12.5px;color:var(--mut)}
@@ -705,15 +706,15 @@ function renderDet() {
   const simple = !!act && act.kind !== 'waiting' && act.title === t.title && !planned.length && !past.length;
   el.innerHTML = `<div class="top"><span class="sp"></span>
       ${open ? `<button class="star ${t.my_day ? 'on' : ''}" id="d_star" title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>` : ''}<button class="out sm" id="d_x">סגור ✕</button></div>
-    <textarea class="title" id="d_title" rows="1" ${open ? '' : 'readonly'}>${esc(t.title)}</textarea>
-    <div class="sxrow nar">
+    <div class="f" style="margin-top:0"><label>שם המשימה</label><textarea class="title" id="d_title" rows="1" ${open ? '' : 'readonly'}>${esc(t.title)}</textarea></div>
+    <div class="sxrow" style="margin-top:10px">
       <div class="f"><label>מרחב</label><div class="sxb ro on" title="${esc(spaceOf(sp).name)}">${esc(spaceOf(sp).name)}</div></div>
       ${solo ? '' : `<div class="f"><label>${act && act.kind === 'waiting' ? 'מי עוקב' : 'מי מבצע'}</label>${open && act ? `<select id="s_doer" class="sxb on">${peopleOpts(sp, act.doer_id)}</select>` : `<div class="sxb ro">${t.doer_id ? esc(pname(t.doer_id)) : '—'}</div>`}</div>`}
       <div class="f"><label>דחיפות</label><select id="d_pr" class="sxb ${t.priority ? 'on' : ''}" ${own && open ? '' : 'disabled title="רק הבעלים של המשימה או מנהל המרחב"'}>${[[1, '⚑ גבוהה'], [0, 'רגילה'], [-1, '⚐ נמוכה']].map(x => `<option value="${x[0]}" ${(t.priority || 0) === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div>
     </div>
     ${t.deleted_at ? '<div class="box wt">המשימה בסל המחזור</div>' : t.state === 'done' ? '<div class="box">המשימה הסתיימה</div>' : t.state === 'cancelled' ? '<div class="box">המשימה בוטלה</div>' : ''}
     ${open && act ? `${waitMe(t) ? '<div class="warn"><span>מחכים לתשובה ממך. אפשר לענות ב"הערות ותגובות" למטה.</span></div>' : ''}
-      <div class="lbl">${act.kind === 'waiting' ? 'תאריך מעקב' : 'עד מתי'}${t.overdue ? ' · <span style="color:var(--red)">באיחור</span>' : ''}</div>${quick('s_due', act.due_date || '', act.kind !== 'waiting')}
+      <div class="f"><label>${act.kind === 'waiting' ? 'תאריך מעקב' : 'עד מתי'}${t.overdue ? ' · <span style="color:var(--red)">באיחור</span>' : ''}</label>${quick('s_due', act.due_date || '', act.kind !== 'waiting')}</div>
       ${simple ? '<div style="margin-top:12px"><button class="pri sm" id="s_done">בוצע ✓</button></div>' : `<div class="lbl">${act.kind === 'waiting' ? 'ממתינים' : 'הפעולה עכשיו'}</div>
       <div class="box ${act.kind === 'waiting' ? 'wt' : 'act'}">
         <input type="text" id="s_title" value="${esc(act.title)}">
@@ -727,9 +728,9 @@ function renderDet() {
       <button class="sm" id="d_add" style="color:var(--acc);margin-inline-start:-8px">＋ ${act ? 'פעולה בהמשך' : 'קבע צעד הבא'}</button>` : ''}
     ${past.length ? `<div class="lbl">בוצעו</div>${past.map(s => `<div class="stp done"><span>✓</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}</small></div>`).join('')}` : ''}
     <div class="lbl" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">פרטים נוספים</div>
-    <div class="kv" style="margin-top:0">${solo ? '' : `<span>בעלים</span><select id="d_owner" ${own && open ? '' : 'disabled'}>${peopleOpts(sp, t.owner_id)}</select>`}
-      <span>יעד סופי</span><input type="date" id="d_final" value="${t.final_due || ''}" min="${today()}" ${open ? '' : 'disabled'}>
-      ${projs.length || t.project_id ? `<span>פרויקט</span><select id="d_proj" ${open ? '' : 'disabled'}><option value="">ללא</option>${projs.map(p => `<option value="${p.id}" ${p.id === t.project_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}</div>
+    <div class="sxrow">${solo ? '' : `<div class="f"><label>בעלים</label><select id="d_owner" ${own && open ? '' : 'disabled'}>${peopleOpts(sp, t.owner_id)}</select></div>`}
+      <div class="f"><label>יעד סופי למשימה כולה</label><input type="date" id="d_final" value="${t.final_due || ''}" min="${today()}" ${open ? '' : 'disabled'}></div>
+      ${projs.length || t.project_id ? `<div class="f"><label>פרויקט</label><select id="d_proj" ${open ? '' : 'disabled'}><option value="">ללא</option>${projs.map(p => `<option value="${p.id}" ${p.id === t.project_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : ''}</div>
     ${cmSection(t, d)}
     <div class="grp" id="d_tl" style="padding:12px 0 2px">${S.showTl ? '▾' : '◂'} היסטוריה (${d.events.filter(e => e.kind !== 'note').length})</div>
     ${S.showTl ? `<div class="tl">${d.events.filter(e => e.kind !== 'note').reverse().map(e => `<div><time>${fmtT(e.created_at)}</time><b>${esc(e.actor_name || 'מערכת')}</b> · ${esc(EV[e.kind] ? EV[e.kind](e) : e.kind)}</div>`).join('')}</div>` : ''}
