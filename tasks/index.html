@@ -423,12 +423,13 @@ function closeDialog() { $('#modal').innerHTML = ''; }
 function render() { renderSide(); renderList(); renderDet(); }
 // תפריט הצד: ☰ פותח ומצמצם. במצב מצומצם נשאר פס צר עם סמלים (כמו ב-Gmail). במסך צר התפריט הפתוח צף מעל, ולחיצה בחוץ מצמצמת.
 const narrow = () => window.matchMedia('(max-width:700px)').matches;
+const fitMain = () => { const mn = $('main'); if (mn) mn.classList.toggle('tight', mn.clientWidth < 700); };
 function toggleSide(on) { S.rail = on === undefined ? !S.rail : !on; try { localStorage.setItem('myos_rail', S.rail ? '1' : '0'); } catch (e) {} renderSide(); }
 function renderSide() {
   const open = S.board.filter(t => !t.deleted_at && inSpace(t));
   const cnt = v => S.board.filter(t => inView(t, v) && inSpace(t)).length;
   $('#app').classList.toggle('rail', S.rail);
-  $('#shade').classList.toggle('hid', S.rail);
+  $('#shade').classList.toggle('hid', S.rail); fitMain();
   $('#side').innerHTML = `<div class="brand"><button class="menu" id="menu" title="${S.rail ? 'פתיחת התפריט' : 'צמצום התפריט'}">☰</button><span class="lb"><span style="color:var(--acc)">✓</span> <b>MyOS</b> משימות</span></div>
     <button class="pri newt" id="newTask" title="משימה חדשה"><span>＋</span><span class="lb">משימה חדשה</span></button>
     ${VIEWS.map(v => { const mine = v[0] === 'list' ? open.filter(t => inView(t, 'mine')) : [], n = mine.length, bad = mine.some(t => t.overdue);
@@ -710,6 +711,7 @@ function cmBind(t, d, el) {
 }
 function renderDet() {
   const el = $('#det'), t = S.sel && S.board.find(x => x.id === S.sel);
+  fitMain();
   if (!t || !S.det) { el.classList.add('hid'); $('#rz').classList.add('hid'); return; } el.classList.remove('hid'); $('#rz').classList.remove('hid');
   const d = S.det, sp = t.space_id, own = iOwn(t), open = t.state === 'open' && !t.deleted_at, solo = isPersonal(sp);
   const act = d.steps.find(s => s.state === 'active'), planned = d.steps.filter(s => s.state === 'planned'), past = d.steps.filter(s => s.state === 'done');
@@ -1148,7 +1150,7 @@ window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz =
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (narrow() && !S.rail) toggleSide(false); else if ($('#modal').innerHTML) closeDialog(); else if (S.sel && !(document.activeElement && document.activeElement.id === 'q')) { S.sel = null; S.det = null; render(); } } });
 (function boot() {
   // חלון צר (אין מקום לרשימה ולכרטיס זה לצד זה): הכרטיס הפתוח תופס את כל האזור, ו"סגור" מחזיר לרשימה
-  { const mn = $('main'), fit = () => mn.classList.toggle('tight', mn.clientWidth < 700); fit(); try { new ResizeObserver(fit).observe(mn); } catch (e) { window.addEventListener('resize', fit); } }
+  fitMain(); window.addEventListener('resize', fitMain); try { new ResizeObserver(fitMain).observe($('main')); } catch (e) {}
   // פס גרירה בין רשימת המשימות לכרטיס המשימה: הרוחב נשמר בדפדפן. לחיצה כפולה מחזירה לרוחב הרגיל
   { const rz = $('#rz'), det = $('#det'), root = document.documentElement, setW = w => root.style.setProperty('--detw', Math.round(w) + 'px');
     try { const w = Number(localStorage.getItem('myos_detw')); if (w >= 360 && w <= 1400) setW(w); } catch (e) {}
