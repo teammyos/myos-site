@@ -207,6 +207,45 @@
     };
   }
 
+  // ---------- חיפוש כללי: נכסים, מעקב חתימות, אנשי קשר ותהליכים ----------
+  // התאמה מדויקת (כל מילות החיפוש מופיעות), ואם לא – "כתיב דומה": אותה בדיקה בלי האותיות א/ה/ו/י,
+  // כדי ש"מוהליבר" ימצא גם "מואליבר". מחזיר 2 = מדויק, 1 = כתיב דומה, 0 = לא נמצא.
+  const sNorm = x => String(x == null ? '' : x).toLowerCase().replace(/["'״׳\-–.,/]/g, ' ').replace(/\s+/g, ' ').trim();
+  const sLoose = x => x.replace(/[אהוי]/g, '');
+  function matcher(q) {
+    const w = sNorm(q).split(' ').filter(Boolean), wl = w.map(sLoose);
+    return hay => { if (!w.length) return 0; const h = sNorm(hay);
+      if (w.every(x => h.includes(x))) return 2;
+      const hl = sLoose(h); return wl.every((x, i) => x.length >= 2 && !/^\d+$/.test(w[i]) ? hl.includes(x) : h.includes(w[i])) ? 1 : 0; };
+  }
+  let sigCache = null;
+  async function loadSignatures() {
+    if (sigCache) return sigCache;
+    if (mode === 'demo') return (sigCache = []);
+    const rows = [], page = 1000;
+    for (let from = 0; ; from += page) {
+      const { data: d, error } = await sb.from('signatures').select('*').order('created_at').order('id').range(from, from + page - 1);
+      if (error) throw error;
+      rows.push(...d); if (d.length < page) break;
+    }
+    return (sigCache = rows);
+  }
+  const SIG_KINDS = { form4: 'טופסי 4', condo_plan: 'תשריטי בית משותף', expropriation: 'רישום הפקעות', tatzar: 'תצ"רים' };
+  const sigHay = r => [r.gush && r.helka ? `${r.gush} ${r.helka}` : r.gush, r.address, r.request_number, r.essence, r.notes, ...Object.values(r.extra || {})].join(' ');
+  const assetHay = a => [a.asset_number, a.title, a.name, a.address, a.neighborhood, a.holder_name, a.institution_name, a.institution_code,
+    ...a.parcels.map(p => `${p.gush} ${p.helka}`), ...a.considerations.map(c => `${c.developer || ''} ${c.request_number || ''} ${c.project_name || ''}`),
+    ...(a.contacts || []).map(c => c.holder.name)].join(' ');
+  // sigs: רשומות מעקב החתימות (מ-loadSignatures). כל תוצאה מקבלת m = 2 (מדויק) או 1 (כתיב דומה)
+  function searchAll(q, sigs = []) {
+    const m = matcher(q), pick = (arr, hay) => arr.map(x => ({ x, m: m(hay(x)) })).filter(r => r.m).sort((a, b) => b.m - a.m);
+    return {
+      assets: pick(listAssets(), assetHay),
+      signatures: pick(sigs, sigHay),
+      contacts: pick(db.holders, h => [h.name, label('holder_type', h.holder_type), h.contact_name, h.phone, h.email, h.notes].join(' ')),
+      processes: pick(allProcesses(), p => [processTypeLabel(p.process_type), p.description, p.assignee_name, p.asset.asset_number, p.asset.title, ...p.comments.map(c => c.body)].join(' ')),
+    };
+  }
+
   function listAssets(f = {}) {
     const text = s => (s || '').toString().toLowerCase();
     return activeAssets().map(enrichAsset).filter(a => {
@@ -396,7 +435,7 @@
     holders: () => db.holders.slice().sort((a, b) => a.name.localeCompare(b.name, 'he')),
     complexes: () => db.complexes.slice(),
     nextAssetNumber, saveConsideration, displayName,
-    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs,
+    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs, searchAll, loadSignatures, SIG_KINDS, sigHay, matcher,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
     saveHolder, saveHolding, deleteHolding, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17344d">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>חיפוש כללי · BBM</title>
+<link rel="stylesheet" href="css/app.css?v=20261203d">
+</head>
+<body>
+<div class="band">
+  <div class="band-in">
+    <div><h1>חיפוש כללי</h1><p class="sub" id="count" aria-live="polite">חיפוש אחד בכל המערכת: נכסים, מעקב חתימות, אנשי קשר ותהליכים</p></div>
+  </div>
+</div>
+<main class="under-band">
+  <form class="card search" id="sform" autocomplete="off">
+    <input class="big" name="q" type="search" placeholder="כתובת, גוש וחלקה, מספר נכס, מספר בקשה, שם יזם או איש קשר…" aria-label="חיפוש כללי" autofocus>
+    <p class="hint" style="margin:8px 0 0">מחפש בכל המקומות יחד. לדוגמה: שם רחוב, או גוש וחלקה כמו "6124 352". כתיב קצת שונה (מוהליבר / מואליבר) נמצא גם הוא, ומסומן "כתיב דומה".</p>
+  </form>
+  <div id="results"></div>
+</main>
+<script src="js/config.js?v=20261203d"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203d"></script>
+<script src="js/lookups.js?v=20261203d"></script>
+<script src="js/demo-data.js?v=20261203d"></script>
+<script src="js/data.js?v=20261203d"></script>
+<script src="js/ui.js?v=20261203d"></script>
+<script>
+(async function () {
+  const { ui, data } = BBM, esc = ui.esc;
+  if (!(await ui.start({ base: '', active: 'search' }))) return;
+  const form = document.getElementById('sform'), results = document.getElementById('results'), count = document.getElementById('count');
+  const fmtD = d => d ? new Date(d).toLocaleDateString('he-IL') : '';
+  const MAX = 8;
+  let sigs = [], sigErr = '';
+  try { sigs = await data.loadSignatures(); } catch (e) { sigErr = e.message || String(e); }
+  const loose = r => r.m === 1 ? ' <span class="pill info" title="לא נמצא בדיוק כפי שהוקלד; נמצא בכתיב דומה">כתיב דומה</span>' : '';
+  const enc = encodeURIComponent;
+
+  function section(title, icon, rows, line, moreHref) {
+    if (!rows.length) return '';
+    return `<details class="group" open><summary><span class="dot"></span>${icon} ${esc(title)} <span class="n">${rows.length}</span></summary>
+      <div class="contacts">${rows.slice(0, MAX).map(line).join('')}</div>
+      ${rows.length > MAX ? `<p class="more-link"><a href="${moreHref}">לכל ${rows.length} התוצאות ←</a></p>` : ''}</details>`;
+  }
+  function render() {
+    const q = form.elements.q.value.trim();
+    history.replaceState(null, '', q ? '?q=' + enc(q) + '&v=' + ui.VERSION : '?v=' + ui.VERSION);
+    if (q.length < 2) { results.innerHTML = '<div class="card empty">מקלידים לפחות שני תווים</div>'; count.textContent = 'חיפוש אחד בכל המערכת: נכסים, מעקב חתימות, אנשי קשר ותהליכים'; return; }
+    const r = data.searchAll(q, sigs), total = r.assets.length + r.signatures.length + r.contacts.length + r.processes.length;
+    count.textContent = total ? `${total} תוצאות לחיפוש "${q}"` : `אין תוצאות לחיפוש "${q}"`;
+    const byKind = k => r.signatures.filter(s => s.x.kind === k);
+    const sigLine = s => { const x = s.x, e = x.extra || {};
+      const main = [x.gush ? `גוש ${x.gush}${x.helka ? ' חלקה ' + x.helka : ''}` : '', x.address, x.essence, e.plan ? 'תכנית ' + e.plan : '', e.tatzar_no ? 'תצ"ר ' + e.tatzar_no : ''].filter(Boolean).join(' · ');
+      const sub = [x.sign_date ? fmtD(x.sign_date) : '', x.request_number ? 'בקשה ' + x.request_number : '', x.kind === 'form4' || x.kind === 'condo_plan' ? (x.signed ? 'נחתם' : 'לא נחתם') : '', x.notes].filter(Boolean).join(' · ');
+      return `<a class="proc-row" href="signatures.html?kind=${x.kind}&q=${enc(q)}"><span class="proc-main"><strong>${esc(main || '—')}</strong><span>${loose(s)}</span></span>${sub ? `<span class="proc-meta">${esc(sub)}</span>` : ''}</a>`; };
+    results.innerHTML =
+      section('נכסים', '🏢', r.assets, a => `<a class="proc-row" href="assets/asset.html?id=${enc(a.x.id)}"><span class="proc-main"><strong>${esc(a.x.asset_number)} · ${esc(a.x.title || a.x.address || '')}</strong><span>${loose(a)}</span></span>
+          <span class="proc-meta">${esc([a.x.parcels.map(p => `גוש ${p.gush} חלקה ${p.helka}`).join(', '), a.x.record_status === 'future' ? 'עתידי' : '', a.x.holder_name ? 'מחזיק: ' + a.x.holder_name : ''].filter(Boolean).join(' · '))}</span></a>`,
+        `assets/index.html?q=${enc(q)}`) +
+      Object.entries(data.SIG_KINDS).map(([k, name]) => section('מעקב חתימות – ' + name, '✍️', byKind(k), sigLine, `signatures.html?kind=${k}&q=${enc(q)}`)).join('') +
+      section('אנשי קשר', '👤', r.contacts, c => `<a class="proc-row" href="contacts.html?id=${enc(c.x.id)}"><span class="proc-main"><strong>${esc(c.x.name)}</strong><span>${loose(c)}</span></span>
+          <span class="proc-meta">${esc([data.label('holder_type', c.x.holder_type), c.x.contact_name, c.x.phone].filter(Boolean).join(' · '))}</span></a>`, `contacts.html?q=${enc(q)}`) +
+      section('תהליכים', '⚑', r.processes, p => `<a class="proc-row" href="assets/asset.html?id=${enc(p.x.asset.id)}#proc"><span class="proc-main"><strong>${esc(p.x.asset.asset_number)} · ${esc(p.x.asset.title || '')}</strong><span>${loose(p)}</span></span>
+          <span class="proc-meta">${esc([data.processTypeLabel(p.x.process_type), data.processStatusLabel(p.x.status), p.x.description].filter(Boolean).join(' · '))}</span></a>`, 'processes.html') +
+      (sigErr ? `<div class="card error">מעקב החתימות לא נטען ולכן לא נכלל בחיפוש: ${esc(sigErr)}</div>` : '') +
+      (total ? '' : '<div class="card empty">לא נמצא דבר. אפשר לנסות מילה אחת פחות, או רק את שם הרחוב.</div>');
+  }
+  form.elements.q.value = ui.param('q') || '';
+  form.addEventListener('input', render); form.addEventListener('submit', e => e.preventDefault());
+  render();
+})();
+</script>
+</body>
+</html>

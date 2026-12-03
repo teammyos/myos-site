@@ -387,3 +387,10 @@ details.done-box { margin-top: 12px; }
 .ok-box { background: #e9f6ee; border: 1px solid #bfe3cc; color: #1e5c37; border-radius: 10px; padding: 10px 14px; }
 /* מה שמסומן "מוסתר" באמת מוסתר, גם כשיש לו כלל תצוגה משלו (ציטוט התגובה, כפתור "הגב וסמן בוצע", טופס תהליך חדש) */
 [hidden] { display: none !important; }
+
+/* ---------- חיפוש כללי (3.12) ---------- */
+.home-search { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; }
+.home-search input.big { flex: 1; min-width: 0; }
+.other-hint { margin: 8px 2px 0; font-size: 14px; color: var(--muted); }
+.other-hint a { font-weight: 600; }
+.more-link { margin: 8px 4px 0; font-size: 14px; }

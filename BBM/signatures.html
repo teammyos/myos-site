@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>מעקב חתימות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203c">
+<link rel="stylesheet" href="css/app.css?v=20261203d">
 </head>
 <body>
 <div class="band">
@@ -23,6 +23,7 @@
 <main class="under-band">
   <form class="card search" id="filters" autocomplete="off">
     <input class="big" name="q" type="search" placeholder="חיפוש לפי כתובת, גוש/חלקה, מספר בקשה, תכנית, מהות או הערה…" aria-label="חיפוש">
+    <p class="other-hint" id="otherHint" hidden></p>
     <div class="chips-row">
       <div class="chips" id="kindChips" role="group" aria-label="סוג הדוח"></div>
       <div class="sig-filters">
@@ -55,12 +56,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261203c"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203c"></script>
-<script src="js/lookups.js?v=20261203c"></script>
-<script src="js/demo-data.js?v=20261203c"></script>
-<script src="js/data.js?v=20261203c"></script>
-<script src="js/ui.js?v=20261203c"></script>
+<script src="js/config.js?v=20261203d"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203d"></script>
+<script src="js/lookups.js?v=20261203d"></script>
+<script src="js/demo-data.js?v=20261203d"></script>
+<script src="js/data.js?v=20261203d"></script>
+<script src="js/ui.js?v=20261203d"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -167,6 +168,15 @@
     document.getElementById('unsignedWrap').hidden = !hasBool;
 
     const q = norm(f.q).trim();
+    // רמז: אותו חיפוש בנכסים ובשאר הדוחות
+    const hint = document.getElementById('otherHint'), parts = [];
+    if (q.length >= 2) {
+      const r = data.searchAll(f.q, all);
+      if (r.assets.length) parts.push(`נכסים (${r.assets.length})`);
+      KINDS.filter(k => k !== kind).forEach(k => { const n = r.signatures.filter(s => s.x.kind === k).length; if (n) parts.push(`${KDEF[k].label} (${n})`); });
+    }
+    hint.hidden = !parts.length;
+    hint.innerHTML = parts.length ? `נמצא גם ב: ${parts.map(esc).join(' · ')} — <a href="${ui.withV('search.html?q=' + encodeURIComponent(f.q.trim()))}">לחיפוש בכל המערכת</a>` : '';
     shown = ofKind.filter(r => {
       if (ySel.value && (r.sign_date || '').slice(0, 4) !== ySel.value) return false;
       if (f2 && f2Sel.value && f2.get(r) !== f2Sel.value) return false;
@@ -312,6 +322,8 @@
     };
   }
 
+  if (KDEF[ui.param('kind')]) form.elements.kind.value = ui.param('kind');
+  if (ui.param('q')) form.elements.q.value = ui.param('q');
   await load(); setupImport(); render();
 })();
 </script>

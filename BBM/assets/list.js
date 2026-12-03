@@ -88,6 +88,20 @@
   ];
 
   // ---------- כרטיסייה ----------
+  // רמז מתחת לחיפוש: כמה תוצאות יש לאותו חיפוש במקומות אחרים במערכת, עם קישור לחיפוש הכללי
+  let hintSeq = 0;
+  async function otherHint(q) {
+    const box = document.getElementById('otherHint'), seq = ++hintSeq; q = (q || '').trim();
+    if (q.length < 2) { box.hidden = true; return; }
+    let sigs = []; try { sigs = await data.loadSignatures(); } catch (e) { sigs = []; }
+    if (seq !== hintSeq) return;
+    const r = data.searchAll(q, sigs), parts = [];
+    Object.entries(data.SIG_KINDS).forEach(([k, name]) => { const n = r.signatures.filter(s => s.x.kind === k).length; if (n) parts.push(`${name} (${n})`); });
+    if (r.contacts.length) parts.push(`אנשי קשר (${r.contacts.length})`);
+    if (r.processes.length) parts.push(`תהליכים (${r.processes.length})`);
+    box.hidden = !parts.length;
+    box.innerHTML = parts.length ? `נמצא גם ב: ${parts.map(esc).join(' · ')} — <a href="${ui.withV('../search.html?q=' + encodeURIComponent(q))}">לחיפוש בכל המערכת</a>` : '';
+  }
   let byStage = false;   // האם הרשימה מקובצת כרגע לפי שלב
   function card(a) {
     const c = firstCons(a);
@@ -152,6 +166,7 @@
     chips.innerHTML = SCOPES.map(([s, t]) => `<button type="button" class="chip" data-scope="${s}" aria-pressed="${(f.scope || '') === s}">
       ${t} <span class="n">${all.filter(a => inScope(a, s)).length}</span></button>`).join('')
       + `<button type="button" class="chip chip-proc" data-procchip aria-pressed="${f.process === 'active'}">⚑ תהליך פעיל <span class="n">${data.listAssets().filter(a => a.active_processes.length).length}</span></button>`;
+    otherHint(f.q);
     document.getElementById('count').textContent = rows.length === total ? `${total} נכסים` : `${rows.length} מתוך ${total} נכסים`;
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
 
