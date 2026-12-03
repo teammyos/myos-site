@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>מעקב חתימות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203g">
+<link rel="stylesheet" href="css/app.css?v=20261203h">
 </head>
 <body>
 <div class="band">
@@ -56,12 +56,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261203g"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203g"></script>
-<script src="js/lookups.js?v=20261203g"></script>
-<script src="js/demo-data.js?v=20261203g"></script>
-<script src="js/data.js?v=20261203g"></script>
-<script src="js/ui.js?v=20261203g"></script>
+<script src="js/config.js?v=20261203h"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203h"></script>
+<script src="js/lookups.js?v=20261203h"></script>
+<script src="js/demo-data.js?v=20261203h"></script>
+<script src="js/data.js?v=20261203h"></script>
+<script src="js/ui.js?v=20261203h"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -92,15 +92,15 @@
         { k: 'yp57', x: true, t: 'פורסם בי"פ (5 ו-7)', num: true }, { k: 'ypdate57', x: true, t: 'תאריך פרסום (5 ו-7)', type: 'dateish' },
         { k: 'sent19', x: true, t: 'נשלח לפי 19', type: 'dateish' }, { k: 'ref19', x: true, t: 'אסמכתא (19)', num: true }, { k: 'file19', x: true, t: "מס' תיק במ. המשפטים (19)", num: true },
         { k: 'yp19', x: true, t: 'פורסם בי"פ (19)', num: true }, { k: 'ypdate19', x: true, t: 'תאריך פרסום (19)', type: 'dateish' }, { k: 'notes', t: 'הערות', type: 'area' }] },
-    tatzar: { label: 'תצ"רים', one: 'תצ"ר', yearLabel: 'שנת הגשה', mainDate: 'submitted',
+    tatzar: { label: 'תצ"רים', one: 'תצ"ר', compact: true, yearLabel: 'שנת הגשה', mainDate: 'submitted',
       stage: r => { const x = r.extra || {}; return has(x.chairman) ? 'נחתם ע"י היו"ר' : has(x.committee) ? 'אושר בוועדה' : has(x.sent_eyal) ? 'נשלח לאייל' : has(x.submitted) ? 'הוגש' : 'טרם הוגש'; },
       stages: ['טרם הוגש', 'הוגש', 'נשלח לאייל', 'אושר בוועדה', 'נחתם ע"י היו"ר'],
-      fields: [{ k: 'tatzar_no', x: true, t: "מס' תצ\"ר", num: true, req: true }, { k: 'plan', x: true, t: 'התכנית שאליה מתייחס התצ"ר', list: true }, { k: 'based_on', x: true, t: 'מבוסס על תצ"ר כשר לרישום' },
+      fields: [{ k: 'tatzar_no', x: true, t: "מס' תצ\"ר", num: true, req: true }, { k: 'plan', x: true, t: 'התכנית שאליה מתייחס התצ"ר', lt: 'תכנית', list: true }, { k: 'based_on', x: true, t: 'מבוסס על תצ"ר כשר לרישום', card: true },
         { k: 'gush', t: 'גוש', num: true }, { k: 'helka', t: 'חלקה' }, { k: 'address', t: 'כתובת', wide: true },
-        { k: 'submitted', x: true, t: 'תאריך הגשת התצ"ר', type: 'dateish' }, { k: 'sent_eyal', x: true, t: 'נשלח לאייל', type: 'dateish' },
-        { k: 'committee', x: true, t: 'תאריך אישור הוועדה', type: 'dateish' }, { k: 'chairman', x: true, t: 'תאריך חתימת היו"ר', type: 'dateish' },
-        { k: 'essence', t: 'מהות התצ"ר', wide: true, list: true }, { k: 'new_parcels', x: true, t: 'מספרי החלקות החדשים', wide: true },
-        { k: 'contact', x: true, t: 'איש קשר', list: true }, { k: 'phone', x: true, t: 'טלפון', num: true }, { k: 'notes', t: 'הערות', type: 'area' }] },
+        { k: 'submitted', x: true, t: 'תאריך הגשת התצ"ר', lt: 'הוגש', type: 'dateish' }, { k: 'sent_eyal', x: true, t: 'נשלח לאייל', type: 'dateish' },
+        { k: 'committee', x: true, t: 'תאריך אישור הוועדה', lt: 'אושר בוועדה', type: 'dateish' }, { k: 'chairman', x: true, t: 'תאריך חתימת היו"ר', type: 'dateish', card: true },
+        { k: 'essence', t: 'מהות התצ"ר', wide: true, list: true, card: true }, { k: 'new_parcels', x: true, t: 'מספרי החלקות החדשים', wide: true, card: true },
+        { k: 'contact', x: true, t: 'איש קשר', list: true }, { k: 'phone', x: true, t: 'טלפון', num: true, card: true }, { k: 'notes', t: 'הערות', type: 'area', card: true }] },
   };
   const KINDS = Object.keys(KDEF);
   const val = (r, f) => f.x ? (r.extra || {})[f.k] : r[f.k];
@@ -130,16 +130,17 @@
   const sortAll = () => all.sort((x, y) => (y.sign_date || '').localeCompare(x.sign_date || '') || (x.gush || '').localeCompare(y.gush || '') || (+x.helka || 0) - (+y.helka || 0));
 
   const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳]/g, '');
-  const columns = k => {
+  // full = כל השדות (לייצוא לאקסל). בלי full – רק העמודות של הרשימה: שדה עם card:true מוצג רק בכרטיסייה שנפתחת בלחיצה על השורה
+  const columns = (k, full = false) => {
     const def = KDEF[k];
     return [
-      ...def.fields.map(f => ({ title: f.t, value: r => showVal(r, f), cls: f.num || f.type === 'date' || f.type === 'dateish' ? 'num' : '',
+      ...def.fields.filter(f => full || !f.card).map(f => ({ title: full ? f.t : f.lt || f.t, value: r => showVal(r, f), cls: f.num || f.type === 'date' || f.type === 'dateish' ? 'num' : '',
         html: f.type === 'bool' ? (r => val(r, f) ? '<span class="pill ok">נחתם</span>' : '<span class="pill warn">לא נחתם</span>')
           : f.type === 'area' ? (r => val(r, f) ? `<span class="sig-note">${esc(val(r, f))}</span>` : '') : null })),
       ...(def.stage ? [{ title: 'שלב', value: r => def.stage(r), html: r => `<span class="pill ${def.stage(r) === def.stages[def.stages.length - 1] ? 'ok' : 'info'}">${esc(def.stage(r))}</span>` }] : []),
       { title: 'נכסים בחלקה', value: r => assetsOf(r).map(a => a.asset_number).join(', '),
         html: r => assetsOf(r).map(a => `<a href="assets/asset.html?id=${encodeURIComponent(a.id)}" title="${esc(a.title)}">${esc(a.asset_number)}</a>`).join(' ') },
-      { title: 'נרשם על ידי', value: r => r.import_source_row ? 'יובא מהאקסל' : r.created_by_name },
+      ...(full || !def.compact ? [{ title: 'נרשם על ידי', value: r => r.import_source_row ? 'יובא מהאקסל' : r.created_by_name }] : []),
     ];
   };
 
@@ -203,7 +204,7 @@
   form.addEventListener('submit', e => e.preventDefault());
   document.getElementById('exportBtn').onclick = () => {
     const kind = form.elements.kind.value, stamp = new Date().toISOString().slice(0, 10);
-    ui.download(`${KDEF[kind].label.replace(/["\s]+/g, '-')}-${stamp}.csv`, data.toCsv(shown, columns(kind).map(c => ({ title: c.title, value: c.value }))));
+    ui.download(`${KDEF[kind].label.replace(/["\s]+/g, '-')}-${stamp}.csv`, data.toCsv(shown, columns(kind, true).map(c => ({ title: c.title, value: c.value }))));
   };
 
   // ---------- הוספה ועריכה (הטופס נבנה לפי סוג הדוח) ----------
