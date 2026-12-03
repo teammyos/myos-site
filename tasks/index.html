@@ -125,7 +125,10 @@ select.chip{width:auto;padding:3px 8px}
 #nod{flex:none;width:330px;max-width:none;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
 #nod h1{font-size:15px}
 #nod .row{padding-inline:14px}
-#det{width:clamp(410px,43vw,640px);flex:none;background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.08);padding:14px 18px 18px;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
+#rz{flex:none;align-self:stretch;width:14px;margin:0 -14px;cursor:col-resize;position:relative;z-index:2;touch-action:none}
+#rz::after{content:'';position:absolute;top:40px;bottom:40px;left:5px;width:4px;border-radius:2px;background:transparent;transition:background .15s}
+#rz:hover::after,#rz.on::after{background:var(--acc)}
+#det{width:var(--detw,clamp(410px,43vw,640px));max-width:calc(100% - 250px);flex:none;background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.08);padding:14px 18px 18px;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
 #det .top{display:flex;align-items:center;gap:4px;margin:-4px -8px 4px}
 #det .top .sp{margin-inline-start:auto}
 #det textarea.title{font-size:16px;font-weight:500;resize:none}
@@ -191,7 +194,8 @@ select.chip{width:auto;padding:3px 8px}
  #app:not(.rail) aside{position:fixed;inset:0 0 0 auto;width:272px;background:var(--bg);z-index:30;box-shadow:0 0 20px rgba(0,0,0,.25)}
  #shade{display:block;position:fixed;inset:0;background:rgba(32,33,36,.35);z-index:29}
  main{padding:8px 8px 8px 4px;display:block;grid-column:2}
- #det{position:fixed;inset:0;width:auto;max-height:none;border-radius:0;z-index:35}
+ #det{position:fixed;inset:0;width:auto;max-width:none;max-height:none;border-radius:0;z-index:35}
+ #rz{display:none}
  .cd{min-height:60px;padding:2px}.ce{font-size:10px;padding:0 3px}.cn span{font-size:10px}
 }
 </style>
@@ -202,7 +206,7 @@ select.chip{width:auto;padding:3px 8px}
   <div id="demo" class="demo hid"></div>
   <div id="shade" class="hid" onclick="toggleSide(false)"></div>
   <aside id="side"></aside>
-  <main><section class="card" id="list"></section><section class="card hid" id="nod"></section><section id="det" class="hid"></section></main>
+  <main><section class="card" id="list"></section><section class="card hid" id="nod"></section><div id="rz" class="hid" title="גרירה משנה את הרוחב. לחיצה כפולה מחזירה לרוחב הרגיל"></div><section id="det" class="hid"></section></main>
 </div>
 <div id="toast" class="hid"></div>
 <div id="modal"></div>
@@ -698,7 +702,7 @@ function cmBind(t, d, el) {
 }
 function renderDet() {
   const el = $('#det'), t = S.sel && S.board.find(x => x.id === S.sel);
-  if (!t || !S.det) { el.classList.add('hid'); return; } el.classList.remove('hid');
+  if (!t || !S.det) { el.classList.add('hid'); $('#rz').classList.add('hid'); return; } el.classList.remove('hid'); $('#rz').classList.remove('hid');
   const d = S.det, sp = t.space_id, own = iOwn(t), open = t.state === 'open' && !t.deleted_at, solo = isPersonal(sp);
   const act = d.steps.find(s => s.state === 'active'), planned = d.steps.filter(s => s.state === 'planned'), past = d.steps.filter(s => s.state === 'done');
   const fu = act ? d.followups.filter(f => f.step_id === act.id) : [];
@@ -1135,6 +1139,14 @@ document.addEventListener('focusin', e => { const el = e.target, sp = el && el.d
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { const a = document.activeElement; if (S.spaces.length && !$('#modal').innerHTML && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderList(); }, 200); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (narrow() && !S.rail) toggleSide(false); else if ($('#modal').innerHTML) closeDialog(); else if (S.sel && !(document.activeElement && document.activeElement.id === 'q')) { S.sel = null; S.det = null; render(); } } });
 (function boot() {
+  // פס גרירה בין רשימת המשימות לכרטיס המשימה: הרוחב נשמר בדפדפן. לחיצה כפולה מחזירה לרוחב הרגיל
+  { const rz = $('#rz'), det = $('#det'), root = document.documentElement, setW = w => root.style.setProperty('--detw', Math.round(w) + 'px');
+    try { const w = Number(localStorage.getItem('myos_detw')); if (w >= 360 && w <= 1400) setW(w); } catch (e) {}
+    rz.onpointerdown = e => { e.preventDefault(); rz.setPointerCapture(e.pointerId); rz.classList.add('on'); document.body.style.userSelect = 'none';
+      const left = det.getBoundingClientRect().left, max = det.parentElement.clientWidth - 260;
+      rz.onpointermove = m => setW(Math.max(360, Math.min(max, m.clientX - left)));
+      rz.onpointerup = rz.onpointercancel = () => { rz.onpointermove = rz.onpointerup = rz.onpointercancel = null; rz.classList.remove('on'); document.body.style.userSelect = ''; try { localStorage.setItem('myos_detw', String(det.offsetWidth)); } catch (x) {} }; };
+    rz.ondblclick = () => { root.style.removeProperty('--detw'); try { localStorage.removeItem('myos_detw'); } catch (x) {} }; }
   try { S.table = localStorage.getItem('myos_table') === '1'; if (localStorage.getItem('myos_whose') === 'all') S.f.whose = ''; } catch (e) {}
   S.rail = narrow(); try { const r = localStorage.getItem('myos_rail'); if (r && !narrow()) S.rail = r === '1'; } catch (e) {}
   S.demo = false;
