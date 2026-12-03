@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>אנשי קשר · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203i">
+<link rel="stylesheet" href="css/app.css?v=20261203j">
 </head>
 <body>
 <div class="band">
@@ -44,12 +44,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261203i"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203i"></script>
-<script src="js/lookups.js?v=20261203i"></script>
-<script src="js/demo-data.js?v=20261203i"></script>
-<script src="js/data.js?v=20261203i"></script>
-<script src="js/ui.js?v=20261203i"></script>
+<script src="js/config.js?v=20261203j"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203j"></script>
+<script src="js/lookups.js?v=20261203j"></script>
+<script src="js/demo-data.js?v=20261203j"></script>
+<script src="js/data.js?v=20261203j"></script>
+<script src="js/ui.js?v=20261203j"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc, L = data.label;
@@ -170,7 +170,8 @@
     editCard.hidden = false; editCard.scrollIntoView({ block: 'start' }); ef.elements.name.focus();
   }
   if (canEdit) { const nb = document.getElementById('newBtn'); nb.hidden = false; nb.onclick = () => openEdit(null); }
-  document.getElementById('cancelEdit').onclick = () => { editCard.hidden = true; };
+  ui.watchEdit(editCard, { save: () => ef.requestSubmit(), close: () => { editCard.hidden = true; } });
+  document.getElementById('cancelEdit').onclick = ui.leaveEdit;
   ef.addEventListener('submit', async e => {
     e.preventDefault();
     const raw = editing ? data._db.holders.find(h => h.id === editing.id) : {};

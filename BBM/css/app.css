@@ -414,3 +414,11 @@ dialog.zoom img { max-width: 96vw; max-height: 94vh; border-radius: 8px; cursor:
 .fb-clarify button[type=submit] { justify-self: start; }
 .fmt-bar { display: block; margin: 4px 0; font-weight: 400; }
 .fmt-bar button { padding: 2px 10px; font-size: 13px; }
+
+/* ---------- מצב עריכה אחיד (3.12): כל טופס עריכה פתוח נצבע כמו כרטיס הנכס בעריכה ---------- */
+.card.editing-card, form.inline-form.editing-card { background: #fffdf5; border: 1px solid #ecd9a8; border-inline-start: 3px solid var(--gold); }
+form.inline-form.editing-card { border-radius: 10px; padding: 12px 14px; }
+.card.editing-card > h2::after, form.inline-form.editing-card::before { content: "✎ מצב עריכה · Esc ליציאה"; font-size: 12px; font-weight: 400; color: #8a6a12; background: #fff4d6; border: 1px solid #f0dca0; border-radius: 999px; padding: 1px 10px; margin-inline-start: 10px; white-space: nowrap; }
+form.inline-form.editing-card::before { display: inline-block; margin: 0 0 8px; }
+body.page-editing { background: #fbf6e6; }
+body.page-editing form.editing-card details.section { background: #fffdf5; border-color: #ecd9a8; }

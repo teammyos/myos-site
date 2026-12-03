@@ -358,7 +358,9 @@
     // טופס התהליך החדש מוסתר עד שלוחצים "פתיחת תהליך"
     if (pf && npb) {
       const toggle = open => { pf.hidden = !open; npb.hidden = open; if (open) pf.description.focus(); };
-      npb.onclick = () => toggle(true); document.getElementById('procCancel').onclick = () => { pf.reset(); pf.querySelectorAll('select').forEach(x => x.dispatchEvent(new Event('change'))); toggle(false); };
+      npb.onclick = () => toggle(true);
+      ui.watchEdit(pf, { save: () => pf.requestSubmit(), close: () => { pf.reset(); pf.querySelectorAll('select').forEach(x => x.dispatchEvent(new Event('change'))); toggle(false); } });
+      document.getElementById('procCancel').onclick = ui.leaveEdit;
       if (ui.param('newproc')) { show('proc'); toggle(true); }
     }
     if (pf) pf.addEventListener('submit', e => { e.preventDefault(); pf.querySelector('button[type=submit]').disabled = true;

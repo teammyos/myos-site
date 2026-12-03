@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>תהליכים · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203i">
+<link rel="stylesheet" href="css/app.css?v=20261203j">
 </head>
 <body>
 <div class="band">
@@ -45,12 +45,12 @@
   </section>
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261203i"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203i"></script>
-<script src="js/lookups.js?v=20261203i"></script>
-<script src="js/demo-data.js?v=20261203i"></script>
-<script src="js/data.js?v=20261203i"></script>
-<script src="js/ui.js?v=20261203i"></script>
+<script src="js/config.js?v=20261203j"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203j"></script>
+<script src="js/lookups.js?v=20261203j"></script>
+<script src="js/demo-data.js?v=20261203j"></script>
+<script src="js/data.js?v=20261203j"></script>
+<script src="js/ui.js?v=20261203j"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -114,7 +114,8 @@
       document.getElementById('assetList').innerHTML = data.listAssets().map(a => `<option value="${esc(a.asset_number)}">${esc(a.title || a.address || '')}</option>`).join('');
       card.hidden = false; nb.hidden = true; card.scrollIntoView({ block: 'start' }); nf.elements.asset.focus();
     };
-    document.getElementById('newCancel').onclick = close;
+    ui.watchEdit(card, { save: () => nf.requestSubmit(), close });
+    document.getElementById('newCancel').onclick = ui.leaveEdit;
     nf.addEventListener('submit', async e => {
       e.preventDefault();
       const num = nf.elements.asset.value.trim(), a = data.listAssets().find(x => String(x.asset_number) === num);

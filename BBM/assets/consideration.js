@@ -70,6 +70,9 @@
 
     <div class="sticky-actions"><button class="primary" type="submit">שמירה</button> <a class="btn" href="${back}">ביטול</a></div>`;
 
+  // מצב עריכה: צבע שונה, Escape יוצא (ושואל אם יש שינויים)
+  ui.watchEdit(form, { page: true, save: () => form.requestSubmit(), close: () => { location.href = back; } });
+  form.querySelector('.sticky-actions a.btn').addEventListener('click', e => { e.preventDefault(); ui.leaveEdit(); });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const fd = new FormData(form), row = { id: c.id };

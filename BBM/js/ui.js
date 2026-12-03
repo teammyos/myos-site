@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const param = name => new URLSearchParams(location.search).get(name);
   // גרסת האתר: מוצמדת לקישורים פנימיים, כדי שהדפדפן לא יציג דף ישן מהזיכרון אחרי עדכון
-  const VERSION = '20261203i';
+  const VERSION = '20261203j';
   const withV = url => url + (url.includes('?') ? '&' : '?') + 'v=' + VERSION;
   // קישור חזרה לרשימת הנכסים – עם החיפוש והסינון האחרונים
   function listUrl(base = '') {
@@ -74,6 +74,39 @@
     } catch (e) { /* תזכורת בלבד – לא עוצרת את הדף */ }
   }
 
+  // ---------- מצב עריכה אחיד לכל טופס במערכת ----------
+  // watchEdit(card, { save, close }): כשהטופס מוצג הוא נצבע בצבע "עריכה"; Escape יוצא ממנו.
+  // אם שונה משהו – נשאלת השאלה "לשמור את השינויים?" (שמירה / יציאה בלי לשמור / המשך עריכה).
+  let editing = null;
+  function askLeave(onSave, onDrop) {
+    let dlg = document.getElementById('leaveDlg');
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.id = 'leaveDlg'; dlg.className = 'ask';
+      dlg.innerHTML = `<h2>לשמור את השינויים?</h2><p>יש שינויים שעוד לא נשמרו.</p>
+        <div class="ask-actions"><button type="button" class="primary" data-a="save">שמירה</button>
+        <button type="button" data-a="drop">יציאה בלי לשמור</button><button type="button" class="link" data-a="stay">המשך עריכה</button></div>`;
+      document.body.appendChild(dlg);
+    }
+    dlg.onclick = ev => { const a = ev.target.dataset.a; if (!a) return; dlg.close(); if (a === 'save') onSave(); else if (a === 'drop') onDrop(); };
+    dlg.showModal(); dlg.querySelector('[data-a=save]').focus();
+  }
+  function leaveEdit() {
+    const e = editing; if (!e) return;
+    if (!document.contains(e.card)) { editing = null; return; }
+    if (e.dirty) askLeave(e.save, e.close); else e.close();
+  }
+  function watchEdit(card, { save, close, page = false }) {
+    const on = () => { editing = { card, save, close, dirty: false }; card.classList.add('editing-card'); if (page) document.body.classList.add('page-editing'); };
+    const off = () => { if (editing && editing.card === card) editing = null; card.classList.remove('editing-card'); };
+    ['input', 'change'].forEach(t => card.addEventListener(t, e => { if (editing && editing.card === card && e.isTrusted) editing.dirty = true; }));
+    new MutationObserver(() => (card.hidden ? off() : on())).observe(card, { attributes: true, attributeFilter: ['hidden'] });
+    if (!card.hidden) on();
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !editing || document.querySelector('dialog[open]') || document.querySelector('.combo-pop')) return;
+    e.preventDefault(); leaveEdit();
+  });
+
   // ---------- רשימה נפתחת עם חיפוש ----------
   // כל <select>, וכל <input data-combo='["א","ב"]'> (בחירה או הקלדת ערך חדש),
   // מקבלים חלון בחירה שהשורה הראשונה בו היא חיפוש שמצמצם את הרשימה. השדה המקורי נשאר ומחזיק את הערך.
@@ -93,7 +126,8 @@
       btn.classList.toggle('ph', !el.value); btn.disabled = el.disabled;
     };
     const pick = v => { el.value = v; sync(); closeCombo();
-      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); btn.focus(); };
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); btn.focus();
+      if (editing && editing.card.contains(el)) editing.dirty = true; };
     btn.addEventListener('click', () => {
       if (comboPop) { closeCombo(); return; }
       const pop = comboPop = document.createElement('div'); pop.className = 'combo-pop';
@@ -215,5 +249,5 @@
     return 'אירעה שגיאה: ' + m;
   }
 
-  window.BBM.ui = { start, withV, listUrl, VERSION, esc, param, toast, selectHtml, download, fmtDate, fmtNum, canEdit, canEditLimited, authError };
+  window.BBM.ui = { watchEdit, leaveEdit, start, withV, listUrl, VERSION, esc, param, toast, selectHtml, download, fmtDate, fmtNum, canEdit, canEditLimited, authError };
 })();

@@ -150,6 +150,9 @@
   (parcels.length ? parcels : [{}]).forEach(parcelRow);
   document.getElementById('addParcel').onclick = () => parcelRow();
 
+  // מצב עריכה: צבע שונה, Escape יוצא (ושואל אם יש שינויים)
+  ui.watchEdit(form, { page: true, save: () => form.requestSubmit(), close: () => { location.href = document.getElementById('backLink').href; } });
+  form.querySelectorAll('a.btn').forEach(x => { if (x.textContent.trim() === 'ביטול') x.addEventListener('click', e => { e.preventDefault(); ui.leaveEdit(); }); });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const fd = new FormData(form);
