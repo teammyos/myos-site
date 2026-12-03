@@ -109,6 +109,8 @@ Deno.serve(async (req) => {
       return json({ ok: true, kind: "feedback", to: to.length, res });
     }
 
+    // הדגשה בהערת המנהל: טקסט בין שתי כוכביות (**כך**) מוצג מודגש
+    const bold = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
     if (body.kind === "feedback_status") {
       const [f] = await db(`feedback?id=eq.${uid}&select=id,category,subject,status,admin_note,user_id`);
       if (!f) return json({ error: "feedback not found" }, 404);
@@ -120,7 +122,7 @@ Deno.serve(async (req) => {
         const res = await send([u.email], `נדרשת הבהרה לפנייה שלך: ${f.subject}`, wrap(
           "נדרשת הבהרה לפנייה שלך",
           [`<strong>הפנייה:</strong> ${esc(f.subject)}`,
-           f.admin_note ? `<strong>מהמנהל:</strong> <span style="white-space:pre-wrap">${esc(f.admin_note)}</span>` : "המנהל ביקש פרטים נוספים על הפנייה."],
+           f.admin_note ? `<strong>מהמנהל:</strong> <span style="white-space:pre-wrap">${bold(f.admin_note)}</span>` : "המנהל ביקש פרטים נוספים על הפנייה."],
           "למענה בפניות שלי", `${SITE}feedback.html?r=${Date.now()}`,
           "בדף הפניות, מתחת לפנייה, יש תיבה לכתיבת ההבהרה. אפשר גם לצרף צילום מסך."));
         return json({ ok: true, kind: "feedback_status", status: "clarify", res });
@@ -130,7 +132,7 @@ Deno.serve(async (req) => {
       const res = await send([u.email], `${done ? "הפנייה שלך טופלה" : "עדכון על הפנייה שלך"}: ${f.subject}`, wrap(
         done ? "הפנייה שלך טופלה" : "הפנייה שלך לא תטופל כרגע",
         [`<strong>הפנייה:</strong> ${esc(f.subject)}`,
-         f.admin_note ? `<strong>מהמנהל:</strong> <span style="white-space:pre-wrap">${esc(f.admin_note)}</span>` : "",
+         f.admin_note ? `<strong>מהמנהל:</strong> <span style="white-space:pre-wrap">${bold(f.admin_note)}</span>` : "",
          done ? "השינוי כבר באתר. הכפתור למטה פותח את האתר בגרסה המעודכנת." : "תודה על הפנייה."].filter(Boolean),
         done ? "כניסה לאתר המעודכן" : "לפניות שלי", `${SITE}${done ? "" : "feedback.html"}?r=${Date.now()}`,
         "אם השינוי לא מופיע, לחצו Ctrl+F5 בדף."));

@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203h">
+<link rel="stylesheet" href="css/app.css?v=20261203i">
 </head>
 <body>
 <main>
@@ -38,12 +38,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261203h"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203h"></script>
-<script src="js/lookups.js?v=20261203h"></script>
-<script src="js/demo-data.js?v=20261203h"></script>
-<script src="js/data.js?v=20261203h"></script>
-<script src="js/ui.js?v=20261203h"></script>
+<script src="js/config.js?v=20261203i"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203i"></script>
+<script src="js/lookups.js?v=20261203i"></script>
+<script src="js/demo-data.js?v=20261203i"></script>
+<script src="js/data.js?v=20261203i"></script>
+<script src="js/ui.js?v=20261203i"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -57,6 +57,8 @@
   const STATUS = [['new', 'חדשה', 'warn'], ['in_progress', 'בטיפול', 'info'], ['clarify', 'ממתין להבהרה', 'warn'], ['done', 'טופלה', 'ok'], ['declined', 'לא תטופל', '']];
   const catName = k => (CATS.find(c => c[0] === k) || [k, k])[1];
   const st = k => STATUS.find(s => s[0] === k) || [k, k, ''];
+  // הדגשה בהערת המנהל: טקסט בין שתי כוכביות (**כך**) מוצג מודגש, באתר ובמייל
+  const bold = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   const fmt = d => new Date(d).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
 
   // ---------- טופס ----------
@@ -81,6 +83,18 @@
     f.reset(); msg.textContent = imgErr ? 'הפנייה נשלחה, אבל התמונות לא נשמרו: ' + imgErr : 'הפנייה נשלחה. תודה!';
     ui.toast('הפנייה נשלחה');
     load();
+  });
+
+  // עוטף את הטקסט המסומן בתיבה בשתי כוכביות (או מסיר אותן אם כבר מודגש)
+  function wrapBold(t) {
+    const a = t.selectionStart, b = t.selectionEnd, v = t.value, sel = v.slice(a, b);
+    if (!sel) { t.setRangeText('**טקסט מודגש**', a, b, 'select'); t.selectionStart = a + 2; t.selectionEnd = a + 12; }
+    else if (/^\*\*[\s\S]+\*\*$/.test(sel)) t.setRangeText(sel.slice(2, -2), a, b, 'select');
+    else t.setRangeText('**' + sel + '**', a, b, 'select');
+    t.focus(); t.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  document.getElementById('list').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B' || e.key === 'נ') && e.target.matches('textarea[data-k=admin_note]')) { e.preventDefault(); wrapBold(e.target); }
   });
 
   // ---------- תמונות מצורפות ----------
@@ -168,17 +182,19 @@
         ${imgCount.get(r.id) ? `<p><button type="button" class="link" data-imgs>📎 ${imgCount.get(r.id) === 1 ? 'תמונה מצורפת אחת' : imgCount.get(r.id) + ' תמונות מצורפות'} – הצגה</button></p><div class="fb-thumbs" data-imgbox></div>` : ''}
         ${r.page_url ? `<p class="hint">נשלח מ: ${esc(r.page_url)}</p>` : ''}
         ${!isAdmin && r.status === 'clarify' ? `<form class="fb-clarify" data-clarify autocomplete="off">
-            <strong>המנהל ביקש הבהרה.</strong>${r.admin_note ? `<div class="acard-note" style="white-space:pre-wrap">${esc(r.admin_note)}</div>` : ''}
+            <strong>המנהל ביקש הבהרה.</strong>${r.admin_note ? `<div class="acard-note" style="white-space:pre-wrap">${bold(r.admin_note)}</div>` : ''}
             <textarea name="text" rows="3" maxlength="2000" required placeholder="ההבהרה שלך…" aria-label="הבהרה"></textarea>
             <div class="fb-attach"><button type="button" data-cl-attach>📎 צירוף צילום מסך</button><input type="file" accept="image/*" multiple hidden><div class="fb-thumbs" data-cl-list></div></div>
             <button class="primary" type="submit">שליחת ההבהרה</button></form>` : ''}
         ${isAdmin ? `<div class="fb-admin">
             <label class="f">סטטוס<select data-k="status">${STATUS.map(([v, t]) => `<option value="${v}"${v === r.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="f full">הערת מנהל – <strong>גלויה לשולח</strong>, ונשלחת אליו במייל בסטטוס "ממתין להבהרה", "טופלה" או "לא תטופל"<textarea data-k="admin_note" rows="2" class="auto-grow">${esc(r.admin_note || '')}</textarea></label>
+            <label class="f full">הערת מנהל – <strong>גלויה לשולח</strong>, ונשלחת אליו במייל בסטטוס "ממתין להבהרה", "טופלה" או "לא תטופל"
+              <span class="fmt-bar"><button type="button" data-bold title="הדגשה (Ctrl+B): מסמנים טקסט ולוחצים"><strong>B</strong> הדגשה</button> <span class="hint">טקסט מודגש נכתב בין שתי כוכביות, **כך**, ומוצג מודגש אצל השולח ובמייל.</span></span>
+              <textarea data-k="admin_note" rows="2" class="auto-grow">${esc(r.admin_note || '')}</textarea></label>
             <label class="f full internal">הערות פנימיות – <strong>רק מנהלים רואים</strong> (תובנות, מה מוסכם ומה לא, מה לבצע)<textarea data-internal rows="2" class="auto-grow">${esc(internal.get(r.id) || '')}</textarea></label>
             <button type="button" data-save>שמירה</button>
           </div>`
-          : (r.admin_note && r.status !== 'clarify' ? `<div class="acard-note" style="white-space:pre-wrap">תגובת המנהל: ${esc(r.admin_note)}</div>` : '')}
+          : (r.admin_note && r.status !== 'clarify' ? `<div class="acard-note" style="white-space:pre-wrap">תגובת המנהל: ${bold(r.admin_note)}</div>` : '')}
       </article>`;
     };
     // פתוחות (חדשה / בטיפול) למעלה ופתוחות לתצוגה; סגורות (טופלה / לא תטופל) למטה ומקופלות – היסטוריה
@@ -213,6 +229,8 @@
   }
 
   document.getElementById('list').addEventListener('click', async e => {
+    const bb = e.target.closest('[data-bold]');
+    if (bb) { e.preventDefault(); wrapBold(bb.closest('label').querySelector('textarea')); return; }
     const ib = e.target.closest('[data-imgs]');
     if (ib) {   // טעינת התמונות של הפנייה רק כשמבקשים לראות
       const it = ib.closest('.fb-item'), box = it.querySelector('[data-imgbox]');
