@@ -42,7 +42,7 @@
       ${field('תאריך היתר', input('permit_date', 'date'))}
       ${field('יש טופס 4 (לבניין)', yn('has_form4'))}
       ${field('תאריך טופס 4 (לבניין)', input('form4_date', 'date'))}
-      ${field('יש טופס 4 לשטח הציבורי', yn('has_public_form4'))}
+      ${field('יש טופס 4 לשטח הציבורי', yn('has_public_form4').replace('>לא ידוע<', '>לא הוזן<'))}
       ${field('תאריך טופס 4 לשטח הציבורי', input('public_form4_date', 'date'))}
       ${field('מסירה וחזקה', input('handover_status'))}
     </div></details>
