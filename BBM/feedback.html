@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203f">
+<link rel="stylesheet" href="css/app.css?v=20261203g">
 </head>
 <body>
 <main>
@@ -38,12 +38,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261203f"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203f"></script>
-<script src="js/lookups.js?v=20261203f"></script>
-<script src="js/demo-data.js?v=20261203f"></script>
-<script src="js/data.js?v=20261203f"></script>
-<script src="js/ui.js?v=20261203f"></script>
+<script src="js/config.js?v=20261203g"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203g"></script>
+<script src="js/lookups.js?v=20261203g"></script>
+<script src="js/demo-data.js?v=20261203g"></script>
+<script src="js/data.js?v=20261203g"></script>
+<script src="js/ui.js?v=20261203g"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -200,11 +200,14 @@
       });
     }), 0);
     // "לטיפול": הישנות למעלה (מטפלים לפי סדר הגעה). הסגורות: החדשות למעלה.
-    const open = rows.filter(r => !closed(r)).reverse(), done = rows.filter(closed);
+    const waiting = rows.filter(r => r.status === 'clarify').reverse();
+    const open = rows.filter(r => !closed(r) && r.status !== 'clarify').reverse(), done = rows.filter(closed);
     const group = (title, arr, isOpen, empty) => `<details class="group"${isOpen ? ' open' : ''}>
       <summary><span class="dot"></span>${title} <span class="n">${arr.length}</span></summary>
       ${arr.length ? arr.map(item).join('') : `<p class="hint">${empty}</p>`}</details>`;
-    list.innerHTML = group('לטיפול', open, true, 'אין פניות פתוחות') + group('טופלו / סגורות', done, false, 'אין עדיין פניות סגורות');
+    // מנהל: מה שמחכה לתשובת השולח יורד מתחת ל"לטיפול" (הכדור לא אצלו). שולח: מה שמחכה להבהרה שלו – ראשון.
+    const waitGroup = waiting.length ? group(isAdmin ? 'ממתינות להבהרה מהשולח' : 'ממתינות להבהרה שלך', waiting, true, '') : '';
+    list.innerHTML = (isAdmin ? '' : waitGroup) + group('לטיפול', open, true, 'אין פניות פתוחות') + (isAdmin ? waitGroup : '') + group('טופלו / סגורות', done, false, 'אין עדיין פניות סגורות');
     // תיבות ההערה גדלות לפי הטקסט (Enter פותח שורה חדשה)
     list.querySelectorAll('textarea.auto-grow').forEach(t => { const fit = () => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; t.addEventListener('input', fit); fit(); });
   }
