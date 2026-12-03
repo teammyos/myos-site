@@ -112,7 +112,7 @@ select.chip{width:auto;padding:3px 8px}
 .grp{padding:12px 20px 4px;font-size:12.5px;color:var(--mut);cursor:pointer;user-select:none}
 .empty{padding:36px 20px 44px;text-align:center;color:var(--mut)}
 .fl{margin-inline-end:5px}.fl.hi{color:var(--red)}.fl.lo{color:#9aa0a6}
-.row{border-inline-start:3px solid transparent}.row.p-hi{border-inline-start-color:var(--red)}.row.p-lo .t{color:var(--mut)}
+.row{border-inline-start:3px solid transparent}.row.p-hi{border-inline-start-color:var(--red)}.row.p-lo .t{color:var(--mut)}.row.idle .t,.trow.idle > div:nth-child(2){color:var(--mut)}.row.idle{opacity:.8}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .card.wide{max-width:1180px}
 .trow{display:grid;grid-template-columns:22px minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) 128px 104px;gap:10px;align-items:center;padding:6px 16px;font-size:13.5px;border-top:1px solid var(--line);border-inline-start:4px solid transparent}
@@ -350,6 +350,8 @@ function matchQ(t) {
   const hay = [t.title, t.step_title, t.waiting_on, t.entity, P(t.owner_id).name, t.doer_id ? P(t.doer_id).name : '', (S.projects.find(p => p.id === t.project_id) || {}).name, spaceOf(t.space_id).name].filter(Boolean).join(' \n ').toLowerCase();
   return q.split(/\s+/).every(w => hay.includes(w));
 }
+// משימה "לבירור" שמחכה להחלטה של מישהו אחר (אני לא הבעלים): אין לי מה לעשות בה, ולכן היא בתחתית הרשימה ובצבע עמום
+const idle = t => t.state === 'open' && t.status === 'undecided' && P(t.owner_id).user_id !== S.me && !t.cm_me;
 const sortT = (a, b) => (!a.due_date - !b.due_date) * -1 || (a.due_date ? a.due_date.localeCompare(b.due_date) || a.created_at.localeCompare(b.created_at) : ((b.priority || 0) - (a.priority || 0)) || b.created_at.localeCompare(a.created_at));
 
 /* ------------------------------------------------------------ פעולות */
@@ -463,14 +465,14 @@ function rowHtml(t) {
   if (waitMe(t)) chips.push('<span class="chip plain on" title="מישהו רשם שהוא מחכה לתשובה ממך">מחכים לתשובה ממך</span>');
   if (t.status === 'waiting') chips.push(`<span class="chip plain amb" title="על מי מחכים, וכמה פניות כבר תועדו">ממתין${t.waiting_on ? ': ' + esc(t.waiting_on) : ''}${t.followups ? ' · ' + t.followups + ' פניות' : ''}</span>`);
   if (t.cm_me) chips.push('<span class="chip plain amb" title="נכתבה אליך הערה במשימה הזאת, ועוד לא ענית עליה">הערה אליך</span>');
-  if (t.status === 'undecided') chips.push('<span class="chip plain amb" title="אין פעולה פעילה. הבעלים של המשימה צריך לקבוע צעד הבא">לבירור – מה הצעד הבא?</span>');
+  if (t.status === 'undecided') chips.push('<span class="chip plain amb" title="אין פעולה פעילה. הבעלים של המשימה צריך לקבוע צעד הבא">' + (idle(t) ? 'מחכה להחלטה של ' + esc(pname(t.owner_id)) : 'לבירור – מה הצעד הבא?') + '</span>');
   if (t.state === 'cancelled') chips.push('<span class="chip plain">בוטלה</span>');
   if (!fin && t.doer_id && P(t.doer_id).user_id !== S.me && t.status !== 'waiting') chips.push(`<span class="chip plain" title="מי מבצע את הפעולה עכשיו">אצל ${esc(P(t.doer_id).name)}</span>`);
   if (!fin && P(t.owner_id).user_id !== S.me) chips.push(`<span class="chip plain" title="הבעלים של המשימה – מי שמחזיק אותה עד הסוף">בעלים: ${esc(P(t.owner_id).name)}</span>`);
   if (!S.space && sp.kind !== 'personal') chips.push(`<span class="chip plain" title="המרחב שהמשימה שייכת אליו">${esc(sp.name)}</span>`);
   if (t.project_id) chips.push(`<span class="chip plain" title="הפרויקט שהמשימה שייכת אליו">📁 ${esc((S.projects.find(p => p.id === t.project_id) || {}).name || '')}</span>`);
   if (t.planned_steps) chips.push(`<span class="chip plain" title="פעולות שכבר תוכננו לאחר הפעולה הנוכחית">+${t.planned_steps} בהמשך</span>`);
-  return `<div class="row ${fin ? 'fin' : t.priority === 1 ? 'p-hi' : t.priority === -1 ? 'p-lo' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
+  return `<div class="row ${fin ? 'fin' : t.priority === 1 ? 'p-hi' : t.priority === -1 ? 'p-lo' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
     <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? 'קבע צעד הבא' : 'סמן כבוצע'}">✓</button>
     <div class="tx"><div class="t">${fin ? '' : flag(t)}${esc(t.title)}</div>${other && !fin ? `<div class="s">▸ ${esc(t.step_title)}</div>` : ''}${chips.length ? `<div class="m">${chips.join('')}</div>` : ''}</div>
     ${fin || t.deleted_at ? '' : `<button class="star ${t.my_day ? 'on' : ''}" data-star title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>`}</div>`;
@@ -483,7 +485,7 @@ function trowHtml(t) {
   const st = fin ? ['', t.state === 'cancelled' ? 'בוטלה' : 'הסתיימה'] : t.overdue ? ['red', 'באיחור'] : waitMe(t) ? ['acc', 'מחכים לך'] : t.status === 'waiting' ? ['amb', 'ממתין'] : t.status === 'undecided' ? ['amb', 'לבירור'] : t.due_date === today() ? ['acc', 'היום'] : ['', ''];
   const who = fin ? '' : t.status === 'waiting' ? 'ממתין: ' + (t.waiting_on || '') : t.status === 'undecided' ? '' : pers ? '' : P(t.doer_id).name;
   const grp = S.space ? (S.projects.find(p => p.id === t.project_id) || {}).name || '' : pers ? 'אישי' : sp.name;
-  return `<div class="row trow ${st[0] ? 's-' + st[0] : ''} ${fin ? 'fin' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
+  return `<div class="row trow ${st[0] ? 's-' + st[0] : ''} ${fin ? 'fin' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
     <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? 'קבע צעד הבא' : 'סמן כבוצע'}">✓</button>
     <div title="${esc(t.title)}${other ? ' ▸ ' + esc(t.step_title) : ''}">${fin ? '' : flag(t)}${esc(t.title)}${other && !fin ? ` <span class="mu">▸ ${esc(t.step_title)}</span>` : ''}</div>
     <div>${pers ? '' : esc(P(t.owner_id).name)}</div><div title="${esc(who)}">${esc(who)}</div><div>${esc(grp)}</div>
@@ -497,10 +499,10 @@ function renderList() {
   if (S.view === 'cal') return renderCal();
   const sp = S.space ? spaceOf(S.space) : null, searching = !!S.q.trim(), trash = S.view === 'trash', f = S.f, solo = !!sp && sp.kind === 'personal', st = trash ? '' : f.st, fin = st === 'done';
   const base = S.board.filter(inSpace), pick = (t, s) => stOk(t, s) && (solo || s === 'cm' || whoseOk(t));
-  const rows = base.filter(t => (trash ? !!t.deleted_at : searching ? !t.deleted_at : pick(t, st)) && (trash || passF(t)) && matchQ(t)).sort(fin || trash ? (a, b) => b.updated_at.localeCompare(a.updated_at) : sortT);
+  const rows = base.filter(t => (trash ? !!t.deleted_at : searching ? !t.deleted_at : pick(t, st)) && (trash || passF(t)) && matchQ(t)).sort(fin || trash ? (a, b) => b.updated_at.localeCompare(a.updated_at) : (a, b) => (idle(a) - idle(b)) || sortT(a, b));
   const canAdd = !fin && !trash, addSp = S.space || personal();
-  const tableOn = S.table && !narrow(); if (tableOn && !(fin || trash)) rows.sort(sortU);
-  if (f.sort === 'prio' && !(fin || trash)) { const b0 = tableOn ? sortU : sortT; rows.sort((a, b) => ((b.priority || 0) - (a.priority || 0)) || b0(a, b)); } $('#list').classList.toggle('wide', tableOn);
+  const tableOn = S.table && !narrow(); if (tableOn && !(fin || trash)) rows.sort((a, b) => (idle(a) - idle(b)) || sortU(a, b));
+  if (f.sort === 'prio' && !(fin || trash)) { const b0 = tableOn ? sortU : sortT; rows.sort((a, b) => (idle(a) - idle(b)) || ((b.priority || 0) - (a.priority || 0)) || b0(a, b)); } $('#list').classList.toggle('wide', tableOn);
   const split = st === '' && !trash && !searching && !tableOn, dated = split ? rows.filter(t => t.due_date) : rows, nod = split ? rows.filter(t => !t.due_date) : [], twoCol = nod.length > 0 && wide() && !S.sel;
   const whoList = (S.space ? S.people.filter(p => p.space_id === S.space && p.active) : S.people.filter((p, i, a) => p.user_id && p.active && a.findIndex(x => x.user_id === p.user_id) === i)).filter(p => p.user_id !== S.me);
   const projs = S.projects.filter(p => !S.space || p.space_id === S.space);
