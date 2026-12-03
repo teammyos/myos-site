@@ -112,9 +112,19 @@ Deno.serve(async (req) => {
     if (body.kind === "feedback_status") {
       const [f] = await db(`feedback?id=eq.${uid}&select=id,category,subject,status,admin_note,user_id`);
       if (!f) return json({ error: "feedback not found" }, 404);
-      if (!["done", "declined"].includes(f.status)) return json({ skipped: "status " + f.status });
+      if (!["done", "declined", "clarify"].includes(f.status)) return json({ skipped: "status " + f.status });
       const [u] = await db(`app_users?id=eq.${f.user_id}&select=email`);
       if (!u) return json({ skipped: "no user" });
+      if (f.status === "clarify") {
+        // "ממתין להבהרה": המנהל מבקש מהשולח פרטים; הפנייה נשארת פתוחה
+        const res = await send([u.email], `נדרשת הבהרה לפנייה שלך: ${f.subject}`, wrap(
+          "נדרשת הבהרה לפנייה שלך",
+          [`<strong>הפנייה:</strong> ${esc(f.subject)}`,
+           f.admin_note ? `<strong>מהמנהל:</strong> <span style="white-space:pre-wrap">${esc(f.admin_note)}</span>` : "המנהל ביקש פרטים נוספים על הפנייה."],
+          "למענה בפניות שלי", `${SITE}feedback.html?r=${Date.now()}`,
+          "בדף הפניות, מתחת לפנייה, יש תיבה לכתיבת ההבהרה. אפשר גם לצרף צילום מסך."));
+        return json({ ok: true, kind: "feedback_status", status: "clarify", res });
+      }
       const done = f.status === "done";
       // הקישור כולל פרמטר ייחודי, כדי שהדפדפן יטען את הגרסה החדשה של האתר ולא דף ישן מהזיכרון
       const res = await send([u.email], `${done ? "הפנייה שלך טופלה" : "עדכון על הפנייה שלך"}: ${f.subject}`, wrap(

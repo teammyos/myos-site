@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203e">
+<link rel="stylesheet" href="css/app.css?v=20261203f">
 </head>
 <body>
 <main>
@@ -23,6 +23,11 @@
     <label class="f">נושא<input name="subject" maxlength="200" required placeholder="במשפט אחד: על מה הפנייה"></label>
     <label class="f">תוכן<textarea name="body" rows="6" maxlength="5000" required
       placeholder="מה ראיתם, איפה (באיזה דף או נכס), ומה הייתם רוצים שיקרה"></textarea></label>
+    <div class="fb-attach">
+      <button type="button" id="attachBtn">📎 צירוף צילום מסך</button> <span class="hint">עד 3 תמונות. אפשר גם להדביק צילום מסך (Ctrl+V) בתיבת התוכן. התמונות נמחקות כשהפנייה נסגרת.</span>
+      <input type="file" id="attachFile" accept="image/*" multiple hidden>
+      <div class="fb-thumbs" id="attachList"></div>
+    </div>
     <p><button class="primary" type="submit" id="sendBtn">שליחה</button> <span class="hint" id="sendMsg" role="status"></span></p>
   </form>
 
@@ -33,12 +38,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261203e"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203e"></script>
-<script src="js/lookups.js?v=20261203e"></script>
-<script src="js/demo-data.js?v=20261203e"></script>
-<script src="js/data.js?v=20261203e"></script>
-<script src="js/ui.js?v=20261203e"></script>
+<script src="js/config.js?v=20261203f"></script>
+<script src="js/vendor/supabase.umd.js?v=20261203f"></script>
+<script src="js/lookups.js?v=20261203f"></script>
+<script src="js/demo-data.js?v=20261203f"></script>
+<script src="js/data.js?v=20261203f"></script>
+<script src="js/ui.js?v=20261203f"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -49,7 +54,7 @@
   const isAdmin = BBM.me && BBM.me.role === 'admin';
 
   const CATS = [['improvement', 'הצעה לשיפור', '💡'], ['ui', 'נראות וממשק', '🎨'], ['feature', "חסר פיצ'ר", '➕'], ['bug', 'תקלה', '🐞'], ['other', 'אחר', '💬']];
-  const STATUS = [['new', 'חדשה', 'warn'], ['in_progress', 'בטיפול', 'info'], ['done', 'טופלה', 'ok'], ['declined', 'לא תטופל', '']];
+  const STATUS = [['new', 'חדשה', 'warn'], ['in_progress', 'בטיפול', 'info'], ['clarify', 'ממתין להבהרה', 'warn'], ['done', 'טופלה', 'ok'], ['declined', 'לא תטופל', '']];
   const catName = k => (CATS.find(c => c[0] === k) || [k, k])[1];
   const st = k => STATUS.find(s => s[0] === k) || [k, k, ''];
   const fmt = d => new Date(d).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
@@ -67,12 +72,65 @@
     const row = { category: f.category.value, subject: f.subject.value.trim(), body: f.body.value.trim(), page_url: from || null };
     if (!row.subject || !row.body) return;
     btn.disabled = true; msg.textContent = 'שולח…';
-    const { error } = await sb.from('feedback').insert(row);
+    const { data: saved, error } = await sb.from('feedback').insert(row).select('id').single();
+    let imgErr = '';
+    if (!error && pending.length) imgErr = await saveImages(saved.id, pending);
     btn.disabled = false;
     if (error) { msg.textContent = ''; ui.toast('השליחה נכשלה: ' + ui.authError(error), 'err'); return; }
-    f.reset(); msg.textContent = 'הפנייה נשלחה. תודה!';
+    pending.length = 0; drawPending();
+    f.reset(); msg.textContent = imgErr ? 'הפנייה נשלחה, אבל התמונות לא נשמרו: ' + imgErr : 'הפנייה נשלחה. תודה!';
     ui.toast('הפנייה נשלחה');
     load();
+  });
+
+  // ---------- תמונות מצורפות ----------
+  // התמונה מוקטנת בדפדפן (עד 1500 פיקסלים, JPEG) ונשמרת כטקסט בטבלה feedback_images
+  const MAX_IMG = 3, pending = [];
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const out = q => { const k = Math.min(1, 1500 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+          return c.toDataURL('image/jpeg', q); };
+        let d = out(0.75); if (d.length > 1300000) d = out(0.5);
+        d.length > 1300000 ? reject(new Error('התמונה גדולה מדי')) : resolve(d);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('הקובץ אינו תמונה')); };
+      img.src = url;
+    });
+  }
+  async function addFiles(files, list, redraw) {
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) continue;
+      if (list.length >= MAX_IMG) { ui.toast(`אפשר לצרף עד ${MAX_IMG} תמונות`, 'err'); break; }
+      try { list.push(await shrink(file)); } catch (err) { ui.toast(err.message, 'err'); }
+    }
+    redraw();
+  }
+  const thumbs = (list, removable) => list.map((d, i) => `<span class="fb-thumb"><img src="${d}" alt="תמונה מצורפת ${i + 1}" data-zoom>${removable ? `<button type="button" data-rm="${i}" aria-label="הסרת התמונה">✕</button>` : ''}</span>`).join('');
+  function drawPending() { document.getElementById('attachList').innerHTML = thumbs(pending, true); }
+  async function saveImages(feedbackId, list) {
+    for (const d of list) { const { error } = await sb.from('feedback_images').insert({ feedback_id: feedbackId, data: d }); if (error) return error.message; }
+    return '';
+  }
+  const fileInput = document.getElementById('attachFile');
+  document.getElementById('attachBtn').onclick = () => fileInput.click();
+  fileInput.onchange = () => { addFiles([...fileInput.files], pending, drawPending); fileInput.value = ''; };
+  document.getElementById('attachList').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { pending.splice(+b.dataset.rm, 1); drawPending(); } });
+  // הדבקת צילום מסך (Ctrl+V) בתיבת התוכן
+  document.getElementById('fbForm').elements.body.addEventListener('paste', e => {
+    const files = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith('image/'));
+    if (files.length) { e.preventDefault(); addFiles(files, pending, drawPending); }
+  });
+  // הגדלת תמונה בלחיצה
+  document.addEventListener('click', e => {
+    const im = e.target.closest('img[data-zoom]'); if (!im) return;
+    let dlg = document.getElementById('zoomDlg');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'zoomDlg'; dlg.className = 'zoom'; dlg.innerHTML = '<img alt="תמונה מוגדלת">'; dlg.onclick = () => dlg.close(); document.body.appendChild(dlg); }
+    dlg.querySelector('img').src = im.src; dlg.showModal();
   });
 
   // ---------- רשימה ----------
@@ -86,6 +144,9 @@
     let q = sb.from('feedback').select('*').order('created_at', { ascending: false });
     const { data: rows, error } = await q;
     if (error) { list.innerHTML = `<p class="error">לא ניתן לטעון את הפניות: ${esc(error.message)}</p>`; return; }
+    // כמה תמונות יש לכל פנייה (את התמונות עצמן טוענים רק בלחיצה)
+    const imgCount = new Map();
+    { const { data: im } = await sb.from('feedback_images').select('feedback_id'); (im || []).forEach(x => imgCount.set(x.feedback_id, (imgCount.get(x.feedback_id) || 0) + 1)); }
     let users = new Map(), internal = new Map();
     if (isAdmin && rows.length) {
       const { data: notes } = await sb.from('feedback_internal').select('feedback_id,note');
@@ -104,18 +165,40 @@
         </div>
         <div class="acard-title">${esc(r.subject)}</div>
         <div class="fb-body">${esc(r.body)}</div>
+        ${imgCount.get(r.id) ? `<p><button type="button" class="link" data-imgs>📎 ${imgCount.get(r.id) === 1 ? 'תמונה מצורפת אחת' : imgCount.get(r.id) + ' תמונות מצורפות'} – הצגה</button></p><div class="fb-thumbs" data-imgbox></div>` : ''}
         ${r.page_url ? `<p class="hint">נשלח מ: ${esc(r.page_url)}</p>` : ''}
+        ${!isAdmin && r.status === 'clarify' ? `<form class="fb-clarify" data-clarify autocomplete="off">
+            <strong>המנהל ביקש הבהרה.</strong>${r.admin_note ? `<div class="acard-note" style="white-space:pre-wrap">${esc(r.admin_note)}</div>` : ''}
+            <textarea name="text" rows="3" maxlength="2000" required placeholder="ההבהרה שלך…" aria-label="הבהרה"></textarea>
+            <div class="fb-attach"><button type="button" data-cl-attach>📎 צירוף צילום מסך</button><input type="file" accept="image/*" multiple hidden><div class="fb-thumbs" data-cl-list></div></div>
+            <button class="primary" type="submit">שליחת ההבהרה</button></form>` : ''}
         ${isAdmin ? `<div class="fb-admin">
             <label class="f">סטטוס<select data-k="status">${STATUS.map(([v, t]) => `<option value="${v}"${v === r.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="f full">הערת מנהל – <strong>גלויה לשולח</strong>, ונשלחת אליו במייל כשהפנייה נסגרת<textarea data-k="admin_note" rows="2" class="auto-grow">${esc(r.admin_note || '')}</textarea></label>
+            <label class="f full">הערת מנהל – <strong>גלויה לשולח</strong>, ונשלחת אליו במייל בסטטוס "ממתין להבהרה", "טופלה" או "לא תטופל"<textarea data-k="admin_note" rows="2" class="auto-grow">${esc(r.admin_note || '')}</textarea></label>
             <label class="f full internal">הערות פנימיות – <strong>רק מנהלים רואים</strong> (תובנות, מה מוסכם ומה לא, מה לבצע)<textarea data-internal rows="2" class="auto-grow">${esc(internal.get(r.id) || '')}</textarea></label>
             <button type="button" data-save>שמירה</button>
           </div>`
-          : (r.admin_note ? `<div class="acard-note" style="white-space:pre-wrap">תגובת המנהל: ${esc(r.admin_note)}</div>` : '')}
+          : (r.admin_note && r.status !== 'clarify' ? `<div class="acard-note" style="white-space:pre-wrap">תגובת המנהל: ${esc(r.admin_note)}</div>` : '')}
       </article>`;
     };
     // פתוחות (חדשה / בטיפול) למעלה ופתוחות לתצוגה; סגורות (טופלה / לא תטופל) למטה ומקופלות – היסטוריה
     const closed = r => ['done', 'declined'].includes(r.status);
+    // הבהרה של השולח: טקסט, ואפשר לצרף תמונות
+    setTimeout(() => list.querySelectorAll('[data-clarify]').forEach(cf => {
+      const mine = [], box = cf.querySelector('[data-cl-list]'), fi = cf.querySelector('input[type=file]'), redraw = () => { box.innerHTML = thumbs(mine, true); };
+      cf.querySelector('[data-cl-attach]').onclick = () => fi.click();
+      fi.onchange = () => { addFiles([...fi.files], mine, redraw); fi.value = ''; };
+      box.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { mine.splice(+b.dataset.rm, 1); redraw(); } });
+      cf.elements.text.addEventListener('paste', e => { const fs = [...(e.clipboardData ? e.clipboardData.files : [])].filter(f => f.type.startsWith('image/')); if (fs.length) { e.preventDefault(); addFiles(fs, mine, redraw); } });
+      cf.addEventListener('submit', async e => {
+        e.preventDefault(); const id = cf.closest('.fb-item').dataset.id, btn = cf.querySelector('button[type=submit]'); btn.disabled = true;
+        const imgErr = mine.length ? await saveImages(id, mine) : '';
+        const { error } = await sb.rpc('feedback_reply', { p_id: id, p_text: cf.elements.text.value });
+        btn.disabled = false;
+        if (error) { ui.toast('השליחה נכשלה: ' + error.message, 'err'); return; }
+        ui.toast(imgErr ? 'ההבהרה נשלחה, אבל התמונות לא נשמרו: ' + imgErr : 'ההבהרה נשלחה'); load();
+      });
+    }), 0);
     // "לטיפול": הישנות למעלה (מטפלים לפי סדר הגעה). הסגורות: החדשות למעלה.
     const open = rows.filter(r => !closed(r)).reverse(), done = rows.filter(closed);
     const group = (title, arr, isOpen, empty) => `<details class="group"${isOpen ? ' open' : ''}>
@@ -127,6 +210,16 @@
   }
 
   document.getElementById('list').addEventListener('click', async e => {
+    const ib = e.target.closest('[data-imgs]');
+    if (ib) {   // טעינת התמונות של הפנייה רק כשמבקשים לראות
+      const it = ib.closest('.fb-item'), box = it.querySelector('[data-imgbox]');
+      if (box.firstChild) { box.innerHTML = ''; return; }
+      ib.disabled = true;
+      const { data: im, error } = await sb.from('feedback_images').select('data').eq('feedback_id', it.dataset.id).order('created_at');
+      ib.disabled = false;
+      box.innerHTML = error ? `<span class="error">${esc(error.message)}</span>` : thumbs((im || []).map(x => x.data), false);
+      return;
+    }
     const b = e.target.closest('[data-save]'); if (!b) return;
     const item = b.closest('.fb-item');
     const patch = {};

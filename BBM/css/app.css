@@ -399,3 +399,16 @@ details.done-box { margin-top: 12px; }
 .fb-admin .full { flex: 1 1 100%; }
 .fb-admin textarea { width: 100%; resize: vertical; min-height: 40px; overflow: hidden; }
 .fb-admin .internal textarea { background: #f6f7f9; border-style: dashed; }
+
+/* ---------- פניות: תמונות מצורפות והבהרה (3.12) ---------- */
+.fb-attach { margin: 6px 0 10px; }
+.fb-thumbs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.fb-thumb { position: relative; display: inline-block; }
+.fb-thumb img { height: 96px; max-width: 220px; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; cursor: zoom-in; display: block; }
+.fb-thumb button { position: absolute; top: -8px; inset-inline-start: -8px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 12px; line-height: 1; }
+dialog.zoom { border: 0; padding: 0; background: none; max-width: 96vw; max-height: 96vh; }
+dialog.zoom::backdrop { background: rgba(10,20,30,.8); }
+dialog.zoom img { max-width: 96vw; max-height: 94vh; border-radius: 8px; cursor: zoom-out; display: block; }
+.fb-clarify { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid #f0dca0; background: #fffaf0; border-radius: 10px; }
+.fb-clarify textarea { width: 100%; }
+.fb-clarify button[type=submit] { justify-self: start; }
