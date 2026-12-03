@@ -118,6 +118,9 @@ select.chip{width:auto;padding:3px 8px}
 .trow{display:grid;grid-template-columns:22px minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) 128px 104px;gap:10px;align-items:center;padding:6px 16px;font-size:13.5px;border-top:1px solid var(--line);border-inline-start:4px solid transparent}
 .trow > div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trow.th{font-size:12px;color:var(--mut);border-top:0;padding-top:10px}
+#list{container-type:inline-size}
+@container (max-width:640px){.trow{grid-template-columns:22px minmax(0,1fr) 96px 86px;gap:8px;align-items:start}.trow > div:nth-child(3),.trow > div:nth-child(4),.trow > div:nth-child(5){display:none}.trow > div:nth-child(2){white-space:normal;overflow-wrap:anywhere}}
+@container (max-width:400px){.trow{grid-template-columns:22px minmax(0,1fr) 86px}.trow > div:nth-child(7){display:none}}
 .trow .ck{margin-top:0}.trow .mu{color:var(--mut)}
 .trow.s-red{border-inline-start-color:var(--red)}.trow.s-amb{border-inline-start-color:#e8a000}.trow.s-acc{border-inline-start-color:var(--acc)}
 .trow .d-red{color:var(--red);font-weight:600}
