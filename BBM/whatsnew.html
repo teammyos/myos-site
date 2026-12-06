@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>מה חדש · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261203j">
+<link rel="stylesheet" href="css/app.css?v=20261206a">
 </head>
 <body>
 <div class="band">
@@ -18,12 +18,12 @@
   </div>
 </div>
 <main class="under-band"><div id="news"><p class="hint">טוען…</p></div></main>
-<script src="js/config.js?v=20261203j"></script>
-<script src="js/vendor/supabase.umd.js?v=20261203j"></script>
-<script src="js/lookups.js?v=20261203j"></script>
-<script src="js/demo-data.js?v=20261203j"></script>
-<script src="js/data.js?v=20261203j"></script>
-<script src="js/ui.js?v=20261203j"></script>
+<script src="js/config.js?v=20261206a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261206a"></script>
+<script src="js/lookups.js?v=20261206a"></script>
+<script src="js/demo-data.js?v=20261206a"></script>
+<script src="js/data.js?v=20261206a"></script>
+<script src="js/ui.js?v=20261206a"></script>
 <script>
 (async function () {
   const { ui } = BBM, esc = ui.esc;
@@ -49,7 +49,7 @@
   closeList();
   box.innerHTML = (intro.length ? `<div class="card news-intro">${intro.slice(1).join('')}</div>` : '') +
     sections.map((s, i) => `<details class="group news-week"${i === 0 ? ' open' : ''}>
-      <summary><span class="dot"></span>${esc(s.title)}${i === 0 && /^שבוע/.test(s.title) ? ' <span class="pill ok">השבוע</span>' : ''}</summary>
+      <summary><span class="dot"></span>${esc(s.title)}${i === 0 && /^השבוע/.test(s.title) ? ' <span class="pill ok">השבוע</span>' : ''}</summary>
       <section class="card news-body">${s.html.join('')}</section></details>`).join('');
 })();
 </script>
