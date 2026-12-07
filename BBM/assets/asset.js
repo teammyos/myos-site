@@ -193,6 +193,7 @@
         </div>
         <div class="actions">
           ${E ? '' : `<a class="btn" href="bbmasset:${encodeURIComponent(a.asset_number)}" title="פתיחת תיקיית הנכס במחשב (עירייה)">📂 תיקייה</a>
+          <button type="button" id="folderNameBtn" title="מעתיק את השם התקני לתיקייה חדשה: כתובת - תיאור - מספר נכס">📋 שם לתיקייה</button>
           ${edit ? `<button class="primary" id="editBtn" type="button">✎ עריכה</button>
           <a class="btn" href="edit.html?parent=${encodeURIComponent(a.id)}">+ נכס משנה</a>
           <button class="danger" id="delBtn" type="button">ביטול נכס</button>` : ''}`}
@@ -411,6 +412,18 @@
     if (h0 === 'cons') { const cb = document.getElementById('consBox'); if (cb) { cb.open = true; cb.scrollIntoView({ block: 'start' }); } }
 
     const eb = document.getElementById('editBtn'); if (eb) eb.onclick = () => render(true);
+    // שם תקני לתיקיית הנכס במחשב: "כתובת - תיאור - מספר נכס". המספר חייב להיות בסוף – לפיו הכפתור "📂 תיקייה" מוצא את התיקייה.
+    // Windows לא מתיר בשם תיקייה את התווים " \ / : * ? < > | – מירכאות הופכות לשני גרשים (הלח''י), והשאר יורדים.
+    const fnb = document.getElementById('folderNameBtn');
+    if (fnb) fnb.onclick = () => {
+      const clean = t => String(t || '').replace(/["״]/g, "''").replace(/[\\/:*?<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+      const addr = clean([a.street, a.house_number].filter(Boolean).join(' ') || a.address) + (a.address_note ? ` (${clean(a.address_note)})` : '');
+      const detail = a.use_detail && a.use_detail !== 'unknown' ? L('use_detail', a.use_detail) : '';
+      const name = [addr, clean(a.name || detail), a.asset_number].filter(Boolean).join(' - ').replace(/[. ]+$/, '');
+      const done = () => ui.toast('הועתק: ' + name);
+      const fallback = () => { const t = document.createElement('textarea'); t.value = name; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (x) { ui.toast('לא ניתן להעתיק. השם: ' + name, 'err'); } t.remove(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(name).then(done, fallback); else fallback();
+    };
     if (E) wireEdit(a, holding);
 
     const lf = document.getElementById('linkForm');

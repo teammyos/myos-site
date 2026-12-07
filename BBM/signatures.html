@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>מעקב חתימות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261206b">
+<link rel="stylesheet" href="css/app.css?v=20261207a">
 </head>
 <body>
 <div class="band">
@@ -56,12 +56,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261206b"></script>
-<script src="js/vendor/supabase.umd.js?v=20261206b"></script>
-<script src="js/lookups.js?v=20261206b"></script>
-<script src="js/demo-data.js?v=20261206b"></script>
-<script src="js/data.js?v=20261206b"></script>
-<script src="js/ui.js?v=20261206b"></script>
+<script src="js/config.js?v=20261207a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261207a"></script>
+<script src="js/lookups.js?v=20261207a"></script>
+<script src="js/demo-data.js?v=20261207a"></script>
+<script src="js/data.js?v=20261207a"></script>
+<script src="js/ui.js?v=20261207a"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -86,12 +86,12 @@
     expropriation: { label: 'רישום הפקעות', one: 'רישום הפקעה', compact: true, yearLabel: 'שנת משלוח 5 ו-7', mainDate: 'sent57',
       stage: r => { const x = r.extra || {}; return has(x.yp19) || has(x.ypdate19) ? 'פורסם לפי 19' : has(x.sent19) ? 'נשלח לפי 19' : has(x.yp57) || has(x.ypdate57) ? 'פורסם לפי 5 ו-7' : has(x.sent57) ? 'נשלח לפי 5 ו-7' : has(x.committee) ? 'אושר בוועדה' : 'טרם התחיל'; },
       stages: ['טרם התחיל', 'אושר בוועדה', 'נשלח לפי 5 ו-7', 'פורסם לפי 5 ו-7', 'נשלח לפי 19', 'פורסם לפי 19'],
-      fields: [{ k: 'gush', t: 'גוש', num: true, req: true }, { k: 'helka', t: 'חלקה', num: true, req: true }, { k: 'part', x: true, t: 'ח"ח / בשלמות', list: true },
+      fields: [{ k: 'gush', t: 'גוש', num: true, req: true }, { k: 'helka', t: 'חלקה', num: true, req: true }, { k: 'part', x: true, t: 'ח"ח / בשלמות', lt: 'ח"ח / שלם', list: true },
         { k: 'designation', x: true, t: 'ייעוד', list: true }, { k: 'plan', x: true, t: 'תב"ע', list: true }, { k: 'committee', x: true, t: 'אושר ע"י הוועדה', type: 'dateish', card: true },
         { k: 'sent57', x: true, t: 'נשלח לפי 5 ו-7', type: 'dateish', card: true }, { k: 'ref57', x: true, t: 'אסמכתא (5 ו-7)', num: true, card: true }, { k: 'file57', x: true, t: "מס' תיק במ. המשפטים (5 ו-7)", num: true, card: true },
-        { k: 'yp57', x: true, t: 'פורסם בי"פ (5 ו-7)', num: true }, { k: 'ypdate57', x: true, t: 'תאריך פרסום (5 ו-7)', type: 'dateish' },
+        { k: 'yp57', x: true, t: 'פורסם בי"פ (5 ו-7)', lt: 'י"פ 5 ו-7', num: true }, { k: 'ypdate57', x: true, t: 'תאריך פרסום (5 ו-7)', lt: 'פורסם 5 ו-7', type: 'dateish' },
         { k: 'sent19', x: true, t: 'נשלח לפי 19', type: 'dateish', card: true }, { k: 'ref19', x: true, t: 'אסמכתא (19)', num: true, card: true }, { k: 'file19', x: true, t: "מס' תיק במ. המשפטים (19)", num: true, card: true },
-        { k: 'yp19', x: true, t: 'פורסם בי"פ (19)', num: true }, { k: 'ypdate19', x: true, t: 'תאריך פרסום (19)', type: 'dateish' }, { k: 'notes', t: 'הערות', type: 'area' }] },
+        { k: 'yp19', x: true, t: 'פורסם בי"פ (19)', lt: 'י"פ 19', num: true }, { k: 'ypdate19', x: true, t: 'תאריך פרסום (19)', lt: 'פורסם 19', type: 'dateish' }, { k: 'notes', t: 'הערות', type: 'area' }] },
     tatzar: { label: 'תצ"רים', one: 'תצ"ר', compact: true, yearLabel: 'שנת הגשה', mainDate: 'submitted',
       stage: r => { const x = r.extra || {}; return has(x.chairman) ? 'נחתם ע"י היו"ר' : has(x.committee) ? 'אושר בוועדה' : has(x.sent_eyal) ? 'נשלח לאייל' : has(x.submitted) ? 'הוגש' : 'טרם הוגש'; },
       stages: ['טרם הוגש', 'הוגש', 'נשלח לאייל', 'אושר בוועדה', 'נחתם ע"י היו"ר'],
