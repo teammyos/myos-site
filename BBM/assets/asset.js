@@ -308,12 +308,13 @@
           ${a.contacts.length ? `<ul class="links">${a.contacts.map(x => `<li><strong><a href="../contacts.html?id=${encodeURIComponent(x.holder.id)}">${esc(x.holder.name)}</a></strong>
             ${x.role ? `<span class="tag">${esc(x.role)}</span>` : ''} ${x.holder.phone ? `<a href="tel:${esc(String(x.holder.phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(x.holder.phone)}</a>` : ''}
             ${edit && !E ? `<button type="button" class="link" data-unlink="${esc(x.id)}">הסרת השיוך</button>` : ''}</li>`).join('')}</ul>` : '<p class="empty">לא שויכו אנשי קשר</p>'}
-          ${edit && !E ? `<form class="link-form" id="linkForm" autocomplete="off">
+          ${edit && !E ? `<p class="link-open"><button type="button" id="linkOpen">＋ שיוך איש קשר</button></p>
+          <form class="link-form" id="linkForm" autocomplete="off" hidden>
             <input name="contact" list="contactList" placeholder="שם איש הקשר" required aria-label="איש קשר לשיוך">
             <datalist id="contactList">${data.holders().map(h => `<option value="${esc(h.name)}">`).join('')}</datalist>
             <input name="role" data-combo="${esc(JSON.stringify(data.contactRoles()))}" placeholder="תפקיד מול הנכס" maxlength="80" aria-label="תפקיד מול הנכס">
-            <button type="submit">+ שיוך איש קשר</button></form>
-            <p class="hint">לכל איש קשר רושמים את התפקיד שלו מול הנכס הזה: שוכר, איש קשר מטעם העמותה, יזם וכד'. איש קשר חדש מוסיפים בדף "אנשי קשר".</p>` : ''}
+            <button type="submit" class="primary">שמירה</button><button type="button" id="linkCancel">ביטול</button>
+            <p class="hint full">לכל איש קשר רושמים את התפקיד שלו מול הנכס הזה: שוכר, איש קשר מטעם העמותה, יזם וכד'. איש קשר חדש מוסיפים בדף "אנשי קשר".</p></form>` : ''}
         </section>` : ''}
         ${E || a.institution_name || a.institution_code ? `<section class="card"><h2>מוסד</h2><dl class="fields">
           ${row('שם מוסד', inp('institution_name', esc(a.institution_name)))}
@@ -427,6 +428,12 @@
     if (E) wireEdit(a, holding);
 
     const lf = document.getElementById('linkForm');
+    if (lf) {   // טופס השיוך מוסתר עד שלוחצים "＋ שיוך איש קשר"
+      const lo = document.getElementById('linkOpen');
+      lo.onclick = () => { lf.hidden = false; lo.parentElement.hidden = true; lf.elements.contact.focus(); };
+      ui.watchEdit(lf, { save: () => lf.requestSubmit(), close: () => { lf.reset(); lf.hidden = true; lo.parentElement.hidden = false; } });
+      document.getElementById('linkCancel').onclick = ui.leaveEdit;
+    }
     if (lf) lf.addEventListener('submit', e => {
       e.preventDefault();
       const name = lf.elements.contact.value.trim(), h = data.holders().find(x => x.name === name);

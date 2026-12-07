@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>אנשי קשר · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261207a">
+<link rel="stylesheet" href="css/app.css?v=20261207b">
 </head>
 <body>
 <div class="band">
@@ -44,12 +44,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261207a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261207a"></script>
-<script src="js/lookups.js?v=20261207a"></script>
-<script src="js/demo-data.js?v=20261207a"></script>
-<script src="js/data.js?v=20261207a"></script>
-<script src="js/ui.js?v=20261207a"></script>
+<script src="js/config.js?v=20261207b"></script>
+<script src="js/vendor/supabase.umd.js?v=20261207b"></script>
+<script src="js/lookups.js?v=20261207b"></script>
+<script src="js/demo-data.js?v=20261207b"></script>
+<script src="js/data.js?v=20261207b"></script>
+<script src="js/ui.js?v=20261207b"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc, L = data.label;
@@ -106,17 +106,21 @@
           ${c.notes ? `<p class="sig-card-note"><span class="muted">הערות:</span> ${esc(c.notes)}</p>` : ''}
           ${c.current.length || !c.linked.length ? `<h3>נכסים שמחזיק היום</h3>
           ${c.current.length ? `<ul class="links">${c.current.map(assetLine).join('')}</ul>` : '<p class="empty">לא מחזיק כרגע בנכס</p>'}` : ''}
-          ${c.linked.length || canEdit ? '<h3>נכסים משויכים (לא כמחזיק)</h3>' : ''}
+          ${c.linked.length ? '<h3>נכסים משויכים (לא כמחזיק)</h3>' : ''}
           ${c.linked.length ? `<ul class="links">${c.linked.map(({ a, l }) => `<li><a href="assets/asset.html?id=${encodeURIComponent(a.id)}#holders"><strong>${esc(a.asset_number)}</strong> · ${esc(a.title || a.address || '')}</a>
             ${l.role ? `<span class="tag">${esc(l.role)}</span>` : ''}${canEdit ? ` <button type="button" class="link" data-unlink="${esc(l.id)}">הסרת השיוך</button>` : ''}</li>`).join('')}</ul>` : ''}
-          ${canEdit ? `<form class="link-form" data-link autocomplete="off">
+          ${canEdit ? `<p class="link-open"><button type="button" data-openlink>＋ שיוך לנכס</button></p>
+          <form class="link-form" data-link autocomplete="off" hidden>
             <input name="asset" list="assetList" placeholder="מספר נכס או כתובת" required aria-label="נכס לשיוך">
             <input name="role" data-combo="${esc(JSON.stringify(data.contactRoles()))}" placeholder="תפקיד מול הנכס" value="${esc(L('holder_type', c.holder_type) === 'יזם' ? 'יזם' : '')}" maxlength="80" aria-label="תפקיד מול הנכס">
-            <button type="submit">+ שיוך לנכס</button></form>` : ''}
+            <button type="submit" class="primary">שמירה</button><button type="button" data-closelink>ביטול</button></form>` : ''}
           ${c.past.length ? `<details class="more"><summary>נכסים שהחזיק בעבר (${c.past.length})</summary><ul class="links">${c.past.map(assetLine).join('')}</ul></details>` : ''}
           ${canEdit ? '<p class="sig-card-actions"><button type="button" class="primary" data-act="edit">✎ עריכה</button></p>' : ''}
         </div>` : ''}
       </article>`; }).join('')}</div>`;
+    // טופס השיוך מוסתר עד שלוחצים "＋ שיוך לנכס"; כשהוא פתוח הוא במצב עריכה (צבע, Escape)
+    results.querySelectorAll('[data-link]').forEach(lf => ui.watchEdit(lf, { save: () => lf.requestSubmit(),
+      close: () => { lf.reset(); lf.hidden = true; lf.previousElementSibling.hidden = false; } }));
   }
 
   form.addEventListener('input', render);
@@ -137,6 +141,9 @@
       data.unlinkContact(un.dataset.unlink).then(() => { ui.toast('השיוך הוסר'); render(); }, err => ui.toast('ההסרה נכשלה: ' + (err.message || err), 'err'));
       return;
     }
+    const ol = e.target.closest('[data-openlink]');
+    if (ol) { const lf = ol.closest('.contact-body').querySelector('[data-link]'); lf.hidden = false; ol.parentElement.hidden = true; lf.elements.asset.focus(); return; }
+    if (e.target.closest('[data-closelink]')) { ui.leaveEdit(); return; }
     if (e.target.closest('[data-link]')) return;
     if (e.target.closest('[data-act=edit]')) { openEdit(build().find(c => c.id === art.dataset.id)); return; }
     if (!e.target.closest('.contact-head')) return;

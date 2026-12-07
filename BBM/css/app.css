@@ -391,8 +391,8 @@ details.done-box { margin-top: 12px; }
 /* ---------- חיפוש כללי (3.12) ---------- */
 .home-search { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; }
 .home-search input.big { flex: 1; min-width: 0; }
-.other-hint { margin: 8px 2px 0; font-size: 14px; color: var(--muted); }
-.other-hint a { font-weight: 600; }
+.other-hint { margin: 10px 0 0; padding: 8px 12px; font-size: 16px; font-weight: 600; color: var(--ink); background: var(--accent-soft); border-inline-start: 4px solid var(--accent); border-radius: 6px; }
+.other-hint a { font-weight: 700; }
 .more-link { margin: 8px 4px 0; font-size: 14px; }
 
 /* ---------- פניות: הערת מנהל רב-שורתית והערות פנימיות (3.12) ---------- */
@@ -422,3 +422,8 @@ form.inline-form.editing-card { border-radius: 10px; padding: 12px 14px; }
 form.inline-form.editing-card::before { display: inline-block; margin: 0 0 8px; }
 body.page-editing { background: #fbf6e6; }
 body.page-editing form.editing-card details.section { background: #fffdf5; border-color: #ecd9a8; }
+
+/* ---------- שיוך איש קשר: הטופס נפתח רק בלחיצה (7.12) ---------- */
+.link-open { margin: 10px 0 0; }
+form.link-form.editing-card { background: #fffdf5; border: 1px solid #ecd9a8; border-inline-start: 3px solid var(--gold); border-radius: 10px; padding: 10px 12px; }
+.link-form .full { flex: 1 1 100%; margin: 0; }
