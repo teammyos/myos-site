@@ -116,7 +116,9 @@ select.chip{width:auto;padding:3px 8px}
 .row.fd{align-items:flex-start;gap:8px;opacity:.72}.row.fd.new{opacity:1}.row.fd.new .t{font-weight:500}.ftm{flex:none;width:40px;color:var(--mut);font-size:12.5px;padding-top:2px}.fic{flex:none;width:20px;text-align:center}.fsub{color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}.fday{padding:10px 20px 2px;color:var(--mut);font-size:12.5px;font-weight:500}
 .row.p-lo .t{color:var(--mut)}.row.idle .t,.trow.idle > div:nth-child(2){color:var(--mut)}.row.idle{opacity:.8}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
-.card.wide{max-width:1180px}
+.card.wide{max-width:1180px}.card.full{max-width:none}
+.fbp{padding:0 20px 18px}.fbg{border-top:1px solid var(--line);margin-top:10px}.fbg>summary{cursor:pointer;font-weight:500;padding:11px 0;user-select:none}.fbg>summary .n{color:var(--mut);font-weight:400;margin-inline-start:4px}.fbg .fb{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13.5px}.fsb{font-weight:500;font-size:15px;margin-top:3px}.fa2{display:grid;grid-template-columns:140px minmax(0,1fr) auto;gap:8px;align-items:start;margin-top:9px}.fa2 textarea{resize:none;min-height:36px}
+@media (max-width:700px){.fa2{grid-template-columns:1fr}}
 .trow{display:grid;grid-template-columns:22px minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) 128px 104px;gap:10px;align-items:center;padding:6px 16px;font-size:13.5px;border-top:1px solid var(--line);border-inline-start:4px solid transparent}
 .trow > div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trow > div:nth-child(2){white-space:normal;overflow-wrap:anywhere}
@@ -186,7 +188,8 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:6px}
 .cal>div{background:#fff;min-width:0}
 .cw{font-size:12px;color:var(--mut);text-align:center;padding:5px 0}
-.cd{min-height:92px;padding:4px 5px;cursor:pointer}
+.cd{min-height:112px;padding:4px 6px;cursor:pointer}
+.ch{font-size:11.5px;color:#7a4fb5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
 .cd.x{cursor:default;background:#fbfbfc}
 .cal>.sat{background:#f6f8fb}
 .cd.sel{outline:2px solid var(--acc);outline-offset:-2px}
@@ -250,7 +253,7 @@ const ERR = { move_limit: 'כבר הזזת את התאריך של הפעולה �
   bad_email: 'כתובת המייל לא תקינה', email_not_confirmed: 'המשתמש נרשם אבל עוד לא אימת את המייל שלו' };
 const errMsg = e => { const m = String(e && e.message || e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return 'משהו השתבש: ' + m; };
 
-const S = { rep: { period: 'month', data: null, open: null }, feed: { seen_at: null, rows: [] }, ff: { kind: '', who: '' }, feedDays: 14, me: null, profile: null, spaces: [], members: [], people: [], projects: [], board: [], profiles: [], invites: [], recs: [], feedback: [], delreqs: [], q: '', adv: false, cal: { y: new Date().getFullYear(), m: new Date().getMonth(), day: null, mine: false },
+const S = { fbOpen: { open: true, done: false, form: false }, fbCat: 'improvement', rep: { period: 'month', data: null, open: null }, feed: { seen_at: null, rows: [] }, ff: { kind: '', who: '' }, feedDays: 14, me: null, profile: null, spaces: [], members: [], people: [], projects: [], board: [], profiles: [], invites: [], recs: [], feedback: [], delreqs: [], q: '', adv: false, cal: { y: new Date().getFullYear(), m: new Date().getMonth(), day: null, mine: false },
   view: 'list', space: null, sel: null, det: null, f: { whose: 'me', st: '', who: '', overdue: false, when: '', project: '', status: '', owner: '', from: '', to: '', prio: '', sort: '' }, cm: { open: null, doneOpen: false, reply: null, to: undefined, del: null, text: '' }, showDone: false, showNod: true, showTl: false, adding: false, demo: false };
 let api;
 
@@ -448,7 +451,7 @@ function renderSide() {
       ${s.kind !== 'personal' ? `<span class="n gear" data-m="${s.id}" title="ניהול המרחב: הוספת עובדים, פרויקטים והגדרות">⚙</span>` : ''}</div>`).join('')}
     <div class="sec">${esc(S.profile.full_name || S.profile.email || '')}</div>
     ${S.profile.is_admin ? `<div class="nav" id="users" title="משתמשים ובקשות שמחכות לאישור"><span class="ic">👤</span><span class="lb">משתמשים ואישורים</span><span class="n bad">${(S.profiles.filter(u => !u.approved).length + S.delreqs.length) || ''}</span></div>` : ''}
-    <div class="nav" id="fb" title="פנייה למנהל המערכת: תקלה, שיפור או בקשה"><span class="ic">✉</span><span class="lb">${S.profile.is_admin ? 'פניות למנהל המערכת' : 'פנייה למנהל המערכת'}</span><span class="n">${(S.profile.is_admin && S.feedback.filter(f => f.status === 'new').length) || ''}</span></div>
+    <div class="nav ${S.view === 'fb' ? 'on' : ''}" id="fb" title="פנייה למנהל המערכת: תקלה, שיפור או בקשה"><span class="ic">✉</span><span class="lb">${S.profile.is_admin ? 'פניות למנהל המערכת' : 'פנייה למנהל המערכת'}</span><span class="n">${(S.profile.is_admin && S.feedback.filter(f => f.status === 'new' || f.status === 'in_progress').length) || ''}</span></div>
     <div class="nav" id="out" title="התנתקות מהחשבון במחשב הזה"><span class="ic">⏻</span><span class="lb">התנתקות מהחשבון</span></div>`;
   $('#side').onclick = e => {
     if (e.target.closest('#menu')) return toggleSide();
@@ -462,7 +465,7 @@ function renderSide() {
     if (e.target.closest('#newSpace')) return newSpaceDialog();
     if (e.target.closest('#newTask')) { if (narrow()) { S.rail = true; render(); } return simpleTaskDialog({ space: S.space || personal() }); }
     if (e.target.closest('#users')) return usersDialog();
-    if (e.target.closest('#fb')) return feedbackDialog();
+    if (e.target.closest('#fb')) { S.view = 'fb'; S.feedOld = undefined; S.sel = null; S.det = null; if (narrow()) S.rail = true; return render(); }
     if (e.target.closest('#out')) dialog('<h2>להתנתק מהחשבון?</h2><p>תצטרך להתחבר שוב כדי לראות את המשימות.</p><div class="btns"><button class="pri" id="ok">התנתקות</button><button id="no">ביטול</button></div>',
       dlg => { $('#no', dlg).onclick = closeDialog; $('#ok', dlg).onclick = () => api.signOut().then(() => location.reload()); });
   };
@@ -504,6 +507,8 @@ function trowHtml(t) {
 const wide = () => window.matchMedia('(min-width:1150px)').matches;
 function renderList() {
   $('#nod').classList.add('hid');
+  $('#list').classList.toggle('full', S.view === 'cal' || S.view === 'fb');
+  if (S.view === 'fb') return renderFb();
   if (S.view === 'feed') return renderFeed();
   if (S.view === 'rep') return renderRep();
   if (S.view === 'rec') return renderRecs();
@@ -594,6 +599,25 @@ const GEM = [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'], [90, 'צ'], [80
 const gem = n => { n %= 1000; let s = ''; for (const [v, c] of GEM) while (n >= v) { if (n === 15 || n === 16) { s += n === 15 ? 'טו' : 'טז'; n = 0; break; } s += c; n -= v; } return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳'; };
 const hebFmt = new Intl.DateTimeFormat('he-u-ca-hebrew-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
 const hebParts = d => { const p = {}; hebFmt.formatToParts(d).forEach(x => { p[x.type] = x.value; }); return { d: Number(p.day), m: p.month, y: Number(p.year) }; };
+// חגים ומועדים לפי התאריך העברי (לוח ארץ ישראל). מחזיר [שם, האם יום שבתון] או null. צומות ויום העצמאות – עם כללי הדחייה.
+function holiday(dt) {
+  const at = n => hebParts(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n, 12)), h = at(0), d = h.d, w = dt.getDay(), m = String(h.m).replace(/וו/g, 'ו');
+  for (let k = 0; k < 8; k++) { const p = at(-k); if (p.m === 'כסלו' && p.d === 25) return ['חנוכה, נר ' + gem(k + 1), false]; }
+  if (m === 'תשרי') { if (d <= 2) return ['ראש השנה', true]; if ((d === 3 && w !== 6) || (d === 4 && w === 0)) return ['צום גדליה', false]; if (d === 9) return ['ערב יום כיפור', false]; if (d === 10) return ['יום כיפור', true];
+    if (d === 14) return ['ערב סוכות', false]; if (d === 15) return ['סוכות', true]; if (d >= 16 && d <= 20) return ['חול המועד סוכות', false]; if (d === 21) return ['הושענא רבה', false]; if (d === 22) return ['שמחת תורה', true]; }
+  if (m === 'טבת' && d === 10) return ['צום עשרה בטבת', false];
+  if (m === 'שבט' && d === 15) return ['ט״ו בשבט', false];
+  if (/^אדר( ב.*)?$/.test(m)) { if ((d === 13 && w !== 6) || (d === 11 && w === 4)) return ['תענית אסתר', false]; if (d === 14) return ['פורים', false]; if (d === 15) return ['שושן פורים', false]; }
+  if (m === 'ניסן') { if (d === 14) return ['ערב פסח', false]; if (d === 15) return ['פסח', true]; if (d >= 16 && d <= 20) return ['חול המועד פסח', false]; if (d === 21) return ['שביעי של פסח', true];
+    if ((d === 27 && w !== 5 && w !== 0) || (d === 26 && w === 4) || (d === 28 && w === 1)) return ['יום השואה', false]; }
+  if (m === 'אייר') { if (d >= 2 && d <= 6) { const w5 = (((w + 5 - d) % 7) + 7) % 7, az = 5 + (w5 === 5 ? -1 : w5 === 6 ? -2 : w5 === 1 ? 1 : 0); if (d === az) return ['יום העצמאות', true]; if (d === az - 1) return ['יום הזיכרון', false]; }
+    if (d === 18) return ['ל״ג בעומר', false]; if (d === 28) return ['יום ירושלים', false]; }
+  if (m === 'סיון') { if (d === 5) return ['ערב שבועות', false]; if (d === 6) return ['שבועות', true]; }
+  if (m === 'תמוז' && ((d === 17 && w !== 6) || (d === 18 && w === 0))) return ['צום י״ז בתמוז', false];
+  if (m === 'אב' && ((d === 9 && w !== 6) || (d === 10 && w === 0))) return ['תשעה באב', false];
+  if (m === 'אלול' && d === 29) return ['ערב ראש השנה', false];
+  return null;
+}
 function renderCal() {
   const c = S.cal, first = new Date(c.y, c.m, 1, 12), days = new Date(c.y, c.m + 1, 0).getDate(), lead = first.getDay(), sp = S.space ? spaceOf(S.space) : null;
   const scope = S.board.filter(t => !t.deleted_at && t.state === 'open' && inSpace(t) && (!c.mine || inView(t, 'mine')));
@@ -601,15 +625,15 @@ function renderCal() {
   const noDate = scope.filter(t => !t.due_date).length, h1 = hebParts(first), h2 = hebParts(new Date(c.y, c.m, days, 12));
   const heb = h1.m === h2.m ? h1.m + ' ' + gem(h1.y) : h1.m + (h1.y !== h2.y ? ' ' + gem(h1.y) : '') + ' – ' + h2.m + ' ' + gem(h2.y);
   let cells = ''; for (let i = 0; i < lead; i++) cells += '<div class="cd x' + (i === 6 ? ' sat' : '') + '"></div>';
-  for (let d = 1; d <= days; d++) { const dt = new Date(c.y, c.m, d, 12), ds = iso(dt), hp = hebParts(dt), list = (by[ds] || []).sort(sortT);
-    cells += `<div class="cd ${ds === today() ? 'tod' : ''} ${dt.getDay() === 6 ? 'sat' : ''} ${c.day === ds ? 'sel' : ''}" data-day="${ds}"><div class="cn"><b>${d}</b><span>${gem(hp.d)}${hp.d === 1 ? ' ' + esc(hp.m) : ''}</span></div>
-      ${list.slice(0, 3).map(t => `<div class="ce ${t.overdue ? 'red' : t.status === 'waiting' ? 'amb' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.title)}${t.step_title && t.step_title !== t.title ? ' ▸ ' + esc(t.step_title) : ''}">${esc(t.title)}</div>`).join('')}${list.length > 3 ? `<div class="cm">ועוד ${list.length - 3}</div>` : ''}</div>`; }
+  for (let d = 1; d <= days; d++) { const dt = new Date(c.y, c.m, d, 12), ds = iso(dt), hp = hebParts(dt), list = (by[ds] || []).sort(sortT), hl = holiday(dt);
+    cells += `<div class="cd ${ds === today() ? 'tod' : ''} ${dt.getDay() === 6 || (hl && hl[1]) ? 'sat' : ''} ${c.day === ds ? 'sel' : ''}" data-day="${ds}"><div class="cn"><b>${d}</b><span>${gem(hp.d)}${hp.d === 1 ? ' ' + esc(hp.m) : ''}</span></div>${hl ? `<div class="ch" title="${esc(hl[0])}">${esc(hl[0])}</div>` : ''}
+      ${list.slice(0, 4).map(t => `<div class="ce ${t.overdue ? 'red' : t.status === 'waiting' ? 'amb' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.title)}${t.step_title && t.step_title !== t.title ? ' ▸ ' + esc(t.step_title) : ''}">${esc(t.title)}</div>`).join('')}${list.length > 4 ? `<div class="cm">ועוד ${list.length - 4}</div>` : ''}</div>`; }
   const tail = (7 - ((lead + days) % 7)) % 7; for (let i = 0; i < tail; i++) cells += '<div class="cd x' + (i === tail - 1 ? ' sat' : '') + '"></div>';
   const dayList = c.day ? (by[c.day] || []) : [];
   $('#list').innerHTML = `<h1>${esc(first.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }))} <small>${esc(heb)}</small><span class="sp"></span><button class="sm" id="c_next" title="החודש הקודם">›</button><button class="out sm" id="c_today">היום</button><button class="sm" id="c_prev" title="החודש הבא">‹</button></h1>
     <div class="filters"><span class="chip plain">${sp ? esc(sp.name) : 'כל המרחבים'}</span><span class="chip ${c.mine ? 'on' : ''}" id="c_mine" title="רק משימות שהפעולה הנוכחית שלהן אצלי">רק אצלי</span>${noDate ? `<span class="chip plain" title="משימות בלי תאריך לא מופיעות בלוח">${noDate} בלי תאריך</span>` : ''}</div>
     <div class="cal">${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'].map((x, i) => `<div class="cw ${i === 6 ? 'sat' : ''}">${x}</div>`).join('')}${cells}</div>
-    ${c.day ? `<div class="grp" style="cursor:default">${esc(new Date(c.day + 'T12:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${gem(hebParts(new Date(c.day + 'T12:00')).d)} ב${esc(hebParts(new Date(c.day + 'T12:00')).m)}</div>
+    ${c.day ? `<div class="grp" style="cursor:default">${esc(new Date(c.day + 'T12:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${gem(hebParts(new Date(c.day + 'T12:00')).d)} ב${esc(hebParts(new Date(c.day + 'T12:00')).m)}${holiday(new Date(c.day + 'T12:00')) ? ' · ' + esc(holiday(new Date(c.day + 'T12:00'))[0]) : ''}</div>
       ${dayList.length ? dayList.map(rowHtml).join('') : '<div class="empty" style="padding:14px 20px">אין משימות ביום הזה</div>'}
       <div style="padding:4px 14px 12px"><button class="sm" id="c_add" style="color:var(--acc)">＋ משימה ליום הזה</button></div>` : '<div style="padding:10px 20px 14px;color:var(--mut);font-size:12.5px">לחיצה על יום מציגה את המשימות שלו ומאפשרת להוסיף משימה לאותו יום. אפשר לגרור משימה מיום ליום.</div>'}`;
   const L = $('#list'), move = n => { const d = new Date(c.y, c.m + n, 1); c.y = d.getFullYear(); c.m = d.getMonth(); c.day = null; renderCal(); };
@@ -1172,26 +1196,33 @@ function usersDialog() {
 // פניות למנהל המערכת: כל משתמש שולח ורואה את הפניות של עצמו ואת התשובה. מנהל מערכת רואה את כולן, מעדכן מצב ועונה.
 const FB_CAT = { improvement: 'הצעה לשיפור', feature: 'בקשה לתוספת', bug: 'תקלה', ui: 'תצוגה ונוחות', other: 'אחר' };
 const FB_ST = { new: 'חדשה', in_progress: 'בטיפול', done: 'טופלה', declined: 'לא יבוצע' };
-function feedbackDialog() {
-  const adm = S.profile.is_admin, who = id => { const u = S.profiles.find(p => p.user_id === id) || {}; return u.full_name || u.email || ''; };
+function renderFb() {
+  const L = $('#list'), adm = S.profile.is_admin, who = id => { const u = S.profiles.find(p => p.user_id === id) || {}; return u.full_name || u.email || ''; }, o = S.fbOpen;
   const dt = s => new Date(s).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' });
-  const item = f => `<div class="fb"><div class="fh"><b>${esc(f.subject)}</b><span class="sp"></span><span class="chip plain ${f.status === 'new' ? 'on' : f.status === 'in_progress' ? 'amb' : ''}">${FB_ST[f.status] || ''}</span></div>
-    <small>${esc(FB_CAT[f.category] || '')} · ${dt(f.created_at)}${adm ? ' · ' + esc(who(f.user_id)) : ''}</small><div class="fbody">${esc(f.body)}</div>
-    ${adm ? `<div class="fa"><select data-fs="${f.id}">${Object.keys(FB_ST).map(k => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${FB_ST[k]}</option>`).join('')}</select><input type="text" data-fn="${f.id}" placeholder="תשובה למשתמש (רשות)" value="${esc(f.admin_note || '')}"><button class="sm" data-fv="${f.id}">שמור</button></div>`
+  const closed = f => f.status === 'done' || f.status === 'declined', open = S.feedback.filter(f => !closed(f)).reverse(), done = S.feedback.filter(closed);
+  const item = f => `<div class="fb"><div class="fh"><small>${esc(FB_CAT[f.category] || '')} · ${dt(f.created_at)}${adm ? ' · ' + esc(who(f.user_id)) : ''}</small><span class="sp"></span><span class="chip plain ${f.status === 'new' ? 'on' : f.status === 'in_progress' ? 'amb' : ''}">${FB_ST[f.status] || ''}</span></div>
+    <div class="fsb">${esc(f.subject)}</div><div class="fbody">${esc(f.body)}</div>
+    ${adm ? `<div class="fa2"><select data-fs="${f.id}" title="מצב הפנייה">${Object.keys(FB_ST).map(k => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${FB_ST[k]}</option>`).join('')}</select><textarea data-fn="${f.id}" rows="1" maxlength="2000" placeholder="תשובה למשתמש (רשות). הוא רואה אותה במסך הזה">${esc(f.admin_note || '')}</textarea><button class="pri sm" data-fv="${f.id}">שמור</button></div>`
       : f.admin_note ? `<div class="fnote">תשובת מנהל המערכת: ${esc(f.admin_note)}</div>` : ''}</div>`;
-  const draw = () => dialog(`<h2>פנייה למנהל המערכת</h2><p>תקלה, הצעה לשיפור או בקשה לתוספת. הפנייה מגיעה למנהלי המערכת, והתשובה תופיע כאן.</p>
-    <div class="f"><label>סוג הפנייה</label><select id="fb_c">${Object.keys(FB_CAT).map(k => `<option value="${k}">${FB_CAT[k]}</option>`).join('')}</select></div>
-    <div class="f"><label>נושא</label><input type="text" id="fb_s" maxlength="200"></div>
+  const group = (key, title, arr, empty) => `<details class="fbg" data-g="${key}" ${o[key] ? 'open' : ''}><summary>${title} <span class="n">${arr.length}</span></summary>${arr.length ? arr.map(item).join('') : `<div class="empty" style="padding:8px 0 12px">${empty}</div>`}</details>`;
+  const form = `<div class="f"><label>סוג הפנייה</label><div class="quick">${Object.keys(FB_CAT).map(k => `<span class="chip ${S.fbCat === k ? 'on' : ''}" data-fc="${k}">${FB_CAT[k]}</span>`).join('')}</div></div>
+    <div class="f"><label>נושא</label><input type="text" id="fb_s" maxlength="200" placeholder="במשפט אחד: על מה הפנייה"></div>
     <div class="f"><label>פירוט</label><textarea id="fb_b" rows="4" maxlength="5000" placeholder="מה ניסית לעשות, ומה קרה או מה חסר"></textarea></div>
-    <div class="btns"><button class="pri" id="ok">שליחה</button><button id="no">סגור</button></div>
-    ${S.feedback.length ? `<div class="fbt">${adm ? 'כל הפניות' : 'הפניות שלי'} (${S.feedback.length})</div>` + S.feedback.map(item).join('') : ''}`, dlg => {
-    $('#no', dlg).onclick = closeDialog;
-    $('#ok', dlg).onclick = async () => { const s = $('#fb_s', dlg).value.trim(), b = $('#fb_b', dlg).value.trim(); if (!s || !b) return toast(ERR.feedback_empty);
-      $('#ok', dlg).disabled = true;
-      try { await call('send_feedback', { p_category: $('#fb_c', dlg).value, p_subject: s, p_body: b, p_page: S.view, p_request: uid() }, 'הפנייה נשלחה. תודה'); draw(); } catch (e) { $('#ok', dlg).disabled = false; } };
-    dlg.querySelectorAll('[data-fv]').forEach(x => x.onclick = async () => { const id = x.dataset.fv;
-      try { await call('admin_set_feedback', { p_id: id, p_status: dlg.querySelector(`[data-fs="${id}"]`).value, p_note: dlg.querySelector(`[data-fn="${id}"]`).value }, 'נשמר'); draw(); } catch (e) {} }); });
-  draw();
+    <div style="margin:10px 0 4px"><button class="pri" id="fb_ok">שליחה</button></div>`;
+  L.classList.remove('wide');
+  L.innerHTML = `<h1>${adm ? 'פניות למנהל המערכת' : 'פנייה למנהל המערכת'}</h1>
+    <div style="padding:0 20px 6px;color:var(--mut);font-size:12.5px">${adm ? 'פניות של משתמשים: תקלות, הצעות לשיפור ובקשות. הפתוחות למעלה, לפי סדר ההגעה; מה שטופל מקופל למטה.' : 'תקלה, הצעה לשיפור או בקשה לתוספת. הפנייה מגיעה למנהלי המערכת, והתשובה תופיע כאן.'}</div>
+    <div class="fbp">${adm ? `<details class="fbg" data-g="form" ${o.form ? 'open' : ''}><summary>＋ פנייה חדשה</summary>${form}</details>` : `<div class="lbl">פנייה חדשה</div>${form}`}
+      ${group('open', adm ? 'לטיפול' : 'הפניות הפתוחות שלי', open, 'אין פניות פתוחות')}${group('done', 'טופלו / סגורות', done, 'אין עדיין פניות סגורות')}</div>`;
+  L.querySelectorAll('details[data-g]').forEach(d => d.ontoggle = () => { o[d.dataset.g] = d.open; });
+  L.querySelectorAll('textarea[data-fn]').forEach(t => { const fit = () => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; t.oninput = fit; fit(); });
+  L.onclick = async e => {
+    const c = e.target.closest('[data-fc]'); if (c) { S.fbCat = c.dataset.fc; return L.querySelectorAll('[data-fc]').forEach(x => x.classList.toggle('on', x === c)); }
+    if (e.target.id === 'fb_ok') { const s = $('#fb_s', L).value.trim(), b = $('#fb_b', L).value.trim(); if (!s || !b) return toast(ERR.feedback_empty);
+      e.target.disabled = true; o.open = true;
+      try { await call('send_feedback', { p_category: S.fbCat, p_subject: s, p_body: b, p_page: S.view, p_request: uid() }, 'הפנייה נשלחה. תודה'); } catch (x) { e.target.disabled = false; } return; }
+    const v = e.target.closest('[data-fv]'); if (v) { const id = v.dataset.fv;
+      try { await call('admin_set_feedback', { p_id: id, p_status: L.querySelector(`[data-fs="${id}"]`).value, p_note: L.querySelector(`[data-fn="${id}"]`).value }, 'נשמר'); } catch (x) {} } };
 }
 
 /* ------------------------------------------------------------ כניסה */
