@@ -52,6 +52,7 @@ main{padding:14px 16px 14px 6px;overflow:auto;display:flex;gap:14px;align-items:
 .card h1 small{font-size:12px;color:var(--mut);font-weight:400}
 .card h1 .sp{margin-inline-start:auto}
 .filters{display:flex;flex-wrap:wrap;gap:6px;padding:4px 20px 8px;align-items:center}
+.cww{position:relative}.cwp{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:30;min-width:220px;max-height:320px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.12)}.cwp label{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px;cursor:pointer;white-space:nowrap}.cwp input{width:auto;margin:0}.cwp hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .chip{border:1px solid var(--line);border-radius:16px;padding:3px 10px;font-size:12.5px;background:#fff;cursor:pointer;user-select:none;white-space:nowrap}
 .chip.on{background:var(--acc-bg);border-color:var(--acc);color:var(--acc)}
 .chip.red{background:var(--red-bg);border-color:transparent;color:var(--red)}
@@ -618,9 +619,23 @@ function holiday(dt) {
   if (m === 'אלול' && d === 29) return ['ערב ראש השנה', false];
   return null;
 }
+// לוח שנה – סינון לפי עובדים: null = כולם, 'me' = רק אצלי, או רשימת עובדים. נשמר בדפדפן לכל מרחב בנפרד.
+function calPeople() {
+  if (S.space) { const sp = spaceOf(S.space), m = S.members.find(x => x.space_id === S.space && x.user_id === S.me);
+    if (sp && sp.visibility === 'restricted' && !(m && (m.role === 'manager' || m.sees_all))) return [];
+    return S.people.filter(p => p.space_id === S.space && p.active); }
+  return S.people.filter((p, i, a) => p.user_id && p.active && a.findIndex(x => x.user_id === p.user_id) === i);
+}
+function calWho(list) { let all = {}; try { all = JSON.parse(localStorage.getItem('myos_calwho') || '{}') || {}; } catch (x) {}
+  const w = all[S.space || 'all']; if (w === 'me') return 'me'; if (!Array.isArray(w)) return null;
+  const ok = w.filter(id => list.some(p => p.id === id)); return ok.length ? ok : null; }
+function calWhoSet(w) { try { const all = JSON.parse(localStorage.getItem('myos_calwho') || '{}') || {}; if (w) all[S.space || 'all'] = w; else delete all[S.space || 'all']; localStorage.setItem('myos_calwho', JSON.stringify(all)); } catch (x) {} }
+function calAt(t, ids) { const hit = id => !!id && ids.some(w => id === w || (!!P(w).user_id && P(id).user_id === P(w).user_id));
+  return t.status === 'undecided' ? hit(t.owner_id) : hit(t.doer_id) || hit(t.waiting_person_id); }
 function renderCal() {
   const c = S.cal, first = new Date(c.y, c.m, 1, 12), days = new Date(c.y, c.m + 1, 0).getDate(), lead = first.getDay(), sp = S.space ? spaceOf(S.space) : null;
-  const scope = S.board.filter(t => !t.deleted_at && t.state === 'open' && inSpace(t) && (!c.mine || inView(t, 'mine')));
+  const cp = calPeople(), who = cp.length > 1 ? calWho(cp) : (c.mine ? 'me' : null);
+  const scope = S.board.filter(t => !t.deleted_at && t.state === 'open' && inSpace(t) && (!who || (who === 'me' ? inView(t, 'mine') : calAt(t, who))));
   const by = {}; scope.forEach(t => { if (t.due_date) (by[t.due_date] = by[t.due_date] || []).push(t); });
   const noDate = scope.filter(t => !t.due_date).length, h1 = hebParts(first), h2 = hebParts(new Date(c.y, c.m, days, 12));
   const heb = h1.m === h2.m ? h1.m + ' ' + gem(h1.y) : h1.m + (h1.y !== h2.y ? ' ' + gem(h1.y) : '') + ' – ' + h2.m + ' ' + gem(h2.y);
@@ -631,7 +646,7 @@ function renderCal() {
   const tail = (7 - ((lead + days) % 7)) % 7; for (let i = 0; i < tail; i++) cells += '<div class="cd x' + (i === tail - 1 ? ' sat' : '') + '"></div>';
   const dayList = c.day ? (by[c.day] || []) : [];
   $('#list').innerHTML = `<h1>${esc(first.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }))} <small>${esc(heb)}</small><span class="sp"></span><button class="sm" id="c_next" title="החודש הקודם">›</button><button class="out sm" id="c_today">היום</button><button class="sm" id="c_prev" title="החודש הבא">‹</button></h1>
-    <div class="filters"><span class="chip plain">${sp ? esc(sp.name) : 'כל המרחבים'}</span><span class="chip ${c.mine ? 'on' : ''}" id="c_mine" title="רק משימות שהפעולה הנוכחית שלהן אצלי">רק אצלי</span>${noDate ? `<span class="chip plain" title="משימות בלי תאריך לא מופיעות בלוח">${noDate} בלי תאריך</span>` : ''}</div>
+    <div class="filters"><span class="chip plain">${sp ? esc(sp.name) : 'כל המרחבים'}</span>${cp.length > 1 ? `<span class="cww"><span class="chip ${who ? 'on' : ''}" id="c_who" title="אילו עובדים להציג בלוח: לפי מי שהמשימה נמצאת אצלו עכשיו">${who === 'me' ? 'רק אצלי' : who ? (who.length > 3 ? who.length + ' עובדים' : 'עובדים: ' + who.map(id => esc(P(id).name)).join(', ')) : 'כל העובדים'} ▾</span>${c.whoOpen ? `<div class="cwp"><label><input type="checkbox" data-cw="" ${who ? '' : 'checked'}> כל העובדים</label><label><input type="checkbox" data-cw="me" ${who === 'me' ? 'checked' : ''}> רק אצלי</label><hr>${cp.map(p => `<label><input type="checkbox" data-cw="${p.id}" ${Array.isArray(who) && who.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>` : ''}</span>` : `<span class="chip ${c.mine ? 'on' : ''}" id="c_mine" title="רק משימות שהפעולה הנוכחית שלהן אצלי">רק אצלי</span>`}${noDate ? `<span class="chip plain" title="משימות בלי תאריך לא מופיעות בלוח">${noDate} בלי תאריך</span>` : ''}</div>
     <div class="cal">${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'].map((x, i) => `<div class="cw ${i === 6 ? 'sat' : ''}">${x}</div>`).join('')}${cells}</div>
     ${c.day ? `<div class="grp" style="cursor:default">${esc(new Date(c.day + 'T12:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${gem(hebParts(new Date(c.day + 'T12:00')).d)} ב${esc(hebParts(new Date(c.day + 'T12:00')).m)}${holiday(new Date(c.day + 'T12:00')) ? ' · ' + esc(holiday(new Date(c.day + 'T12:00'))[0]) : ''}</div>
       ${dayList.length ? dayList.map(rowHtml).join('') : '<div class="empty" style="padding:14px 20px">אין משימות ביום הזה</div>'}
@@ -649,6 +664,12 @@ function renderCal() {
     if (e.target.closest('#c_next')) return move(-1);
     if (e.target.closest('#c_today')) { const n = new Date(); c.y = n.getFullYear(); c.m = n.getMonth(); c.day = today(); return renderCal(); }
     if (e.target.closest('#c_mine')) { c.mine = !c.mine; return renderCal(); }
+    if (e.target.closest('#c_who')) { c.whoOpen = !c.whoOpen; return renderCal(); }
+    const cw = e.target.closest('[data-cw]'); if (cw) { const v = cw.dataset.cw; let w = Array.isArray(who) ? who.slice() : [];
+      if (v === '') w = null; else if (v === 'me') w = who === 'me' ? null : 'me'; else { w = w.includes(v) ? w.filter(x => x !== v) : w.concat(v); if (!w.length) w = null; }
+      calWhoSet(w); return renderCal(); }
+    if (e.target.closest('.cwp')) return;
+    if (c.whoOpen) { c.whoOpen = false; return renderCal(); }
     if (e.target.closest('#c_add')) return simpleTaskDialog({ space: S.space || personal(), due: c.day });
     const ev = e.target.closest('.ce[data-id]'); if (ev) return openTask(ev.dataset.id);
     const row = e.target.closest('.row[data-id]'); if (row) return S.sel === row.dataset.id ? (S.sel = null, S.det = null, render()) : openTask(row.dataset.id);
