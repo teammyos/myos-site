@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17344d">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>הקצאות · BBM</title>
+<link rel="stylesheet" href="css/app.css?v=20261210a">
+</head>
+<body>
+<div class="band">
+  <div class="band-in">
+    <div><h1>הקצאות</h1><p class="sub" id="count" aria-live="polite">ספר ההקצאות</p></div>
+    <div class="actions">
+      <button id="exportBtn" type="button" class="on-dark">ייצוא לאקסל</button>
+      <button class="btn gold" id="newBtn" type="button" hidden>+ הקצאה</button>
+    </div>
+  </div>
+</div>
+<main class="under-band">
+  <form class="card search" id="filters" autocomplete="off">
+    <input class="big" name="q" type="search" placeholder="חיפוש לפי שם העמותה, כתובת, גוש/חלקה, תכנית, מטרה או הערה…" aria-label="חיפוש">
+    <div class="chips-row">
+      <div class="chips" id="statusChips" role="group" aria-label="תוקף ההקצאה"></div>
+      <div class="sig-filters">
+        <label class="group-by">הסכם בר רשות <select name="agreement" id="agrSel"><option value="">הכול</option></select></label>
+        <label class="group-by">מטרה <select name="purpose" id="purSel"><option value="">הכול</option></select></label>
+      </div>
+    </div>
+    <input type="hidden" name="status" value="">
+  </form>
+
+  <section class="card" id="editCard" hidden>
+    <h2 id="editTitle">הקצאה חדשה</h2>
+    <form id="editForm" class="sig-form" autocomplete="off">
+      <div id="editFields" class="sig-fields"></div>
+      <div class="full sig-actions">
+        <button class="primary" type="submit">שמירה</button>
+        <button type="button" id="cancelEdit">ביטול</button>
+        <button type="button" class="link danger" id="deleteBtn" hidden>מחיקת הרשומה</button>
+        <span class="hint" id="editMeta"></span>
+      </div>
+    </form>
+  </section>
+
+  <div class="card" id="importCard" hidden>
+    <h2>ייבוא ראשוני מהאקסל</h2>
+    <p class="hint">ספר ההקצאות עדיין ריק. בוחרים את הקובץ <strong>ייבוא-הקצאות.json</strong> מתיקיית "ייבוא". הייבוא אפשרי רק כשהרשימה ריקה.</p>
+    <p><input type="file" id="importFile" accept=".json,application/json"> <span id="importMsg" role="status"></span></p>
+  </div>
+
+  <div id="results"><p class="hint">טוען…</p></div>
+</main>
+<script src="js/config.js?v=20261210a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261210a"></script>
+<script src="js/lookups.js?v=20261210a"></script>
+<script src="js/demo-data.js?v=20261210a"></script>
+<script src="js/data.js?v=20261210a"></script>
+<script src="js/ui.js?v=20261210a"></script>
+<script>
+(async function () {
+  const { ui, data } = BBM, esc = ui.esc;
+  if (!(await ui.start({ base: '', active: 'allocations' }))) return;
+  const sb = data.supabase, live = data.mode === 'live';
+  const canEdit = ui.canEdit(), isAdmin = BBM.me && BBM.me.role === 'admin';
+  const form = document.getElementById('filters'), results = document.getElementById('results');
+  let all = [], shown = [];
+
+  // השדות כמו בגיליון "ספר הקצאות". card:true = מוצג רק בכרטיסייה שנפתחת בלחיצה על השורה (ובייצוא)
+  const FIELDS = [
+    { k: 'name', t: 'שם העמותה', wide: true, req: true }, { k: 'org_number', t: "מס' העמותה", num: true, card: true }, { k: 'map_no', t: "מס' במפה", num: true },
+    { k: 'gush', t: 'גוש', num: true }, { k: 'helka', t: 'חלקה', num: true }, { k: 'plan', t: 'תוכנית תב"ע', lt: 'תב"ע', list: true },
+    { k: 'address', t: 'כתובת', wide: true }, { k: 'purpose', t: 'מטרת ההקצאה', lt: 'מטרה', list: true }, { k: 'decision_date', t: 'תאריך ההחלטה', lt: 'החלטה', num: true },
+    { k: 'area', t: 'שטח', num: true, card: true }, { k: 'old_note', t: 'מקור המידע לשטח או הערה לספר הישן', wide: true, card: true }, { k: 'notes2', t: 'הערות 2', wide: true, card: true },
+    { k: 'agreement', t: 'הסכם בר רשות', lt: 'הסכם', list: true }, { k: 'lot_area', t: 'שטח המגרש', num: true, card: true }, { k: 'allocated_area', t: 'גודל השטח המוקצה', lt: 'שטח מוקצה' },
+    { k: 'area_source', t: 'מקור המידע לשטח המוקצה', list: true, card: true }, { k: 'survey', t: 'האם קיים תשריט או מדידה', wide: true, list: true, card: true },
+    { k: 'total_area', t: 'שטח כולל (עמודה בלי כותרת באקסל)', card: true }, { k: 'notes', t: 'הערות', type: 'area', card: true },
+  ];
+  const off = r => r.status === 'invalid';
+  const statusText = r => off(r) ? 'לא תקפה' : 'תקפה';
+  const show = (r, f) => r[f.k] == null ? '' : String(r[f.k]);
+
+  async function load() {
+    if (!live) { all = []; return; }
+    const rows = [], page = 1000;
+    for (let from = 0; ; from += page) {
+      const { data: d, error } = await sb.from('allocations').select('*').order('import_source_row').order('id').range(from, from + page - 1);
+      if (error) { results.innerHTML = `<div class="card error">לא ניתן לטעון את הנתונים: ${esc(error.message)}</div>`; throw error; }
+      rows.push(...d); if (d.length < page) break;
+    }
+    all = rows; sortAll();
+  }
+  // מיון לפי שם העמותה; רשומות בלי שם – בסוף, לפי גוש וחלקה
+  const sortAll = () => all.sort((x, y) => (!x.name - !y.name) || (x.name || '').localeCompare(y.name || '', 'he') || (x.gush || '').localeCompare(y.gush || '') || (x.helka || '').localeCompare(y.helka || '', 'he', { numeric: true }));
+
+  const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳]/g, '');
+  const columns = (full = false) => [
+    ...FIELDS.filter(f => full || !f.card).map(f => ({ title: full ? f.t : f.lt || f.t, value: r => show(r, f), cls: f.num ? 'num' : '' })),
+    { title: 'תוקף', value: statusText, html: r => `<span class="pill ${off(r) ? 'bad' : 'ok'}">${statusText(r)}</span>` },
+    ...(full ? [{ title: 'לפי איזו החלטה אינה תקפה', value: r => r.invalid_decision || '' }, { title: 'צבע השורה באקסל', value: r => r.source_color || '' },
+      { title: 'נרשם על ידי', value: r => r.import_source_row ? 'יובא מהאקסל' : r.created_by_name }] : []),
+  ];
+
+  function fillSel(id, key) {
+    const sel = document.getElementById(id), cur = sel.value, n = new Map();
+    all.forEach(r => { const v = (r[key] || '').trim(); if (v) n.set(v, (n.get(v) || 0) + 1); });
+    sel.innerHTML = '<option value="">הכול</option>' + [...n.keys()].sort((a, b) => a.localeCompare(b, 'he')).map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)} (${n.get(v)})</option>`).join('');
+  }
+
+  function render() {
+    const f = Object.fromEntries(new FormData(form));
+    const nOff = all.filter(off).length;
+    document.getElementById('statusChips').innerHTML = [['', 'הכול', all.length], ['active', 'תקפות', all.length - nOff], ['invalid', 'לא תקפות', nOff]].map(([v, t, n]) =>
+      `<button type="button" class="chip" data-status="${v}" aria-pressed="${v === (f.status || '')}">${t} <span class="n">${n}</span></button>`).join('');
+    fillSel('agrSel', 'agreement'); fillSel('purSel', 'purpose');
+    const agr = document.getElementById('agrSel').value, pur = document.getElementById('purSel').value;
+    const q = norm(f.q).trim();
+    shown = all.filter(r => {
+      if (f.status && (off(r) ? 'invalid' : 'active') !== f.status) return false;
+      if (agr && (r.agreement || '').trim() !== agr) return false;
+      if (pur && (r.purpose || '').trim() !== pur) return false;
+      if (!q) return true;
+      const hay = norm([`${r.gush}/${r.helka}`, ...FIELDS.map(x => show(r, x)), statusText(r), r.invalid_decision].join(' '));
+      return q.split(/\s+/).every(w => hay.includes(w));
+    });
+    document.getElementById('count').textContent = `ספר ההקצאות: ${shown.length === all.length ? all.length : shown.length + ' מתוך ' + all.length} רשומות`;
+    if (!live) { results.innerHTML = '<div class="card">במצב הדגמה אין נתוני הקצאות.</div>'; return; }
+    if (!shown.length) { results.innerHTML = `<div class="card empty">${all.length ? 'לא נמצאו הקצאות לפי החיפוש והסינון' : 'עוד אין רשומות בספר ההקצאות'}</div>`; return; }
+    const cols = columns();
+    results.innerHTML = `<div class="table-wrap"><table class="data sig-table clickable"><thead><tr>${cols.map(c => `<th scope="col">${c.title}</th>`).join('')}</tr></thead>
+      <tbody>${shown.map(r => `<tr data-id="${esc(r.id)}"${off(r) ? ' class="alloc-off"' : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.html ? c.html(r) : esc(c.value(r) ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
+  document.getElementById('statusChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-status]'); if (!b) return;
+    form.elements.status.value = b.dataset.status; render();
+  });
+  form.addEventListener('input', render);
+  form.addEventListener('submit', e => e.preventDefault());
+  document.getElementById('exportBtn').onclick = () =>
+    ui.download(`הקצאות-${new Date().toISOString().slice(0, 10)}.csv`, data.toCsv(shown, columns(true).map(c => ({ title: c.title, value: c.value }))));
+
+  // ---------- הוספה ועריכה ----------
+  const editCard = document.getElementById('editCard'), ef = document.getElementById('editForm'), fieldsBox = document.getElementById('editFields');
+  let editing = null;
+  function openEdit(r) {
+    editing = r || null; const v = r || { status: 'active' };
+    document.getElementById('editTitle').textContent = r ? 'עריכה: ' + (r.name || 'הקצאה') : 'הקצאה חדשה';
+    const lists = k => [...new Set(all.map(x => (x[k] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he')).slice(0, 150);
+    fieldsBox.innerHTML = FIELDS.map(f => {
+      const cur = v[f.k], name = `f_${f.k}`, cls = `f${f.wide ? ' grow' : ''}${f.type === 'area' ? ' full' : ''}`;
+      if (f.type === 'area') return `<label class="${cls}">${f.t}<textarea name="${name}" rows="2">${esc(cur || '')}</textarea></label>`;
+      return `<label class="${cls}">${f.t}<input name="${name}" value="${esc(cur == null ? '' : cur)}"${f.req ? ' required' : ''}${f.num ? ' dir="ltr"' : ''}${f.list ? ` list="l_${f.k}"` : ''}>
+        ${f.list ? `<datalist id="l_${f.k}">${lists(f.k).map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}</label>`;
+    }).join('') +
+      `<label class="f">תוקף ההקצאה<select name="f_status"><option value="active"${off(v) ? '' : ' selected'}>תקפה</option><option value="invalid"${off(v) ? ' selected' : ''}>לא תקפה</option></select></label>
+       <label class="f grow">לפי איזו החלטה אינה תקפה<input name="f_invalid_decision" value="${esc(v.invalid_decision || '')}" placeholder="למשל: החלטת מועצה מיום…"></label>`;
+    document.getElementById('deleteBtn').hidden = !(r && isAdmin);
+    document.getElementById('editMeta').textContent = r ? `${r.import_source_row ? 'יובא מהאקסל' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}` : 'השם שלך והתאריך נרשמים אוטומטית.';
+    editCard.hidden = false; editCard.scrollIntoView({ block: 'start' });
+    const first = fieldsBox.querySelector('input,select,textarea'); if (first) first.focus();
+  }
+  if (canEdit && live) { const nb = document.getElementById('newBtn'); nb.hidden = false; nb.onclick = () => openEdit(null); }
+  ui.watchEdit(editCard, { save: () => ef.requestSubmit(), close: () => { editCard.hidden = true; } });
+  document.getElementById('cancelEdit').onclick = ui.leaveEdit;
+
+  // לחיצה על שורה פותחת מתחתיה כרטיסייה לקריאה בלבד; עריכה רק בכפתור "עריכה" שבתוכה
+  function closeDetail() {
+    results.querySelectorAll('tr.sig-detail').forEach(x => x.remove());
+    results.querySelectorAll('tr.sel').forEach(x => x.classList.remove('sel'));
+  }
+  function openDetail(tr) {
+    const r = all.find(x => x.id === tr.dataset.id); if (!r) return;
+    const items = FIELDS.filter(f => f.type !== 'area').map(f => [f.t, show(r, f)]);
+    items.push(['תוקף', statusText(r)]);
+    if (off(r)) items.push(['לפי איזו החלטה אינה תקפה', r.invalid_decision || 'עוד לא נרשם']);
+    const meta = `${r.import_source_row ? 'יובא מהאקסל (שורה ' + r.import_source_row + ')' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleDateString('he-IL')}${r.source_color ? ' · צבע באקסל: ' + r.source_color : ''}`;
+    const row = document.createElement('tr'); row.className = 'sig-detail';
+    row.innerHTML = `<td colspan="${tr.children.length}"><div class="sig-card">
+      <div class="sig-card-head"><strong>${esc(r.name || 'הקצאה בלי שם')}${r.gush ? ` · גוש ${esc(r.gush)}${r.helka ? ' חלקה ' + esc(r.helka) : ''}` : ''}${r.address ? ' · ' + esc(r.address) : ''}</strong>
+        <span class="sig-card-actions">${canEdit ? '<button type="button" class="primary" data-act="edit">✎ עריכה</button>' : ''}<button type="button" data-act="close">סגירה</button></span></div>
+      <dl class="sig-kv">${items.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${v ? esc(v) : '<span class="muted">—</span>'}</dd></div>`).join('')}</dl>
+      ${r.notes ? `<p class="sig-card-note"><span class="muted">הערות:</span> ${esc(r.notes)}</p>` : ''}
+      <p class="hint">${esc(meta)}</p></div></td>`;
+    const wrap = results.querySelector('.table-wrap'); if (wrap) row.querySelector('.sig-card').style.width = (wrap.clientWidth - 22) + 'px';
+    tr.classList.add('sel'); tr.after(row);
+  }
+  results.addEventListener('click', e => {
+    if (e.target.closest('a')) return;
+    const act = e.target.closest('[data-act]');
+    if (act) {
+      const id = act.closest('tr.sig-detail').previousElementSibling.dataset.id;
+      if (act.dataset.act === 'edit' && canEdit) openEdit(all.find(r => r.id === id)); else closeDetail();
+      return;
+    }
+    if (e.target.closest('tr.sig-detail')) return;
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    const wasOpen = tr.classList.contains('sel'); closeDetail(); if (!wasOpen) openDetail(tr);
+  });
+  ef.addEventListener('submit', async e => {
+    e.preventDefault();
+    const row = {};
+    for (const f of FIELDS) { const raw = ef.elements[`f_${f.k}`].value.trim(); row[f.k] = raw === '' ? null : raw; }
+    row.status = ef.elements.f_status.value === 'invalid' ? 'invalid' : 'active';
+    row.invalid_decision = ef.elements.f_invalid_decision.value.trim() || null;
+    const btn = ef.querySelector('button[type=submit]'); btn.disabled = true;
+    const q = editing ? sb.from('allocations').update(row).eq('id', editing.id) : sb.from('allocations').insert(row);
+    const { data: saved, error } = await q.select().single();
+    btn.disabled = false;
+    if (error) { ui.toast('השמירה נכשלה: ' + error.message, 'err'); return; }
+    if (editing) all[all.findIndex(r => r.id === editing.id)] = saved; else all.push(saved);
+    sortAll(); editCard.hidden = true; ui.toast('נשמר'); render();
+  });
+  const del = document.getElementById('deleteBtn');
+  del.onclick = async () => {
+    if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'ללחוץ שוב לאישור המחיקה'; return; }
+    const { error } = await sb.from('allocations').delete().eq('id', editing.id);
+    delete del.dataset.sure; del.textContent = 'מחיקת הרשומה';
+    if (error) { ui.toast('המחיקה נכשלה: ' + error.message, 'err'); return; }
+    all = all.filter(r => r.id !== editing.id); editCard.hidden = true; ui.toast('נמחק'); render();
+  };
+
+  // ---------- ייבוא ראשוני (מנהל): רק כשהרשימה ריקה ----------
+  function setupImport() {
+    document.getElementById('importCard').hidden = !(live && isAdmin && !all.length);
+    document.getElementById('importFile').onchange = async e => {
+      const msg = document.getElementById('importMsg'), f = e.target.files[0]; if (!f) return;
+      let p; try { p = JSON.parse(await f.text()); } catch (err) { p = null; }
+      if (!p || p.kind !== 'allocations' || !Array.isArray(p.rows)) { msg.innerHTML = '<span class="error">זה לא קובץ ייבוא של הקצאות.</span>'; return; }
+      await load();   // בדיקה עדכנית מול המסד
+      if (all.length) { msg.innerHTML = '<span class="error">ספר ההקצאות כבר מלא – לא יובא דבר.</span>'; setupImport(); render(); return; }
+      msg.textContent = `מייבא ${p.rows.length} רשומות…`;
+      for (let i = 0; i < p.rows.length; i += 200) {
+        const { error } = await sb.from('allocations').insert(p.rows.slice(i, i + 200));
+        if (error) { msg.innerHTML = `<span class="error">הייבוא נעצר אחרי ${i} רשומות: ${esc(error.message)}</span>`; return; }
+      }
+      msg.textContent = ''; ui.toast(`יובאו ${p.rows.length} רשומות`); await load(); setupImport(); render();
+    };
+  }
+
+  if (ui.param('q')) form.elements.q.value = ui.param('q');
+  await load(); setupImport(); render();
+})();
+</script>
+</body>
+</html>

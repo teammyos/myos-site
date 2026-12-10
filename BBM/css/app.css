@@ -244,6 +244,7 @@ button.link.danger { color: var(--bad); }
 .sig-fields { display: contents; }
 table.sig-table { font-size: 13px; }
 table.sig-table th { white-space: nowrap; }
+table.sig-table tr.alloc-off > td { color: var(--muted); }
 table.sig-table tr.sel > td { background: #eef3fb; font-weight: 600; }
 table.sig-table tr.sig-detail > td { padding: 0 0 10px; background: #eef3fb; cursor: default; }
 .sig-card { position: sticky; inset-inline-start: 10px; box-sizing: border-box; max-width: 100%; background: #fff; border: 1px solid var(--line); border-inline-start: 4px solid var(--gold, #c9a227); border-radius: 10px; padding: 14px 16px; margin: 0; font-size: 14px; white-space: normal; }
