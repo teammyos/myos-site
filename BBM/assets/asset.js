@@ -90,16 +90,10 @@
         ${h.notes ? `<br><span class="hint">${esc(h.notes)}</span>` : ''}
       </li>`;
     };
-    // חוזה ודמי שימוש: תקציר החוזה הנוכחי; הניהול המלא בדף "נכסים מושכרים"
-    const cc = a.current_contract, ccs = data.CONTRACT_STATUS[a.contract_status];
-    const rentUrl = '../rentals.html?asset=' + encodeURIComponent(a.id);
-    const contractHtml = !a.is_rented ? '' : `<section class="card"><h2>חוזה ודמי שימוש</h2>
-      ${cc ? `<p><strong>${cc.holder ? esc(cc.holder.name) : 'שוכר לא נבחר'}</strong> ${ccs ? `<span class="pill ${ccs[1]}">חוזה: ${ccs[0]}</span>` : ''}<br>
-        ${[cc.monthly_fee != null ? `דמי שימוש: <strong>${money(cc.monthly_fee)}</strong> לחודש${cc.vat_applies === true ? ' + מע"מ' : cc.vat_applies === false ? ' (מגורים, בלי מע"מ)' : ''}` : '',
-           cc.start_date || cc.end_date ? `תקופת החוזה: ${cc.start_date ? ui.fmtDate(cc.start_date) : '?'} – ${cc.end_date ? ui.fmtDate(cc.end_date) : '?'}` : '',
-           cc.contract_no ? 'חוזה מס\' ' + esc(cc.contract_no) : ''].filter(Boolean).join(' · ')}</p>`
-        : `<p class="empty">${a.contracts.length ? 'אין חוזה פעיל – כל החוזים הסתיימו.' : 'לנכס הזה עוד לא נרשם חוזה.'}</p>`}
-      <p><a class="btn" href="${ui.withV(rentUrl)}">${cc ? 'פרטי החוזה המלאים ועריכה' : 'הוספת חוזה'}</a>${a.past_contracts.length ? ` <span class="hint">ועוד ${a.past_contracts.length} חוזים קודמים</span>` : ''}</p></section>`;
+    // חוזים: לשונית משלהם (contracts.js). מוצגת לנכס שיש לו חוזה או שהוא מושכר; בנכס אחר – כפתור "הוספת חוזה" בלשונית המחזיקים
+    const canContract = ui.canEdit() && !E;
+    const showContracts = a.contracts.length > 0 || a.is_rented || location.hash === '#contracts';
+    const contractHtml = showContracts || !canContract ? '' : '<p class="link-open"><button type="button" id="addContractTab">＋ הוספת חוזה לנכס</button></p>';
     const holdingsHtml = (a.current_holding ? `<ul class="links">${holdingItem(a.current_holding, true)}</ul>` : '<p class="empty">אין מחזיק נוכחי</p>')
       + (a.managed_by ? `<p class="hint">הנכס מנוהל בידי: ${esc(a.managed_by)}</p>` : '')
       + (a.past_holdings.length ? `<details class="more"><summary>מחזיקים קודמים (${a.past_holdings.length})</summary><ul class="links">${a.past_holdings.map(h => holdingItem(h, false)).join('')}</ul></details>` : '');
@@ -136,7 +130,7 @@
 
     // לשוניות הכרטיס
     const TABS = [['main', 'ראשי'], ['rights', 'זכויות וחלקות'], ['holders', 'מחזיקים', a.holdings.length], ['surveys', 'ביקורות', surveys.length],
-      ['proc', 'תהליכים', a.open_processes.length]];
+      ['proc', 'תהליכים', a.open_processes.length], ...(showContracts ? [['contracts', 'חוזים', a.contracts.length]] : [])];
 
     // ----- הערות (מי ומתי נרשמים אוטומטית) -----
     const canNote = ui.canEditLimited() && !E, isAdmin = BBM.me && BBM.me.role === 'admin';
@@ -356,6 +350,8 @@
         <section class="card"><div class="card-head"><h2>תהליכים</h2>${canNote ? '<button type="button" class="primary" id="newProcBtn">＋ פתיחת תהליך</button>' : ''}</div>${procHtml}</section>
       </div>
 
+      ${showContracts ? `<div class="tabpanel" role="tabpanel" id="panel-contracts" aria-labelledby="tab-contracts" hidden>${BBM.contractsTab.html(a, canContract)}</div>` : ''}
+
       ${E ? '<div class="sticky-actions edit-actions"><button class="primary" id="saveBtn" type="button">שמירה</button><button id="cancelBtn" type="button">ביטול</button><span class="hint">מצב עריכה – השינויים נשמרים רק בלחיצה על "שמירה"</span></div>' : ''}
       ${a.import_source_row ? `<p class="hint">מקור ייבוא: ${esc(a.import_source_file || '')} · גיליון ${esc(a.import_source_sheet || '')} · שורה ${esc(a.import_source_row)}</p>` : ''}`;
 
@@ -379,6 +375,8 @@
     // ----- פעולות בהערות ובתהליכים: אחרי כל פעולה הכרטיס נטען מחדש באותה לשונית -----
     const reload = tab => { location.hash = tab; location.reload(); };
     const act = async (fn, tab, okMsg) => { try { await fn(); ui.toast(okMsg); reload(tab); } catch (err) { ui.toast(ui.authError ? ui.authError(err) : (err.message || String(err)), 'err'); } };
+    if (showContracts) BBM.contractsTab.wire(a, main, act);
+    const act0 = document.getElementById('addContractTab'); if (act0) act0.onclick = () => reload('contracts');
     const nf = document.getElementById('noteForm');
     if (nf) nf.addEventListener('submit', e => { e.preventDefault(); const body = nf.body.value.trim(); if (!body) return; nf.querySelector('button').disabled = true;
       act(() => data.addNote(a.id, body), 'notes', 'ההערה נוספה'); });

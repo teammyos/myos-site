@@ -168,6 +168,9 @@
   // מצב חוזה: ended = הסתיים מוקדם / בוטל; none = אין תאריכים בכלל (אין חוזה חתום); open = בלי תאריך סיום;
   // expired = פג; soon = יפוג בתוך 45 יום; valid = בתוקף
   const CONTRACT_STATUS = { valid: ['בתוקף', 'ok'], soon: ['עומד לפוג', 'warn'], expired: ['פג תוקף', 'bad'], none: ['אין חוזה', 'bad'], open: ['בלי תאריך סיום', 'info'], ended: ['הסתיים', ''] };
+  // סוגי חוזה. כרגע סוג אחד; סוג נוסף (למשל חוזה שבו העירייה שוכרת, חוזה הקצאה) מוסיפים כאן.
+  const CONTRACT_KINDS = [['lease_out', 'השכרה (העירייה משכירה)']];
+  const contractKindLabel = k => (CONTRACT_KINDS.find(x => x[0] === k) || [k, k || CONTRACT_KINDS[0][1]])[1];
   function contractState(c) {
     const today = now().slice(0, 10);
     if (c.terminated_date && c.terminated_date <= today) return 'ended';
@@ -191,7 +194,6 @@
     return saved;
   }
   async function deleteContract(id) { await remove('asset_contracts', { id }); db.contract_fee_changes = (db.contract_fee_changes || []).filter(f => f.contract_id !== id); }
-  const rentedAssets = () => activeAssets().map(enrichAsset).filter(a => a.is_rented);
   const contractTypes = () => [...new Set((db.asset_contracts || []).map(c => (c.contract_type || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
 
   function enrichAsset(a) {
@@ -304,6 +306,11 @@
       // שטח בנוי מ־ / עד (נכס בלי שטח רשום לא עובר סינון שטח)
       if (f.area_min !== undefined && f.area_min !== '' && !(a.area_built != null && +a.area_built >= +f.area_min)) return false;
       if (f.area_max !== undefined && f.area_max !== '' && !(a.area_built != null && +a.area_built <= +f.area_max)) return false;
+      // חוזים: לפי סוג החוזה הנוכחי ולפי מצבו. "nocontract" = נכס מושכר (מניב / מנוהל) שעוד לא נרשם לו חוזה
+      if (f.contract_kind && !(a.current_contract && a.current_contract.contract_kind === f.contract_kind)) return false;
+      if (f.contract_status === 'any' && !a.contracts.length) return false;
+      if (f.contract_status === 'nocontract' && !(a.is_rented && !a.contracts.length)) return false;
+      if (f.contract_status && !['any', 'nocontract'].includes(f.contract_status) && !(a.contracts.length && a.contract_status === f.contract_status)) return false;
       if (f.holder_id && !(a.current_holding && a.current_holding.holder_id === f.holder_id)) return false;
       if (f.occupancy === 'vacant' && !['vacant', 'unused'].includes(a.operational_status)) return false;
       if (f.occupancy === 'in_use' && ['vacant', 'unused', 'unknown', undefined, null, ''].includes(a.operational_status)) return false;
@@ -484,7 +491,7 @@
     addNote, deleteNote, addSurvey, deleteSurvey, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs, searchAll, loadSignatures, SIG_KINDS, sigHay, matcher,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
-    saveHolder, saveHolding, deleteHolding, saveContract, deleteContract, rentedAssets, contractTypes, CONTRACT_STATUS, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
+    saveHolder, saveHolding, deleteHolding, saveContract, deleteContract, contractTypes, CONTRACT_STATUS, CONTRACT_KINDS, contractKindLabel, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
     _db: db
   };
 })();

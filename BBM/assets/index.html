@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="../icons/favicon-64.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <title>נכסים · BBM</title>
-<link rel="stylesheet" href="../css/app.css?v=20261210f">
+<link rel="stylesheet" href="../css/app.css?v=20261210g">
 </head>
 <body>
 <div class="band">
@@ -37,7 +37,7 @@
           <option value="operational_status">מצב תפעולי</option>
           <option value="use_domain">תחום שימוש</option>
           <option value="neighborhood">שכונה</option>
-          <option value="contract">מצב חוזה (מושכרים)</option>
+          <option value="contract">מצב חוזה</option>
           <option value="process">תהליכים</option>
         </select></label>
     </div>
@@ -58,6 +58,8 @@
         <label class="f">פנוי / בשימוש
           <select name="occupancy"><option value="">הכול</option><option value="vacant">פנוי / לא בשימוש</option><option value="in_use">בשימוש</option></select></label>
         <label class="f">מחזיק<select name="holder_id" id="holderSel"><option value="">הכול</option></select></label>
+        <label class="f">סוג חוזה<select name="contract_kind" id="ckSel"><option value="">הכול</option></select></label>
+        <label class="f">מצב חוזה<select name="contract_status" id="csSel"><option value="">הכול</option></select></label>
         <label class="f">מתחם<select name="complex_id" id="complexSel"><option value="">הכול</option></select></label>
         <label class="f">סוג תהליך פתוח<select name="process_type" id="procTypeSel"><option value="">הכול</option></select></label>
         <label class="f chk"><input type="checkbox" name="action" value="1"> רק עם פעולה נדרשת</label>
@@ -70,12 +72,12 @@
 
   <div id="results"></div>
 </main>
-<script src="../js/config.js?v=20261210f"></script>
-<script src="../js/vendor/supabase.umd.js?v=20261210f"></script>
-<script src="../js/lookups.js?v=20261210f"></script>
-<script src="../js/demo-data.js?v=20261210f"></script>
-<script src="../js/data.js?v=20261210f"></script>
-<script src="../js/ui.js?v=20261210f"></script>
-<script src="list.js?v=20261210f"></script>
+<script src="../js/config.js?v=20261210g"></script>
+<script src="../js/vendor/supabase.umd.js?v=20261210g"></script>
+<script src="../js/lookups.js?v=20261210g"></script>
+<script src="../js/demo-data.js?v=20261210g"></script>
+<script src="../js/data.js?v=20261210g"></script>
+<script src="../js/ui.js?v=20261210g"></script>
+<script src="list.js?v=20261210g"></script>
 </body>
 </html>

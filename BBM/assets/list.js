@@ -15,6 +15,8 @@
   document.getElementById('complexSel').insertAdjacentHTML('beforeend',
     data.complexes().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(''));
   if (!ui.canEdit()) document.getElementById('newBtn').hidden = true;
+  document.getElementById('ckSel').insertAdjacentHTML('beforeend', data.CONTRACT_KINDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''));
+  document.getElementById('csSel').insertAdjacentHTML('beforeend', '<option value="any">יש חוזה (כל מצב)</option>' + ['valid', 'soon', 'expired', 'open', 'none', 'ended'].map(v => `<option value="${v}">${data.CONTRACT_STATUS[v][0]}${v === 'none' ? ' חתום' : ''}</option>`).join('') + '<option value="nocontract">מושכר בלי חוזה רשום</option>');
   document.getElementById('procTypeSel').insertAdjacentHTML('beforeend', data.PROCESS_TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''));
 
   // ---------- תצוגה (כרטיסיות / טבלה) – נשמרת לכל צופה בדפדפן ----------
@@ -81,8 +83,14 @@
     { title: 'קיים/עתידי', value: a => label('record_status', a.record_status) },
     { title: 'מקור הזכות', value: a => label('right_source', a.right_source) },
     { title: 'מחזיק', value: a => a.holder_name },
+    { title: 'סוג חוזה', value: a => a.current_contract ? data.contractKindLabel(a.current_contract.contract_kind) : '' },
+    { title: 'השוכר', value: a => a.tenant_name },
+    { title: 'מספר חוזה', value: a => a.current_contract ? a.current_contract.contract_no : '' },
     { title: 'דמי שימוש לחודש', value: a => a.monthly_fee, cls: 'num' },
+    { title: 'מע"מ', value: a => !a.current_contract || a.current_contract.vat_applies == null ? '' : a.current_contract.vat_applies ? 'כן' : 'לא' },
+    { title: 'תחילת החוזה', value: a => a.current_contract ? a.current_contract.start_date : '', cls: 'num' },
     { title: 'חוזה עד', value: a => a.contract_end || '', cls: 'num' },
+    { title: 'מצב חוזה', value: a => a.contracts.length ? (data.CONTRACT_STATUS[a.contract_status] || [''])[0] : '' },
     { title: 'תהליכים פתוחים', value: a => a.open_processes.map(p => `${data.processTypeLabel(p.process_type)} (${data.processStatusLabel(p.status)})`).join('; ') },
     { title: 'פעולה נדרשת', value: a => actionOf(a) },
   ];
@@ -114,6 +122,7 @@
       ['סמל מוסד', a.institution_code],
       ['מחזיק', a.holder_name],
       ['דמי שימוש', a.monthly_fee != null ? `${ui.fmtNum(a.monthly_fee)} ₪ לחודש` : ''],
+      ['חוזה עד', a.contracts.length && a.contract_end ? ui.fmtDate(a.contract_end) : ''],
     ].filter(([, v]) => v);
     const act = actionOf(a);
     const href = `asset.html?id=${encodeURIComponent(a.id)}`;
@@ -167,7 +176,9 @@
       ${t} <span class="n">${all.filter(a => inScope(a, s)).length}</span></button>`).join('')
       + `<button type="button" class="chip chip-proc" data-procchip aria-pressed="${f.process === 'active'}">⚑ תהליך פעיל <span class="n">${data.listAssets().filter(a => a.active_processes.length).length}</span></button>`;
     otherHint(f.q);
-    document.getElementById('count').textContent = rows.length === total ? `${total} נכסים` : `${rows.length} מתוך ${total} נכסים`;
+    // כשמסננים או מקבצים לפי חוזה – מוצג גם סך דמי השימוש של הנכסים שברשימה
+    const feeSum = f.contract_kind || f.contract_status || f.group === 'contract' ? rows.reduce((s, a) => s + (Number(a.monthly_fee) || 0), 0) : 0;
+    document.getElementById('count').textContent = (rows.length === total ? `${total} נכסים` : `${rows.length} מתוך ${total} נכסים`) + (feeSum ? ` · סך דמי השימוש לחודש: ${ui.fmtNum(feeSum)} ₪ (לפני מע"מ)` : '');
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
 
     if (!rows.length) { results.innerHTML = '<div class="card empty">לא נמצאו נכסים לפי החיפוש והסינון</div>'; }
