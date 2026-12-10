@@ -93,11 +93,25 @@
     // ביקורות של תהליכי התמורה של הנכס (ביקורת שיובאה עם "נכס אחר" בהערה לא מוצגת כאן)
     const allCons = data.listConsiderations();
     const surveys = k.flatMap(c => ((allCons.find(x => x.id === c.id) || {}).surveys || []))
-      .filter(sv => { const m = /^נכס (\S+)/.exec(sv.notes || ''); return !m || m[1] === String(a.asset_number); });
-    const surveysHtml = surveys.length ? `<ul class="links">${surveys.map(sv => `<li>
-        <strong>${sv.survey_date ? ui.fmtDate(sv.survey_date) : 'ללא תאריך'}</strong>${sv.current_use ? ' · ' + esc(sv.current_use) : ''}
-        ${sv.notes ? `<br><span style="white-space:pre-wrap">${esc(sv.notes)}</span>` : ''}</li>`).join('')}</ul>`
-      : '<p class="empty">לא נרשמו ביקורות לנכס</p>';
+      .filter(sv => { const m = /^נכס (\S+)/.exec(sv.notes || ''); return !m || m[1] === String(a.asset_number); })
+      .concat(a.asset_surveys || [])
+      .sort((x, y) => (y.survey_date || '').localeCompare(x.survey_date || '') || (y.created_at || '').localeCompare(x.created_at || ''));
+    const canSurvey = ui.canEditLimited() && !E, svAdmin = BBM.me && BBM.me.role === 'admin';
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const pre = t => `<span style="white-space:pre-wrap">${esc(t)}</span>`;
+    const surveysHtml = `
+      ${canSurvey ? `<form id="surveyForm" class="inline-form" hidden>
+          <label class="f">תאריך הביקורת<input type="date" name="survey_date" value="${today}" max="${today}" required></label>
+          <label class="f">ממצאים<textarea name="findings" rows="3" maxlength="5000" required placeholder="מה נמצא בביקורת"></textarea></label>
+          <label class="f">הערות<textarea name="notes" rows="2" maxlength="5000" placeholder="לא חובה"></textarea></label>
+          <p><button class="primary" type="submit">שמירת ביקורת</button> <button type="button" id="surveyCancel">ביטול</button> <span class="hint">השם שלך נרשם אוטומטית.</span></p>
+        </form>` : ''}
+      ${surveys.length ? `<ul class="links">${surveys.map(sv => `<li data-survey="${esc(sv.id)}">
+        <strong>${sv.survey_date ? ui.fmtDate(sv.survey_date) : 'ללא תאריך'}</strong>${sv.current_use ? ' · ' + esc(sv.current_use) : ''}${sv.asset_id && sv.created_by_name ? ` <span class="hint">· נרשם על ידי ${esc(sv.created_by_name)}</span>` : ''}
+        ${sv.findings ? `<br><span class="hint">ממצאים:</span> ${pre(sv.findings)}` : ''}
+        ${sv.notes ? `<br>${sv.findings ? '<span class="hint">הערות:</span> ' : ''}${pre(sv.notes)}` : ''}
+        ${canSurvey && sv.asset_id && (svAdmin || (BBM.me && sv.created_by === BBM.me.id)) ? '<br><button type="button" class="link" data-del-survey>מחיקה</button>' : ''}</li>`).join('')}</ul>`
+      : `<p class="empty">לא נרשמו ביקורות לנכס.${canSurvey ? ' להוספה לוחצים על "＋ הוספת ביקורת".' : ''}</p>`}`;
 
     // שורת סיכום לכותרת המקופלת של התמורה: שלב · היתר · טופס 4 · טופס 4 לשטח הציבורי · סוג התחייבות
     const mark = v => v === true ? '✓' : v === false ? '✗' : '?';
@@ -323,7 +337,7 @@
       </div>
 
       <div class="tabpanel" role="tabpanel" id="panel-surveys" aria-labelledby="tab-surveys" hidden>
-        <section class="card"><h2>ביקורות</h2>${surveysHtml}</section>
+        <section class="card"><div class="card-head"><h2>ביקורות</h2>${canSurvey ? '<button type="button" class="primary" id="newSurveyBtn">＋ הוספת ביקורת</button>' : ''}</div>${surveysHtml}</section>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="panel-proc" aria-labelledby="tab-proc" hidden>
@@ -356,6 +370,19 @@
     const nf = document.getElementById('noteForm');
     if (nf) nf.addEventListener('submit', e => { e.preventDefault(); const body = nf.body.value.trim(); if (!body) return; nf.querySelector('button').disabled = true;
       act(() => data.addNote(a.id, body), 'notes', 'ההערה נוספה'); });
+    // טופס הביקורת החדשה מוסתר עד שלוחצים "הוספת ביקורת"
+    const sf = document.getElementById('surveyForm'), nsb = document.getElementById('newSurveyBtn');
+    if (sf && nsb) {
+      const toggleS = open => { sf.hidden = !open; nsb.hidden = open; if (open) sf.findings.focus(); };
+      nsb.onclick = () => toggleS(true);
+      ui.watchEdit(sf, { save: () => sf.requestSubmit(), close: () => { sf.reset(); toggleS(false); } });
+      document.getElementById('surveyCancel').onclick = ui.leaveEdit;
+      sf.addEventListener('submit', e => { e.preventDefault(); if (!sf.findings.value.trim()) return; sf.querySelector('button[type=submit]').disabled = true;
+        act(() => data.addSurvey(a.id, { survey_date: sf.survey_date.value, findings: sf.findings.value, notes: sf.notes.value }), 'surveys', 'הביקורת נוספה'); });
+    }
+    main.querySelectorAll('[data-del-survey]').forEach(b => b.addEventListener('click', () => {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'ללחוץ שוב לאישור המחיקה'; return; }
+      act(() => data.deleteSurvey(b.closest('[data-survey]').dataset.survey), 'surveys', 'הביקורת נמחקה'); }));
     const pf = document.getElementById('procForm'), npb = document.getElementById('newProcBtn');
     // טופס התהליך החדש מוסתר עד שלוחצים "פתיחת תהליך"
     if (pf && npb) {

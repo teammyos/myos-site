@@ -197,6 +197,8 @@
       contract_status: contractStatus(current),
       monthly_fee: current ? current.monthly_fee : null,
       holder_name: current && current.holder ? current.holder.name : '',
+      // ביקורות שנרשמו ישירות לנכס (לא דרך תמורה)
+      asset_surveys: (db.consideration_surveys || []).filter(s => s.asset_id === a.id),
       asset_notes: (db.asset_notes || []).filter(n => n.asset_id === a.id).sort((x, y) => (y.created_at || '').localeCompare(x.created_at || '')),
       processes: (db.asset_processes || []).filter(p => p.asset_id === a.id).sort((x, y) => (y.opened_at || '').localeCompare(x.opened_at || '')).map(processView),
       active_processes: (db.asset_processes || []).filter(p => p.asset_id === a.id && p.status === 'active'),
@@ -297,6 +299,11 @@
   }
   const addNote = (asset_id, body) => insertRow('asset_notes', { asset_id, body: String(body).trim() }, { created_by_name: demoStamp(), created_at: now() });
   const deleteNote = id => remove('asset_notes', { id });
+  // ביקורת חדשה בנכס: תאריך, ממצאים והערות. מי רשם ומתי – אוטומטי.
+  const addSurvey = (asset_id, { survey_date, findings, notes }) => insertRow('consideration_surveys',
+    { asset_id, survey_date, findings: String(findings || '').trim() || null, notes: String(notes || '').trim() || null },
+    { created_by: (window.BBM.me || {}).id || null, created_by_name: demoStamp(), created_at: now() });
+  const deleteSurvey = id => remove('consideration_surveys', { id });
   const userName = id => (users.find(u => u.id === id) || {}).name || null;
   const addProcess = p => insertRow('asset_processes', { asset_id: p.asset_id, process_type: p.process_type || 'general', description: (p.description || '').trim() || null, status: p.status || 'active', assignee_id: p.assignee_id || null },
     { opened_by: 'demo', opened_by_name: demoStamp(), opened_at: now(), closed_at: p.status === 'closed' ? now() : null, assignee_name: userName(p.assignee_id) });
@@ -435,7 +442,7 @@
     holders: () => db.holders.slice().sort((a, b) => a.name.localeCompare(b.name, 'he')),
     complexes: () => db.complexes.slice(),
     nextAssetNumber, saveConsideration, displayName,
-    addNote, deleteNote, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs, searchAll, loadSignatures, SIG_KINDS, sigHay, matcher,
+    addNote, deleteNote, addSurvey, deleteSurvey, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs, searchAll, loadSignatures, SIG_KINDS, sigHay, matcher,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
     saveHolder, saveHolding, deleteHolding, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
