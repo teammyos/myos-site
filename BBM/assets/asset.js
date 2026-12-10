@@ -9,8 +9,13 @@
   ['input', 'change'].forEach(t => main.addEventListener(t, () => { if (leaveEdit) dirty = true; }));
   // Escape במצב עריכה: בלי שינויים – יוצאים; עם שינויים – שואלים אם לשמור
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || !leaveEdit || document.querySelector('dialog[open]')) return;
-    e.preventDefault(); leaveEdit();
+    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]') || document.querySelector('.combo-pop')) return;
+    if (leaveEdit) { e.preventDefault(); leaveEdit(); return; }
+    // לא במצב עריכה: Escape מחזיר לרשימת הנכסים (עם החיפוש והסינון האחרונים).
+    // לא כשטופס פתוח (תהליך, ביקורת, שיוך) ולא כשיש טקסט שהוקלד ועוד לא נשלח, כדי לא לאבד אותו.
+    if (document.querySelector('.editing-card')) return;
+    if ([...main.querySelectorAll('textarea, input[type=text], input:not([type])')].some(x => !x.closest('[hidden]') && x.value.trim() && x.value !== x.defaultValue)) return;
+    e.preventDefault(); location.href = ui.listUrl('../');
   });
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
