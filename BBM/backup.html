@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>גיבוי · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261210e">
+<link rel="stylesheet" href="css/app.css?v=20261210f">
 </head>
 <body>
 <div class="band">
@@ -34,12 +34,12 @@
     <p class="hint">שחזור מקובץ גיבוי אינו כפתור: הוא נעשה ידנית ובזהירות, כי הוא מחליף נתונים קיימים. אם צריך לשחזר, שומרים את הקובץ ופונים למי שמתחזק את המערכת.</p>
   </section>
 </main>
-<script src="js/config.js?v=20261210e"></script>
-<script src="js/vendor/supabase.umd.js?v=20261210e"></script>
-<script src="js/lookups.js?v=20261210e"></script>
-<script src="js/demo-data.js?v=20261210e"></script>
-<script src="js/data.js?v=20261210e"></script>
-<script src="js/ui.js?v=20261210e"></script>
+<script src="js/config.js?v=20261210f"></script>
+<script src="js/vendor/supabase.umd.js?v=20261210f"></script>
+<script src="js/lookups.js?v=20261210f"></script>
+<script src="js/demo-data.js?v=20261210f"></script>
+<script src="js/data.js?v=20261210f"></script>
+<script src="js/ui.js?v=20261210f"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -50,11 +50,11 @@
   const sb = data.supabase;
   const when = d => new Date(d).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
   // כל הטבלאות, ובסוגריים העמודות למיון (כדי שקריאה בדפים של 1,000 שורות תהיה יציבה)
-  const TABLES = [['assets'], ['parcels'], ['asset_parcels', 'asset_id,parcel_id'], ['complexes'], ['holders'], ['asset_holdings'], ['asset_contacts'],
+  const TABLES = [['assets'], ['parcels'], ['asset_parcels', 'asset_id,parcel_id'], ['complexes'], ['holders'], ['asset_holdings'], ['asset_contacts'], ['asset_contracts'], ['contract_fee_changes'],
     ['considerations'], ['consideration_assets', 'consideration_id,asset_id'], ['consideration_surveys'], ['asset_notes'], ['asset_processes'], ['process_comments'],
     ['signatures'], ['allocations'], ['feedback'], ['feedback_internal', 'feedback_id'], ['feedback_images'], ['lookup_values', 'list_name,code'], ['app_users'], ['backup_log']];
   const NAMES = { assets: 'נכסים', parcels: 'חלקות', asset_parcels: 'קישור נכס–חלקה', complexes: 'מתחמים', holders: 'מחזיקים ואנשי קשר', asset_holdings: 'החזקות',
-    asset_contacts: 'שיוכי אנשי קשר לנכסים', considerations: 'תמורות', consideration_assets: 'קישור תמורה–נכס', consideration_surveys: 'ביקורות', asset_notes: 'הערות בנכסים',
+    asset_contacts: 'שיוכי אנשי קשר לנכסים', asset_contracts: 'חוזים', contract_fee_changes: 'שינויים בדמי שימוש', considerations: 'תמורות', consideration_assets: 'קישור תמורה–נכס', consideration_surveys: 'ביקורות', asset_notes: 'הערות בנכסים',
     asset_processes: 'תהליכים', process_comments: 'הערות בתהליכים', signatures: 'מעקב חתימות', allocations: 'הקצאות', feedback: 'פניות', feedback_internal: 'הערות פנימיות לפניות', feedback_images: 'תמונות מצורפות לפניות', lookup_values: 'רשימות מערכת', app_users: 'משתמשים', backup_log: 'יומן גיבויים' };
   async function fetchAll(table, order) {
     const rows = [], page = 1000;

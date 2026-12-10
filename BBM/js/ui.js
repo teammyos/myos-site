@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const param = name => new URLSearchParams(location.search).get(name);
   // גרסת האתר: מוצמדת לקישורים פנימיים, כדי שהדפדפן לא יציג דף ישן מהזיכרון אחרי עדכון
-  const VERSION = '20261210e';
+  const VERSION = '20261210f';
   const withV = url => url + (url.includes('?') ? '&' : '?') + 'v=' + VERSION;
   // קישור חזרה לרשימת הנכסים – עם החיפוש והסינון האחרונים
   function listUrl(base = '') {
@@ -21,6 +21,7 @@
       ['index.html', 'דף הבית', 'home', '🏠'],
       ['search.html', 'חיפוש כללי', 'search', '🔎'],
       ['assets/index.html', 'נכסים', 'assets', '🏢'],
+      ['rentals.html', 'נכסים מושכרים', 'rentals', '🔑'],
       ['signatures.html', 'מעקב חתימות', 'signatures', '✍️'],
       ['allocations.html', 'הקצאות', 'allocations', '📒'],
       ['assets/dashboard.html', 'תמונת מצב', 'dashboard', '📊'],

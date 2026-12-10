@@ -433,3 +433,9 @@ body.page-editing form.editing-card details.section { background: #fffdf5; borde
 .link-open { margin: 10px 0 0; }
 form.link-form.editing-card { background: #fffdf5; border: 1px solid #ecd9a8; border-inline-start: 3px solid var(--gold); border-radius: 10px; padding: 10px 12px; }
 .link-form .full { flex: 1 1 100%; margin: 0; }
+
+/* נכסים מושכרים – כרטיסיית החוזה */
+.rent-h { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.sig-form h3.rent-h { margin: 6px 0 0; }
+.rent-contract.past { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); }
+.sig-card a.btn { text-decoration: none; }

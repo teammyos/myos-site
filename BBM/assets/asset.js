@@ -77,13 +77,12 @@
     const CS = { valid: ['בתוקף', 'ok'], soon: ['עומד לפוג', 'warn'], expired: ['פג תוקף', 'bad'], none: ['אין חוזה', 'bad'] };
     const money = v => v == null ? '' : `${ui.fmtNum(v)} ₪`;
     const holdingItem = (h, isCurrent) => {
-      const cs = isCurrent ? CS[a.contract_status] : null;
+      const cs = isCurrent && !a.contracts.length ? CS[a.contract_status] : null;
       return `<li>
         <strong>${h.holder ? `<a href="../contacts.html?id=${encodeURIComponent(h.holder.id)}" title="לכרטיס איש הקשר">${esc(h.holder.name)}</a>` : ''}</strong> ${h.holder && h.holder.holder_type ? `<span class="tag">${esc(L('holder_type', h.holder.holder_type))}</span>` : ''}
         ${cs ? `<span class="pill ${cs[1]}">חוזה: ${cs[0]}</span>` : ''}<br>
         ${[esc(L('holding_method', h.holding_method)),
-           h.monthly_fee != null ? `דמי שימוש: <strong>${money(h.monthly_fee)}</strong> לחודש${h.vat_applies === true ? ' + מע"מ' : h.vat_applies === false ? ' (מגורים, בלי מע"מ)' : ''}` : '',
-           h.contract_end ? `חוזה עד ${ui.fmtDate(h.contract_end)}` : (h.agreement_status ? 'הסכם: ' + esc(L('agreement_status', h.agreement_status)) : ''),
+           !a.contracts.length && h.agreement_status ? 'הסכם: ' + esc(L('agreement_status', h.agreement_status)) : '',
            h.start_date || h.end_date ? `תקופה: ${h.start_date ? ui.fmtDate(h.start_date) : '?'} – ${h.end_date ? ui.fmtDate(h.end_date) : 'היום'}` : ''].filter(Boolean).join(' · ')}
         ${h.balance_snapshot != null ? `<br>${h.balance_snapshot > 0 ? `<span class="pill bad">יתרת חוב ${money(h.balance_snapshot)}</span>` : h.balance_snapshot < 0 ? `<span class="pill ok">יתרת זכות ${money(-h.balance_snapshot)}</span>` : '<span class="pill ok">אין חוב</span>'}
           <span class="hint">נכון ל-${ui.fmtDate(h.balance_snapshot_date)}, לפי קובץ חברת הניהול</span>` : ''}
@@ -91,6 +90,16 @@
         ${h.notes ? `<br><span class="hint">${esc(h.notes)}</span>` : ''}
       </li>`;
     };
+    // חוזה ודמי שימוש: תקציר החוזה הנוכחי; הניהול המלא בדף "נכסים מושכרים"
+    const cc = a.current_contract, ccs = data.CONTRACT_STATUS[a.contract_status];
+    const rentUrl = '../rentals.html?asset=' + encodeURIComponent(a.id);
+    const contractHtml = !a.is_rented ? '' : `<section class="card"><h2>חוזה ודמי שימוש</h2>
+      ${cc ? `<p><strong>${cc.holder ? esc(cc.holder.name) : 'שוכר לא נבחר'}</strong> ${ccs ? `<span class="pill ${ccs[1]}">חוזה: ${ccs[0]}</span>` : ''}<br>
+        ${[cc.monthly_fee != null ? `דמי שימוש: <strong>${money(cc.monthly_fee)}</strong> לחודש${cc.vat_applies === true ? ' + מע"מ' : cc.vat_applies === false ? ' (מגורים, בלי מע"מ)' : ''}` : '',
+           cc.start_date || cc.end_date ? `תקופת החוזה: ${cc.start_date ? ui.fmtDate(cc.start_date) : '?'} – ${cc.end_date ? ui.fmtDate(cc.end_date) : '?'}` : '',
+           cc.contract_no ? 'חוזה מס\' ' + esc(cc.contract_no) : ''].filter(Boolean).join(' · ')}</p>`
+        : `<p class="empty">${a.contracts.length ? 'אין חוזה פעיל – כל החוזים הסתיימו.' : 'לנכס הזה עוד לא נרשם חוזה.'}</p>`}
+      <p><a class="btn" href="${ui.withV(rentUrl)}">${cc ? 'פרטי החוזה המלאים ועריכה' : 'הוספת חוזה'}</a>${a.past_contracts.length ? ` <span class="hint">ועוד ${a.past_contracts.length} חוזים קודמים</span>` : ''}</p></section>`;
     const holdingsHtml = (a.current_holding ? `<ul class="links">${holdingItem(a.current_holding, true)}</ul>` : '<p class="empty">אין מחזיק נוכחי</p>')
       + (a.managed_by ? `<p class="hint">הנכס מנוהל בידי: ${esc(a.managed_by)}</p>` : '')
       + (a.past_holdings.length ? `<details class="more"><summary>מחזיקים קודמים (${a.past_holdings.length})</summary><ul class="links">${a.past_holdings.map(h => holdingItem(h, false)).join('')}</ul></details>` : '');
@@ -315,14 +324,12 @@
             ${row('טלפון (למחזיק חדש)', '<input name="h_new_phone" inputmode="tel">')}
             ${row('אופן ההחזקה', ui.selectHtml('h_holding_method', 'holding_method', holding.holding_method))}
             ${row('מצב הסכם', ui.selectHtml('h_agreement_status', 'agreement_status', holding.agreement_status))}
-            ${row('דמי שימוש לחודש, לפני מע"מ (₪)', `<input type="number" min="0" step="any" inputmode="decimal" name="h_monthly_fee" value="${hval('monthly_fee')}">`)}
-            ${row('חל מע"מ (עוסק)', `<select name="h_vat_applies"><option value="">לא ידוע</option><option value="true"${holding.vat_applies === true ? ' selected' : ''}>כן – עוסק</option><option value="false"${holding.vat_applies === false ? ' selected' : ''}>לא – מגורים</option></select>`)}
-            ${row('החוזה בתוקף עד', `<input type="date" name="h_contract_end" value="${hval('contract_end')}">`)}
             ${row('תחילת ההחזקה', `<input type="date" name="h_start_date" value="${hval('start_date')}">`)}
             ${row('סיום ההחזקה (עזיבה)', `<input type="date" name="h_end_date" value="${hval('end_date')}">`)}
             ${row('הנכס מנוהל בידי', inp('managed_by'))}
           </dl>
           <p class="hint">החלפת המחזיק או ניקוי השדה לא מוחקים את המחזיק הקודם: ההחזקה שלו נסגרת בתאריך של היום ונשמרת בהיסטוריה. פרטי איש הקשר (טלפון, מייל) נערכים בדף "אנשי קשר".</p>` : holdingsHtml}</section>
+        ${E ? '' : contractHtml}
         ${a.contacts.length || (edit && !E) ? `<section class="card"><h2>אנשי קשר של הנכס</h2>
           ${a.contacts.length ? `<ul class="links">${a.contacts.map(x => `<li><strong><a href="../contacts.html?id=${encodeURIComponent(x.holder.id)}">${esc(x.holder.name)}</a></strong>
             ${x.role ? `<span class="tag">${esc(x.role)}</span>` : ''} ${x.holder.phone ? `<a href="tel:${esc(String(x.holder.phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(x.holder.phone)}</a>` : ''}
@@ -546,8 +553,7 @@
         const same = holding.id && holderId === holding.holder_id;
         if (holding.id && !same) await data.saveHolding({ id: holding.id, asset_id: holding.asset_id, holder_id: holding.holder_id, end_date: holding.end_date && holding.end_date <= today ? holding.end_date : today });
         if (holderId) {
-          const h = { asset_id: a.id, holder_id: holderId, holding_method: hf.holding_method, agreement_status: hf.agreement_status, monthly_fee: hf.monthly_fee,
-            vat_applies: hf.vat_applies === 'true' ? true : hf.vat_applies === 'false' ? false : null, contract_end: hf.contract_end, start_date: hf.start_date };
+          const h = { asset_id: a.id, holder_id: holderId, holding_method: hf.holding_method, agreement_status: hf.agreement_status, start_date: hf.start_date };
           if (same) { h.id = holding.id; h.end_date = hf.end_date; }
           else if (!h.start_date || h.start_date === holding.start_date) h.start_date = today;
           await data.saveHolding(h);

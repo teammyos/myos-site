@@ -51,11 +51,11 @@
 
   // ---------- קיבוץ ----------
   const STAGE_ORDER = ['future', 'construction', 'commitment', 'permit', 'form4', 'delivered', 'unknown', ''];
-  const CONTRACT = { expired: 'חוזה פג', none: 'אין חוזה', soon: 'חוזה עומד לפוג', valid: 'חוזה בתוקף', '': 'בלי חוזה שכירות' };
+  const CONTRACT = { expired: 'חוזה פג', none: 'אין חוזה', soon: 'חוזה עומד לפוג', valid: 'חוזה בתוקף', open: 'חוזה בלי תאריך סיום', ended: 'החוזה הסתיים', '': 'בלי חוזה שכירות' };
   const GROUPS = {
     process: { key: a => a.active_processes.length ? 'active' : a.open_processes.length ? 'pending' : '',
       name: k => ({ active: 'יש תהליך פעיל', pending: 'תהליך ממתין', '': 'בלי תהליך פתוח' })[k], order: ['active', 'pending', ''] },
-    contract: { key: a => a.contract_status || '', name: k => CONTRACT[k], order: ['expired', 'none', 'soon', 'valid', ''] },
+    contract: { key: a => a.contract_status || '', name: k => CONTRACT[k], order: ['expired', 'none', 'soon', 'valid', 'open', 'ended', ''] },
     // כל נכס עתידי נכנס לקבוצה אחת "עתידי" (התחייבות, היתר או בבנייה מוצגים כתגית על הכרטיסייה); נכס קיים – לפי שלב התמורה
     stage: { key: a => a.record_status === 'future' ? 'future' : a.consideration_stage || '', name: k => k === 'future' ? 'עתידי' : k ? label('consideration_stage', k) : 'ללא תהליך תמורה', order: STAGE_ORDER },
     operational_status: { key: a => a.operational_status || 'unknown', name: k => label('operational_status', k) || 'לא ידוע',
@@ -82,7 +82,7 @@
     { title: 'מקור הזכות', value: a => label('right_source', a.right_source) },
     { title: 'מחזיק', value: a => a.holder_name },
     { title: 'דמי שימוש לחודש', value: a => a.monthly_fee, cls: 'num' },
-    { title: 'חוזה עד', value: a => a.current_holding ? a.current_holding.contract_end : '', cls: 'num' },
+    { title: 'חוזה עד', value: a => a.contract_end || '', cls: 'num' },
     { title: 'תהליכים פתוחים', value: a => a.open_processes.map(p => `${data.processTypeLabel(p.process_type)} (${data.processStatusLabel(p.status)})`).join('; ') },
     { title: 'פעולה נדרשת', value: a => actionOf(a) },
   ];

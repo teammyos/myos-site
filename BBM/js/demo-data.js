@@ -103,6 +103,15 @@ window.BBM_DEMO = {
     { id: 'o2', asset_id: 'a15', holder_id: 'h2', holding_method: 'rent', use_detail: 'kiosk', start_date: '2024-01-01', end_date: '2026-12-31', agreement_status: 'valid' },
     { id: 'o3', asset_id: 'a13', holder_id: 'h3', holding_method: 'municipal_use', use_detail: 'welfare_office', agreement_status: 'none' }
   ],
+  asset_contracts: [
+    { id: 'c1', asset_id: 'a15', holder_id: 'h2', lessor: 'עיריית בני ברק', contract_type: 'שכירות', contract_no: '2024/17', signed_date: '2023-12-20', start_date: '2024-01-01', end_date: '2026-12-31',
+      monthly_fee: 2500, vat_applies: true, option_terms: 'שנתיים נוספות בהודעה מראש', created_by_name: 'משתמש הדגמה', created_at: '2026-11-05T08:00:00Z' },
+    { id: 'c0', asset_id: 'a15', holder_id: 'h2', lessor: 'עיריית בני ברק', start_date: '2021-01-01', end_date: '2023-12-31', monthly_fee: 2200, vat_applies: true, terminated_date: '2023-12-31', created_by_name: 'משתמש הדגמה', created_at: '2026-11-04T08:00:00Z' },
+    { id: 'c2', asset_id: 'a13', holder_id: 'h3', lessor: 'עיריית בני ברק', end_date: '2025-06-30', monthly_fee: 1800, vat_applies: false, created_by_name: 'יובא מהקובץ', created_at: '2026-11-05T08:00:00Z' }
+  ],
+  contract_fee_changes: [
+    { id: 'fc1', contract_id: 'c1', effective_date: '2025-01-01', old_fee: 2300, new_fee: 2500, note: 'עדכון שנתי', created_by_name: 'משתמש הדגמה', created_at: '2025-01-02T08:00:00Z' }
+  ],
   considerations: [
     { id: 'k1', process_number: 'TM-0007', project_name: 'בניין מגורים השקד 12', address: 'השקד 12', developer: 'יזם לדוגמה א',
       request_number: '202000001', has_commitment: true, promised_area: 110, promised_yard_area: 40, planned_use: 'גן ילדים',

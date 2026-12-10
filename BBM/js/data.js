@@ -7,7 +7,7 @@
  */
 (function () {
   const TABLES = ['complexes', 'parcels', 'holders', 'assets', 'asset_parcels', 'asset_holdings',
-    'considerations', 'consideration_assets', 'consideration_surveys', 'asset_notes', 'asset_processes', 'asset_contacts', 'process_comments'];
+    'considerations', 'consideration_assets', 'consideration_surveys', 'asset_notes', 'asset_processes', 'asset_contacts', 'process_comments', 'asset_contracts', 'contract_fee_changes'];
   let users = [];   // משתמשי המערכת המאושרים (מזהה ושם) – לבחירת אחראי לתהליך
 
   // תהליכים בנכס: סוגים וסטטוסים (קוד יציב + כיתוב). סוג שאינו ברשימה מוצג כמו שהוא.
@@ -164,6 +164,36 @@
     const waiting_me = p.status !== 'closed' && (open_threads.some(t => t.waiting_me) || (!comments.length && p.assignee_id === me && p.opened_by !== me));
     return { ...p, comments, threads, open_threads, done_threads, last_comment: last, waiting_me, last_activity: (last && last.created_at) || p.status_at || p.opened_at };
   }
+  // ---------- חוזים ----------
+  // מצב חוזה: ended = הסתיים מוקדם / בוטל; none = אין תאריכים בכלל (אין חוזה חתום); open = בלי תאריך סיום;
+  // expired = פג; soon = יפוג בתוך 45 יום; valid = בתוקף
+  const CONTRACT_STATUS = { valid: ['בתוקף', 'ok'], soon: ['עומד לפוג', 'warn'], expired: ['פג תוקף', 'bad'], none: ['אין חוזה', 'bad'], open: ['בלי תאריך סיום', 'info'], ended: ['הסתיים', ''] };
+  function contractState(c) {
+    const today = now().slice(0, 10);
+    if (c.terminated_date && c.terminated_date <= today) return 'ended';
+    if (!c.end_date) return c.start_date || c.signed_date ? 'open' : 'none';
+    const days = Math.round((new Date(c.end_date) - new Date(today)) / 86400000);
+    return days < 0 ? 'expired' : days <= 45 ? 'soon' : 'valid';
+  }
+  const contractView = c => ({ ...c, holder: c.holder_id ? byId('holders', c.holder_id) : null, status: contractState(c),
+    fee_changes: (db.contract_fee_changes || []).filter(f => f.contract_id === c.id).sort((x, y) => (y.effective_date || y.created_at || '').localeCompare(x.effective_date || x.created_at || '')) });
+  // שמירת חוזה. אם דמי השימוש השתנו בחוזה קיים – השינוי נרשם בהיסטוריה (ממתי ולמה).
+  async function saveContract(row, feeChange) {
+    const prev = row.id ? byId('asset_contracts', row.id) : null;
+    const r = { ...row, id: row.id || uid() };
+    for (const k of Object.keys(r)) if (r[k] === '') r[k] = null;
+    if (mode === 'demo' && !prev) { r.created_by_name = demoStamp(); r.created_at = now(); }
+    const saved = await write('asset_contracts', r, ['id']);
+    const num = v => v == null || v === '' ? null : Number(v);
+    if (prev && num(prev.monthly_fee) !== num(saved.monthly_fee))
+      await insertRow('contract_fee_changes', { contract_id: saved.id, effective_date: (feeChange && feeChange.effective_date) || now().slice(0, 10), old_fee: num(prev.monthly_fee), new_fee: num(saved.monthly_fee), note: (feeChange && feeChange.note) || null },
+        { created_by_name: demoStamp(), created_at: now() });
+    return saved;
+  }
+  async function deleteContract(id) { await remove('asset_contracts', { id }); db.contract_fee_changes = (db.contract_fee_changes || []).filter(f => f.contract_id !== id); }
+  const rentedAssets = () => activeAssets().map(enrichAsset).filter(a => a.is_rented);
+  const contractTypes = () => [...new Set((db.asset_contracts || []).map(c => (c.contract_type || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+
   function enrichAsset(a) {
     const parcels = db.asset_parcels.filter(x => x.asset_id === a.id).map(x => byId('parcels', x.parcel_id)).filter(Boolean);
     const holdings = db.asset_holdings.filter(h => h.asset_id === a.id)
@@ -179,6 +209,11 @@
       const days = Math.round((new Date(h.contract_end) - new Date(today)) / 86400000);
       return days < 0 ? 'expired' : days <= 45 ? 'soon' : 'valid';
     };
+    // חוזים: הנוכחי הוא החוזה האחרון שלא הסתיים מוקדם. מצב החוזה ודמי השימוש נלקחים ממנו;
+    // לנכס בלי חוזה נשאר החישוב הישן לפי ההחזקה.
+    const contracts = (db.asset_contracts || []).filter(c => c.asset_id === a.id).map(contractView)
+      .sort((x, y) => (y.end_date || '9999').localeCompare(x.end_date || '9999') || (y.created_at || '').localeCompare(x.created_at || ''));
+    const curC = contracts.find(c => c.status !== 'ended') || null;
     const links = db.consideration_assets.filter(x => x.asset_id === a.id);
     const considerations = links.map(l => ({ role: l.role, ...byId('considerations', l.consideration_id) })).filter(c => c.id);
     return {
@@ -194,8 +229,12 @@
       // אנשי קשר שמשויכים לנכס בלי להחזיק בו (יזם, עורך דין וכד')
       contacts: (db.asset_contacts || []).filter(x => x.asset_id === a.id).map(x => ({ ...x, holder: byId('holders', x.holder_id) })).filter(x => x.holder),
       past_holdings: holdings.filter(h => h !== current),
-      contract_status: contractStatus(current),
-      monthly_fee: current ? current.monthly_fee : null,
+      contracts, current_contract: curC, past_contracts: contracts.filter(c => c !== curC),
+      contract_status: contracts.length ? (curC ? curC.status : 'ended') : contractStatus(current),
+      monthly_fee: curC ? curC.monthly_fee : contracts.length ? null : (current ? current.monthly_fee : null),
+      contract_end: curC ? curC.end_date : contracts.length ? null : (current ? current.contract_end : null),
+      tenant_name: curC && curC.holder ? curC.holder.name : '',
+      is_rented: contracts.length > 0 || a.holding_purpose === 'income' || !!a.managed_by,
       holder_name: current && current.holder ? current.holder.name : '',
       // ביקורות שנרשמו ישירות לנכס (לא דרך תמורה)
       asset_surveys: (db.consideration_surveys || []).filter(s => s.asset_id === a.id),
@@ -445,7 +484,7 @@
     addNote, deleteNote, addSurvey, deleteSurvey, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs, searchAll, loadSignatures, SIG_KINDS, sigHay, matcher,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
-    saveHolder, saveHolding, deleteHolding, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
+    saveHolder, saveHolding, deleteHolding, saveContract, deleteContract, rentedAssets, contractTypes, CONTRACT_STATUS, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
     _db: db
   };
 })();
