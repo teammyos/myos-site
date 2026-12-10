@@ -244,6 +244,11 @@ button.link.danger { color: var(--bad); }
 .sig-fields { display: contents; }
 table.sig-table { font-size: 13px; }
 table.sig-table th { white-space: nowrap; }
+table.alloc-table { table-layout: fixed; width: 100%; font-size: 12.5px; }
+table.alloc-table th, table.alloc-table td, table.alloc-table td.num { padding: 6px 4px; white-space: normal; overflow-wrap: break-word; vertical-align: top; }
+table.alloc-table .clip { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+table.alloc-table .pill { padding: 1px 6px; }
+table.alloc-table .pill::before { content: none; }
 table.sig-table tr.alloc-off > td { color: var(--muted); }
 table.sig-table tr.sel > td { background: #eef3fb; font-weight: 600; }
 table.sig-table tr.sig-detail > td { padding: 0 0 10px; background: #eef3fb; cursor: default; }

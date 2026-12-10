@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>הקצאות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261210a">
+<link rel="stylesheet" href="css/app.css?v=20261210b">
 </head>
 <body>
 <div class="band">
@@ -54,12 +54,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261210a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261210a"></script>
-<script src="js/lookups.js?v=20261210a"></script>
-<script src="js/demo-data.js?v=20261210a"></script>
-<script src="js/data.js?v=20261210a"></script>
-<script src="js/ui.js?v=20261210a"></script>
+<script src="js/config.js?v=20261210b"></script>
+<script src="js/vendor/supabase.umd.js?v=20261210b"></script>
+<script src="js/lookups.js?v=20261210b"></script>
+<script src="js/demo-data.js?v=20261210b"></script>
+<script src="js/data.js?v=20261210b"></script>
+<script src="js/ui.js?v=20261210b"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -71,11 +71,11 @@
 
   // השדות כמו בגיליון "ספר הקצאות". card:true = מוצג רק בכרטיסייה שנפתחת בלחיצה על השורה (ובייצוא)
   const FIELDS = [
-    { k: 'name', t: 'שם העמותה', wide: true, req: true }, { k: 'org_number', t: "מס' העמותה", num: true, card: true }, { k: 'map_no', t: "מס' במפה", num: true },
+    { k: 'name', t: 'שם העמותה', wide: true, req: true }, { k: 'org_number', t: "מס' העמותה", num: true, card: true }, { k: 'map_no', t: "מס' במפה", lt: 'מפה', num: true },
     { k: 'gush', t: 'גוש', num: true }, { k: 'helka', t: 'חלקה', num: true }, { k: 'plan', t: 'תוכנית תב"ע', lt: 'תב"ע', list: true },
     { k: 'address', t: 'כתובת', wide: true }, { k: 'purpose', t: 'מטרת ההקצאה', lt: 'מטרה', list: true }, { k: 'decision_date', t: 'תאריך ההחלטה', lt: 'החלטה', num: true },
     { k: 'area', t: 'שטח', num: true, card: true }, { k: 'old_note', t: 'מקור המידע לשטח או הערה לספר הישן', wide: true, card: true }, { k: 'notes2', t: 'הערות 2', wide: true, card: true },
-    { k: 'agreement', t: 'הסכם בר רשות', lt: 'הסכם', list: true }, { k: 'lot_area', t: 'שטח המגרש', num: true, card: true }, { k: 'allocated_area', t: 'גודל השטח המוקצה', lt: 'שטח מוקצה' },
+    { k: 'agreement', t: 'הסכם בר רשות', lt: 'הסכם', list: true }, { k: 'lot_area', t: 'שטח המגרש', num: true, card: true }, { k: 'allocated_area', t: 'גודל השטח המוקצה', lt: 'שטח' },
     { k: 'area_source', t: 'מקור המידע לשטח המוקצה', list: true, card: true }, { k: 'survey', t: 'האם קיים תשריט או מדידה', wide: true, list: true, card: true },
     { k: 'total_area', t: 'שטח כולל (עמודה בלי כותרת באקסל)', card: true }, { k: 'notes', t: 'הערות', type: 'area', card: true },
   ];
@@ -130,8 +130,10 @@
     if (!live) { results.innerHTML = '<div class="card">במצב הדגמה אין נתוני הקצאות.</div>'; return; }
     if (!shown.length) { results.innerHTML = `<div class="card empty">${all.length ? 'לא נמצאו הקצאות לפי החיפוש והסינון' : 'עוד אין רשומות בספר ההקצאות'}</div>`; return; }
     const cols = columns();
-    results.innerHTML = `<div class="table-wrap"><table class="data sig-table clickable"><thead><tr>${cols.map(c => `<th scope="col">${c.title}</th>`).join('')}</tr></thead>
-      <tbody>${shown.map(r => `<tr data-id="${esc(r.id)}"${off(r) ? ' class="alloc-off"' : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.html ? c.html(r) : esc(c.value(r) ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    // טבלה ברוחב המסך, בלי גלילה הצידה: רוחב קבוע לכל עמודה (באחוזים) וטקסט ארוך נשבר לשורות (עד 3; המלא בכרטיסייה)
+    const W = [18, 5, 6, 7, 11, 11, 10, 10, 8, 7, 7];
+    results.innerHTML = `<div class="table-wrap"><table class="data sig-table alloc-table clickable"><colgroup>${W.map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${cols.map(c => `<th scope="col">${c.title}</th>`).join('')}</tr></thead>
+      <tbody>${shown.map(r => `<tr data-id="${esc(r.id)}"${off(r) ? ' class="alloc-off"' : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.html ? c.html(r) : `<span class="clip">${esc(c.value(r) ?? '')}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
   document.getElementById('statusChips').addEventListener('click', e => {
