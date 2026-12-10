@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>הקצאות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261210b">
+<link rel="stylesheet" href="css/app.css?v=20261210c">
 </head>
 <body>
 <div class="band">
@@ -54,12 +54,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261210b"></script>
-<script src="js/vendor/supabase.umd.js?v=20261210b"></script>
-<script src="js/lookups.js?v=20261210b"></script>
-<script src="js/demo-data.js?v=20261210b"></script>
-<script src="js/data.js?v=20261210b"></script>
-<script src="js/ui.js?v=20261210b"></script>
+<script src="js/config.js?v=20261210c"></script>
+<script src="js/vendor/supabase.umd.js?v=20261210c"></script>
+<script src="js/lookups.js?v=20261210c"></script>
+<script src="js/demo-data.js?v=20261210c"></script>
+<script src="js/data.js?v=20261210c"></script>
+<script src="js/ui.js?v=20261210c"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -131,7 +131,7 @@
     if (!shown.length) { results.innerHTML = `<div class="card empty">${all.length ? 'לא נמצאו הקצאות לפי החיפוש והסינון' : 'עוד אין רשומות בספר ההקצאות'}</div>`; return; }
     const cols = columns();
     // טבלה ברוחב המסך, בלי גלילה הצידה: רוחב קבוע לכל עמודה (באחוזים) וטקסט ארוך נשבר לשורות (עד 3; המלא בכרטיסייה)
-    const W = [18, 5, 6, 7, 11, 11, 10, 10, 8, 7, 7];
+    const W = [17, 5, 6, 7, 11, 11, 10, 10, 8, 6, 9];
     results.innerHTML = `<div class="table-wrap"><table class="data sig-table alloc-table clickable"><colgroup>${W.map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${cols.map(c => `<th scope="col">${c.title}</th>`).join('')}</tr></thead>
       <tbody>${shown.map(r => `<tr data-id="${esc(r.id)}"${off(r) ? ' class="alloc-off"' : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.html ? c.html(r) : `<span class="clip">${esc(c.value(r) ?? '')}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
