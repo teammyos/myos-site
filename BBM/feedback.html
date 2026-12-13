@@ -8,16 +8,17 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261213c">
+<link rel="stylesheet" href="css/app.css?v=20261213d">
 </head>
 <body>
 <main>
   <div class="page-head">
     <div><h1>שיפורים, הערות ותקלות</h1>
     <p class="sub">חסר משהו? משהו לא נוח או לא עובד? כתבו כאן, והפנייה תגיע למנהל המערכת.</p></div>
+    <div class="actions"><button class="primary" type="button" id="newFbBtn">＋ פנייה חדשה</button></div>
   </div>
 
-  <form class="card fb-form" id="fbForm" autocomplete="off">
+  <form class="card fb-form" id="fbForm" autocomplete="off" hidden>
     <h2>פנייה חדשה</h2>
     <div class="fb-cats" role="radiogroup" aria-label="סוג הפנייה" id="cats"></div>
     <label class="f">נושא<input name="subject" maxlength="200" required placeholder="במשפט אחד: על מה הפנייה"></label>
@@ -28,7 +29,7 @@
       <input type="file" id="attachFile" accept="image/*" multiple hidden>
       <div class="fb-thumbs" id="attachList"></div>
     </div>
-    <p><button class="primary" type="submit" id="sendBtn">שליחה</button> <span class="hint" id="sendMsg" role="status"></span></p>
+    <p><button class="primary" type="submit" id="sendBtn">שליחה</button> <button type="button" id="cancelFb">ביטול</button> <span class="hint" id="sendMsg" role="status"></span></p>
   </form>
 
   <section class="card">
@@ -38,12 +39,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261213c"></script>
-<script src="js/vendor/supabase.umd.js?v=20261213c"></script>
-<script src="js/lookups.js?v=20261213c"></script>
-<script src="js/demo-data.js?v=20261213c"></script>
-<script src="js/data.js?v=20261213c"></script>
-<script src="js/ui.js?v=20261213c"></script>
+<script src="js/config.js?v=20261213d"></script>
+<script src="js/vendor/supabase.umd.js?v=20261213d"></script>
+<script src="js/lookups.js?v=20261213d"></script>
+<script src="js/demo-data.js?v=20261213d"></script>
+<script src="js/data.js?v=20261213d"></script>
+<script src="js/ui.js?v=20261213d"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -67,6 +68,14 @@
   // אם הגיעו מדף אחר – שומרים מאיפה
   const from = new URLSearchParams(location.search).get('from') || document.referrer || '';
 
+  // הטופס סגור כברירת מחדל ונפתח בכפתור "＋ פנייה חדשה" (או כשמגיעים מדף אחר כדי לדווח)
+  const fbForm = document.getElementById('fbForm'), newFbBtn = document.getElementById('newFbBtn');
+  const closeFb = () => { fbForm.hidden = true; newFbBtn.hidden = false; };
+  newFbBtn.onclick = () => { fbForm.hidden = false; newFbBtn.hidden = true; fbForm.elements.subject.focus(); };
+  ui.watchEdit(fbForm, { save: () => fbForm.requestSubmit(), close: () => { fbForm.reset(); pending.length = 0; drawPending(); closeFb(); } });
+  document.getElementById('cancelFb').onclick = ui.leaveEdit;
+  if (new URLSearchParams(location.search).has('from') || new URLSearchParams(location.search).has('new')) newFbBtn.onclick();
+
   document.getElementById('fbForm').addEventListener('submit', async e => {
     e.preventDefault();
     if (data.mode !== 'live') return;
@@ -81,8 +90,8 @@
     if (error) { msg.textContent = ''; ui.toast('השליחה נכשלה: ' + ui.authError(error), 'err'); return; }
     pending.length = 0; drawPending();
     f.reset(); msg.textContent = imgErr ? 'הפנייה נשלחה, אבל התמונות לא נשמרו: ' + imgErr : 'הפנייה נשלחה. תודה!';
-    ui.toast('הפנייה נשלחה');
-    load();
+    ui.toast(imgErr ? 'הפנייה נשלחה, אבל התמונות לא נשמרו: ' + imgErr : 'הפנייה נשלחה. תודה!');
+    closeFb(); load();
   });
 
   // עוטף את הטקסט המסומן בתיבה בשתי כוכביות (או מסיר אותן אם כבר מודגש)
@@ -93,6 +102,7 @@
     else t.setRangeText('**' + sel + '**', a, b, 'select');
     t.focus(); t.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  const openNotes = new Set();   // פניות שההערות שלהן פתוחות כרגע (מנהל)
   document.getElementById('list').addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B' || e.key === 'נ') && e.target.matches('textarea[data-k=admin_note]')) { e.preventDefault(); wrapBold(e.target); }
   });
@@ -169,6 +179,9 @@
       users = new Map((us || []).map(u => [u.id, u]));
     }
     if (!rows.length) { list.innerHTML = `<p class="hint">${isAdmin ? 'אין פניות' : 'עוד לא שלחת פניות'}.</p>`; return; }
+    // ההסבר המלא מופיע בריחוף על הכותרת, כדי שהפנייה תישאר מצומצמת
+    const TIP_NOTE = 'גלויה לשולח. נשלחת אליו במייל כשהסטטוס הוא &quot;ממתין להבהרה&quot;, &quot;טופלה&quot; או &quot;לא תטופל&quot;.';
+    const TIP_INT = 'רק מנהלים רואים. תובנות, מה מוסכם ומה לא, מה לבצע. לא נשלח לשולח.';
     const item = r => {
       const [, sName, sCls] = st(r.status);
       const u = users.get(r.user_id);
@@ -188,11 +201,21 @@
             <button class="primary" type="submit">שליחת ההבהרה</button></form>` : ''}
         ${isAdmin ? `<div class="fb-admin">
             <label class="f">סטטוס<select data-k="status">${STATUS.map(([v, t]) => `<option value="${v}"${v === r.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="f full">הערת מנהל – <strong>גלויה לשולח</strong>, ונשלחת אליו במייל בסטטוס "ממתין להבהרה", "טופלה" או "לא תטופל"
-              <span class="fmt-bar"><button type="button" data-bold title="הדגשה (Ctrl+B): מסמנים טקסט ולוחצים"><strong>B</strong> הדגשה</button> <span class="hint">טקסט מודגש נכתב בין שתי כוכביות, **כך**, ומוצג מודגש אצל השולח ובמייל.</span></span>
-              <textarea data-k="admin_note" rows="2" class="auto-grow">${esc(r.admin_note || '')}</textarea></label>
-            <label class="f full internal">הערות פנימיות – <strong>רק מנהלים רואים</strong> (תובנות, מה מוסכם ומה לא, מה לבצע)<textarea data-internal rows="2" class="auto-grow">${esc(internal.get(r.id) || '')}</textarea></label>
             <button type="button" data-save>שמירה</button>
+            <details class="fb-notes full"${openNotes.has(r.id) ? ' open' : ''}>
+              <summary>
+                <span class="fb-note-chip${r.admin_note ? ' has' : ''}" title="${TIP_NOTE}">💬 הערת מנהל${r.admin_note ? `: <span class="pv">${esc(r.admin_note.replace(/\*\*/g, ''))}</span>` : ''}</span>
+                <span class="fb-note-chip${internal.get(r.id) ? ' has' : ''}" title="${TIP_INT}">🔒 הערות פנימיות${internal.get(r.id) ? `: <span class="pv">${esc(internal.get(r.id))}</span>` : ''}</span>
+              </summary>
+              <div class="fb-notes-grid">
+                <label class="f" title="${TIP_NOTE}">הערת מנהל · <strong>גלויה לשולח</strong>
+                  <span class="fmt-bar"><button type="button" data-bold title="הדגשה (Ctrl+B): מסמנים טקסט ולוחצים. טקסט מודגש נכתב בין שתי כוכביות, **כך**, ומוצג מודגש אצל השולח ובמייל."><strong>B</strong> הדגשה</button></span>
+                  <textarea data-k="admin_note" rows="3" class="auto-grow">${esc(r.admin_note || '')}</textarea></label>
+                <label class="f internal" title="${TIP_INT}">הערות פנימיות · <strong>רק מנהלים רואים</strong>
+                  <span class="fmt-bar">&nbsp;</span>
+                  <textarea data-internal rows="3" class="auto-grow">${esc(internal.get(r.id) || '')}</textarea></label>
+              </div>
+            </details>
           </div>`
           : (r.admin_note && r.status !== 'clarify' ? `<div class="acard-note" style="white-space:pre-wrap">תגובת המנהל: ${bold(r.admin_note)}</div>` : '')}
       </article>`;
@@ -225,7 +248,12 @@
     const waitGroup = waiting.length ? group(isAdmin ? 'ממתינות להבהרה מהשולח' : 'ממתינות להבהרה שלך', waiting, true, '') : '';
     list.innerHTML = (isAdmin ? '' : waitGroup) + group('לטיפול', open, true, 'אין פניות פתוחות') + (isAdmin ? waitGroup : '') + group('טופלו / סגורות', done, false, 'אין עדיין פניות סגורות');
     // תיבות ההערה גדלות לפי הטקסט (Enter פותח שורה חדשה)
-    list.querySelectorAll('textarea.auto-grow').forEach(t => { const fit = () => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; t.addEventListener('input', fit); fit(); });
+    list.querySelectorAll('textarea.auto-grow').forEach(t => { const fit = () => { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; t.addEventListener('input', fit); fit(); });
+    // ההערות סגורות כברירת מחדל; כשפותחים – מתאימים את גובה התיבות, וזוכרים מה פתוח גם אחרי שמירה
+    list.querySelectorAll('details.fb-notes').forEach(d => d.addEventListener('toggle', () => {
+      const id = d.closest('.fb-item').dataset.id; if (d.open) openNotes.add(id); else openNotes.delete(id);
+      d.querySelectorAll('textarea.auto-grow').forEach(t => t.dispatchEvent(new Event('input')));
+    }));
   }
 
   document.getElementById('list').addEventListener('click', async e => {

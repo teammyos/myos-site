@@ -477,3 +477,19 @@ form.cons-form .pair input { width: 170px; }
 form.cons-form .quad { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 form.cons-form .quad label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
 form.cons-form .quad input { width: 110px; }
+
+/* פניות – אזור המנהל מצומצם: סטטוס ושמירה בשורה אחת; ההערות סגורות ונפתחות בלחיצה, זו לצד זו */
+.fb-admin { align-items: center; }
+.fb-admin > label.f { display: flex; align-items: center; gap: 8px; margin: 0; }
+details.fb-notes { flex: 1 1 100%; }
+details.fb-notes > summary { display: flex; gap: 10px; flex-wrap: wrap; cursor: pointer; list-style: none; }
+details.fb-notes > summary::-webkit-details-marker { display: none; }
+.fb-note-chip { display: inline-flex; align-items: baseline; gap: 4px; max-width: 48%; padding: 4px 12px; border: 1px solid var(--line); border-radius: 16px; font-size: 13px; color: var(--muted); background: var(--surface); white-space: nowrap; }
+.fb-note-chip.has { color: var(--ink, #1c2733); border-color: #c9d6e6; background: #f4f7fb; }
+.fb-note-chip .pv { overflow: hidden; text-overflow: ellipsis; max-width: 30ch; display: inline-block; vertical-align: bottom; font-weight: 400; color: var(--muted); }
+details.fb-notes[open] > summary .pv { display: none; }
+details.fb-notes[open] > summary .fb-note-chip { border-style: dashed; }
+.fb-notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+.fb-notes-grid .f { margin: 0; font-size: 13px; }
+.fb-notes-grid .fmt-bar { display: block; min-height: 26px; margin: 4px 0; }
+@media (max-width: 700px) { .fb-notes-grid { grid-template-columns: 1fr; } .fb-note-chip { max-width: 100%; } }
