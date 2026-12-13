@@ -15,7 +15,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;border-radius:20px;padding:7px 14px}
 button:hover{background:var(--hover)}
 button.pri{background:var(--acc);color:#fff}button.pri:hover{background:#0842a0}
-#am_ok:disabled{background:#c5cad3;color:#fff;cursor:default}.amr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.amr input[type=email]{flex:2;min-width:0}.amr input[type=text]{flex:1;min-width:0}.amr input.bad{border-color:var(--red);background:var(--red-bg)}
+button.soft{background:var(--acc-bg);color:var(--acc);border-color:transparent;font-weight:500}button.soft:hover{background:#c9dcfb}#am_ok:disabled{background:#c5cad3;color:#fff;cursor:default}.amr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.amr input[type=email]{flex:2;min-width:0}.amr input[type=text]{flex:1;min-width:0}.amr input.bad{border-color:var(--red);background:var(--red-bg)}
 button.out{border:1px solid var(--line);background:#fff}
 button.sm{padding:4px 10px;font-size:13px;white-space:nowrap}
 button.danger{color:var(--red)}
@@ -1169,7 +1169,7 @@ function spaceDialog(id) {
         ${mgr && m && p.user_id && p.user_id !== S.me ? `<button class="sm" data-role="${p.user_id}" data-to="${m.role === 'manager' ? 'member' : 'manager'}" title="${m.role === 'manager' ? 'יישאר חבר במרחב, בלי סמכויות ניהול' : 'יוכל להוסיף ולהסיר חברים, לנהל פרויקטים ולראות את כל המשימות במרחב'}">${m.role === 'manager' ? 'הפוך לחבר' : 'הפוך למנהל'}</button>` : ''}
         ${mgr && p.user_id && p.user_id !== S.me ? `<button class="sm" data-rm="${p.user_id}">הסר</button>` : ''}</div>`; }).join('')}
     ${mgr ? S.invites.filter(i => i.space_id === id).map(i => `<div class="ppl"><span>${esc(i.name ? i.name + ' · ' + i.email : i.email)}</span><small style="color:var(--mut)">נשלחה הזמנה, עוד לא נכנס</small><span class="sp"></span><button class="sm" data-ci="${esc(i.email)}">בטל הזמנה</button></div>`).join('') : ''}
-    ${mgr ? `<div class="f"><button class="out" id="sm_open" title="הוספת חבר אחד או כמה, לפי כתובת המייל. יישלח אליהם מייל">＋ הוספת חבר</button></div>` : ''}
+    ${mgr ? `<div class="f"><button class="soft" id="sm_open" title="הוספת חבר אחד או כמה, לפי כתובת המייל. יישלח אליהם מייל">＋ הוספת חבר</button></div>` : ''}
     <div class="f"><label>הוספת גורם בלי חשבון (ספק, רשות, יועץ)</label><div style="display:flex;gap:6px"><input type="text" id="sp_n"><button class="out sm" id="sp_ok">הוסף</button></div></div>
     <div class="f"><label>פרויקט חדש</label><div style="display:flex;gap:6px"><input type="text" id="pj_n"><button class="out sm" id="pj_ok">הוסף</button></div></div>
     ${mgr ? `<div class="f"><label>שם המרחב</label><div style="display:flex;gap:6px"><input type="text" id="sn_n" value="${esc(spaceOf(id).name)}" maxlength="80"><button class="out sm" id="sn_ok">שמור שם</button></div></div>` : ''}
