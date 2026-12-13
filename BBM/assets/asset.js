@@ -42,37 +42,8 @@
     while (p && chain.length < 10) { chain.unshift(p); p = p.parent_asset_id ? data.getAsset(p.parent_asset_id) : null; }
 
     const k = a.considerations;
-    const considerationHtml = k.length ? k.map(c => {
-      const realized = c.id ? data.listAssets().filter(x => x.considerations.some(y => y.id === c.id && y.role === 'realized')) : [];
-      const delivered = realized.reduce((s, x) => s + (Number(x.area_built) || 0), 0);
-      const shared = c.id ? data.listAssets().filter(x => x.id !== a.id && x.considerations.some(y => y.id === c.id)) : [];
-      return `${edit && !E && c.id ? `<p><a class="btn primary" href="consideration.html?id=${encodeURIComponent(c.id)}&asset=${encodeURIComponent(a.id)}">עריכת התמורה</a></p>` : ''}
-      ${shared.length ? `<p class="hint">הבקשה משותפת גם לנכסים: ${shared.map(link).join(' · ')}</p>` : ''}
-      <dl class="fields">
-        ${row('תפקיד הנכס בתמורה', c.role === 'commitment' ? 'רשומת ההתחייבות' : 'נכס שמומש')}
-        ${row('מספר בקשה להיתר', esc(c.request_number))}
-        ${row('כתובת הבקשה', esc(c.project_name))}
-        ${row('שלב', esc(L('consideration_stage', c.stage)))}
-        ${row('שטח שהובטח', ui.fmtNum(c.promised_area) && ui.fmtNum(c.promised_area) + ' מ"ר')}
-        ${row('שטח שנמסר', realized.length ? `${ui.fmtNum(delivered)} מ"ר <span class="calc-note">(מחושב מ-${realized.length} נכסים)</span>` : '', true)}
-        ${row('התאמת שטחים', esc(L('area_match', c.area_match)))}
-        ${row('היתר', c.has_permit ? 'יש' + (c.permit_date ? ' · ' + ui.fmtDate(c.permit_date) : '') : c.has_permit === false ? 'אין' : '')}
-        ${row('טופס 4 (לבניין)', c.has_form4 ? 'יש' + (c.form4_date ? ' · ' + ui.fmtDate(c.form4_date) : '') : c.has_form4 === false ? 'אין' : '')}
-        ${row('טופס 4 לשטח הציבורי', c.has_public_form4 ? 'יש' + (c.public_form4_date ? ' · ' + ui.fmtDate(c.public_form4_date) : '') : c.has_public_form4 === false ? 'לא' : '<span class="muted">לא הוזן</span>')}
-        ${row('מסירה וחזקה', esc(c.handover_status))}
-        ${row('פרסום 77', esc(c.publication_77))}
-        ${row('סוג התחייבות', CT[c.commitment_type] || (c.developer_builds != null ? `<span class="hint">לא הוגדר. ברישום הישן – "היזם בונה את השטח": ${yn(c.developer_builds)}</span>` : ''))}
-        ${row('תאימות שטחים', [['40% מקומה א\'', c.area_floor40], ['החלטת ועדה', c.area_committee], ['היתר', c.permit_area], ['התחייבות', c.area_commitment]]
-            .filter(x => x[1] != null).map(x => `${x[0]}: ${ui.fmtNum(x[1])} מ"ר`).join(' · ') + (c.area_match_note ? `<br><span class="hint" style="white-space:pre-wrap">${esc(c.area_match_note)}</span>` : ''))}
-        ${row('ייפוי כוח', yn(c.power_of_attorney))}
-        ${row('הערת אזהרה (סעיף 126)', yn(c.section_126))}
-        ${row('הפקעה', esc(c.expropriation_note))}
-        ${row('פעולה נדרשת', c.required_action ? `<span style="white-space:pre-wrap">${esc(c.required_action)}</span>` : '')}
-        ${row('שימוש לפי האקסל', c.actual_use ? `<span style="white-space:pre-wrap">${esc(c.actual_use)}</span>` : '')}
-        ${row('הערות', c.notes ? `<span style="white-space:pre-wrap">${esc(c.notes)}</span>` : '')}
-      </dl>
-      ${realized.length && c.role === 'commitment' ? '<h2 style="margin-top:14px">נכסים שמומשו מהתמורה</h2><ul class="links">' + realized.map(x => `<li>${link(x)} · ${ui.fmtNum(x.area_built)} מ"ר</li>`).join('') + '</ul>' : ''}`;
-    }).join('<hr>') : '<p class="empty">הנכס אינו מקושר לתמורה ציבורית</p>';
+    // נתוני התמורה: תצוגה ועריכה במקום (cons.js). במצב עריכה של הנכס כולו – תצוגה בלבד.
+    const considerationHtml = BBM.consBox.html(a, edit && !E);
 
     const CS = { valid: ['בתוקף', 'ok'], soon: ['עומד לפוג', 'warn'], expired: ['פג תוקף', 'bad'], none: ['אין חוזה', 'bad'] };
     const money = v => v == null ? '' : `${ui.fmtNum(v)} ₪`;
@@ -375,6 +346,7 @@
     // ----- פעולות בהערות ובתהליכים: אחרי כל פעולה הכרטיס נטען מחדש באותה לשונית -----
     const reload = tab => { location.hash = tab; location.reload(); };
     const act = async (fn, tab, okMsg) => { try { await fn(); ui.toast(okMsg); reload(tab); } catch (err) { ui.toast(ui.authError ? ui.authError(err) : (err.message || String(err)), 'err'); } };
+    BBM.consBox.wire(a, main, act);
     if (showContracts) BBM.contractsTab.wire(a, main, act);
     const act0 = document.getElementById('addContractTab'); if (act0) act0.onclick = () => reload('contracts');
     const nf = document.getElementById('noteForm');

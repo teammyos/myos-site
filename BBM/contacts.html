@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>אנשי קשר · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261213b">
+<link rel="stylesheet" href="css/app.css?v=20261213c">
 </head>
 <body>
 <div class="band">
@@ -44,12 +44,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261213b"></script>
-<script src="js/vendor/supabase.umd.js?v=20261213b"></script>
-<script src="js/lookups.js?v=20261213b"></script>
-<script src="js/demo-data.js?v=20261213b"></script>
-<script src="js/data.js?v=20261213b"></script>
-<script src="js/ui.js?v=20261213b"></script>
+<script src="js/config.js?v=20261213c"></script>
+<script src="js/vendor/supabase.umd.js?v=20261213c"></script>
+<script src="js/lookups.js?v=20261213c"></script>
+<script src="js/demo-data.js?v=20261213c"></script>
+<script src="js/data.js?v=20261213c"></script>
+<script src="js/ui.js?v=20261213c"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc, L = data.label;
@@ -79,6 +79,34 @@
   const nAssets = c => new Set(c.current.concat(c.linked).map(x => x.a.id)).size;
   // תפקיד איש הקשר מול הנכס: בוחרים מהרשימה או מקלידים תפקיד אחר
   const roleList = () => '';
+  // פרטי איש הקשר. E=true: אותם שדות באותו מקום, אבל כתיבות (עריכה במקום)
+  function detailsHtml(c, E) {
+    const dash = '<span class="muted">—</span>';
+    const inp = (k, t, extra = '') => `<input name="${k}" value="${esc(k === 'holder_type' ? L('holder_type', c.holder_type) || '' : c[k] || '')}" aria-label="${esc(t)}" ${extra}>`;
+    const canDel = isAdmin && !c.current.length && !c.past.length && !c.linked.length;   // מחיקה: רק מנהל, ורק איש קשר שלא קשור לשום נכס
+    return `<div class="sig-card-head"><strong>פרטי איש הקשר</strong>${canEdit ? '<span class="sig-card-actions view-only"><button type="button" class="primary" data-act="edit">✎ עריכה</button></span>' : ''}</div>
+      <dl class="sig-kv${E ? ' editing' : ''}">
+        <div><dt>שם (אדם, עמותה, חברה…)</dt><dd>${E ? inp('name', 'שם', 'required maxlength="200"') : esc(c.name)}</dd></div>
+        <div><dt>תיאור / תפקיד</dt><dd>${E ? inp('holder_type', 'תיאור / תפקיד', `data-combo="${esc(JSON.stringify(data.contactDescs()))}" placeholder="למשל: יזם, חברה, עמותה" maxlength="80"`) : esc(L('holder_type', c.holder_type) || '') || dash}</dd></div>
+        <div><dt>איש קשר</dt><dd>${E ? inp('contact_name', 'איש קשר', 'maxlength="200"') : esc(c.contact_name) || dash}</dd></div>
+        <div><dt>טלפון</dt><dd>${E ? inp('phone', 'טלפון', 'inputmode="tel" dir="ltr" maxlength="60"') : tel(c.phone) || dash}</dd></div>
+        <div><dt>מייל</dt><dd>${E ? inp('email', 'מייל', 'type="email" dir="ltr" maxlength="200"') : c.email ? `<a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a> <button type="button" class="copy-btn" data-copy="${esc(c.email)}" title="העתקת כתובת המייל" aria-label="העתקת כתובת המייל">⧉</button>` : dash}</dd></div>
+      </dl>
+      <div class="sig-card-note"><span class="muted">הערות:</span> ${E ? `<textarea name="notes" rows="2" aria-label="הערות">${esc(c.notes || '')}</textarea>` : c.notes ? esc(c.notes) : dash}</div>
+      ${E ? `<div class="sig-actions inplace-actions"><button class="primary" type="submit">שמירה</button> <button type="button" data-act="cancel">ביטול</button>${canDel ? ' <button type="button" class="link danger" data-act="delete">מחיקת איש הקשר</button>' : ''}</div>` : ''}`;
+  }
+  // שמירת איש קשר מתוך טופס (הטופס "חדש" או הפרטים שנערכים במקום)
+  async function saveContact(el, c) {
+    const raw = c ? data._db.holders.find(h => h.id === c.id) : {};
+    const row = { ...raw };
+    ['name', 'holder_type', 'contact_name', 'phone', 'email', 'notes'].forEach(k => { row[k] = el.elements[k].value.trim() || null; });
+    if (!row.name) return;
+    const dup = data.holders().find(h => h.id !== row.id && norm(h.name) === norm(row.name));
+    if (dup && !c) { ui.toast('כבר קיים איש קשר בשם הזה', 'err'); openId = dup.id; render(); return; }
+    const btn = el.querySelector('button[type=submit]'); btn.disabled = true;
+    try { const saved = await data.saveHolder(row); openId = saved.id; editCard.hidden = true; ui.toast('נשמר'); render(); }
+    catch (err) { ui.toast('השמירה נכשלה: ' + (err.message || err), 'err'); btn.disabled = false; }
+  }
   function render() {
     const all = build(), f = Object.fromEntries(new FormData(form));
     const q = norm(f.q).trim();
@@ -98,12 +126,7 @@
           <span class="pill ${nAssets(c) ? 'info' : ''}">${nAssets(c) === 1 ? 'נכס אחד' : nAssets(c) + ' נכסים'}</span>
         </button>
         ${open ? `<div class="contact-body">
-          <dl class="sig-kv">
-            <div><dt>איש קשר</dt><dd>${esc(c.contact_name) || '<span class="muted">—</span>'}</dd></div>
-            <div><dt>טלפון</dt><dd>${tel(c.phone) || '<span class="muted">—</span>'}</dd></div>
-            <div><dt>מייל</dt><dd>${c.email ? `<a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a> <button type="button" class="copy-btn" data-copy="${esc(c.email)}" title="העתקת כתובת המייל" aria-label="העתקת כתובת המייל">⧉</button>` : '<span class="muted">—</span>'}</dd></div>
-          </dl>
-          ${c.notes ? `<p class="sig-card-note"><span class="muted">הערות:</span> ${esc(c.notes)}</p>` : ''}
+          <form class="inplace" data-cedit autocomplete="off">${detailsHtml(c, false)}</form>
           ${c.current.length || !c.linked.length ? `<h3>נכסים שמחזיק היום</h3>
           ${c.current.length ? `<ul class="links">${c.current.map(assetLine).join('')}</ul>` : '<p class="empty">לא מחזיק כרגע בנכס</p>'}` : ''}
           ${c.linked.length ? '<h3>נכסים משויכים (לא כמחזיק)</h3>' : ''}
@@ -115,12 +138,13 @@
             <input name="role" data-combo="${esc(JSON.stringify(data.contactRoles()))}" placeholder="תפקיד מול הנכס" value="${esc(L('holder_type', c.holder_type) === 'יזם' ? 'יזם' : '')}" maxlength="80" aria-label="תפקיד מול הנכס">
             <button type="submit" class="primary">שמירה</button><button type="button" data-closelink>ביטול</button></form>` : ''}
           ${c.past.length ? `<details class="more"><summary>נכסים שהחזיק בעבר (${c.past.length})</summary><ul class="links">${c.past.map(assetLine).join('')}</ul></details>` : ''}
-          ${canEdit ? '<p class="sig-card-actions"><button type="button" class="primary" data-act="edit">✎ עריכה</button></p>' : ''}
         </div>` : ''}
       </article>`; }).join('')}</div>`;
     // טופס השיוך מוסתר עד שלוחצים "＋ שיוך לנכס"; כשהוא פתוח הוא במצב עריכה (צבע, Escape)
     results.querySelectorAll('[data-link]').forEach(lf => ui.watchEdit(lf, { save: () => lf.requestSubmit(),
       close: () => { lf.reset(); lf.hidden = true; lf.previousElementSibling.hidden = false; } }));
+    results.querySelectorAll('[data-cedit]').forEach(cf => { const c = shown.find(x => x.id === cf.closest('.contact').dataset.id);
+      ui.watchEdit(cf, { cls: 'is-editing', save: () => cf.requestSubmit(), close: () => { cf.innerHTML = detailsHtml(c, false); cf.classList.remove('is-editing'); } }); });
   }
 
   form.addEventListener('input', render);
@@ -145,11 +169,24 @@
     if (ol) { const lf = ol.closest('.contact-body').querySelector('[data-link]'); lf.hidden = false; ol.parentElement.hidden = true; lf.elements.asset.focus(); return; }
     if (e.target.closest('[data-closelink]')) { ui.leaveEdit(); return; }
     if (e.target.closest('[data-link]')) return;
-    if (e.target.closest('[data-act=edit]')) { openEdit(build().find(c => c.id === art.dataset.id)); return; }
+    const cf = e.target.closest('[data-cedit]');
+    if (cf) {
+      const c = shown.find(x => x.id === art.dataset.id), act = e.target.closest('[data-act]');
+      if (!act) return;
+      if (act.dataset.act === 'edit' && canEdit) { cf.innerHTML = detailsHtml(c, true); cf.classList.add('is-editing'); cf.elements.name.focus(); }
+      else if (act.dataset.act === 'cancel') ui.leaveEdit();
+      else if (act.dataset.act === 'delete') {
+        if (!act.dataset.sure) { act.dataset.sure = '1'; act.textContent = 'ללחוץ שוב לאישור המחיקה'; return; }
+        data.deleteHolder(c.id).then(() => { openId = ''; ui.toast('נמחק'); render(); }, err => ui.toast('המחיקה נכשלה: ' + (err.message || err), 'err'));
+      }
+      return;
+    }
     if (!e.target.closest('.contact-head')) return;
     openId = openId === art.dataset.id ? '' : art.dataset.id; render();
   });
   results.addEventListener('submit', async e => {
+    const cf = e.target.closest('[data-cedit]');
+    if (cf) { e.preventDefault(); if (cf.classList.contains('is-editing')) await saveContact(cf, shown.find(x => x.id === cf.closest('.contact').dataset.id)); return; }
     const lf = e.target.closest('[data-link]'); if (!lf) return;
     e.preventDefault();
     const holderId = lf.closest('.contact').dataset.id, num = lf.elements.asset.value.trim();
@@ -179,19 +216,7 @@
   if (canEdit) { const nb = document.getElementById('newBtn'); nb.hidden = false; nb.onclick = () => openEdit(null); }
   ui.watchEdit(editCard, { save: () => ef.requestSubmit(), close: () => { editCard.hidden = true; } });
   document.getElementById('cancelEdit').onclick = ui.leaveEdit;
-  ef.addEventListener('submit', async e => {
-    e.preventDefault();
-    const raw = editing ? data._db.holders.find(h => h.id === editing.id) : {};
-    const row = { ...raw };
-    ['name', 'holder_type', 'contact_name', 'phone', 'email', 'notes'].forEach(k => { row[k] = ef.elements[k].value.trim() || null; });
-    if (!row.name) return;
-    const dup = data.holders().find(h => h.id !== row.id && norm(h.name) === norm(row.name));
-    if (dup && !editing) { ui.toast('כבר קיים איש קשר בשם הזה', 'err'); openId = dup.id; render(); return; }
-    const btn = ef.querySelector('button[type=submit]'); btn.disabled = true;
-    try { const saved = await data.saveHolder(row); openId = saved.id; editCard.hidden = true; ui.toast('נשמר'); render(); }
-    catch (err) { ui.toast('השמירה נכשלה: ' + (err.message || err), 'err'); }
-    btn.disabled = false;
-  });
+  ef.addEventListener('submit', e => { e.preventDefault(); saveContact(ef, editing); });
   del.onclick = async () => {
     if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'ללחוץ שוב לאישור המחיקה'; return; }
     try { await data.deleteHolder(editing.id); editCard.hidden = true; openId = ''; ui.toast('נמחק'); render(); }

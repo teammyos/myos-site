@@ -453,3 +453,27 @@ form.rent-contract.editing-card .sig-card-head strong::after { content: "✎ מ�
 form.rent-contract.editing-card .view-only { display: none; }
 .rent-actions { margin-top: 12px; }
 form.rent-contract .sig-card-head { min-height: 36px; }
+
+/* עריכה במקום בכרטיסייה שנפתחת מתחת לשורה (מעקב חתימות, הקצאות) ובכרטיס איש קשר */
+form.sig-card .sig-card-head, form.inplace .sig-card-head { min-height: 36px; }
+form.sig-card dl.sig-kv dd, form.inplace dl.sig-kv dd { min-height: 32px; display: flex; align-items: center; }
+form.sig-card dl.sig-kv.editing dd :is(input, select, .combo-btn), form.inplace dl.sig-kv.editing dd :is(input, select, .combo-btn) { width: 100%; box-sizing: border-box; height: 32px; font: inherit; padding: 5px 8px; margin: 0; }
+form.sig-card textarea, form.inplace textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; }
+form.sig-card.editing-card { background: #fffdf5; border-color: #ecd9a8; border-inline-start-color: var(--gold); }
+form.sig-card.editing-card .view-only, form.inplace.editing-card .view-only { display: none; }
+form.sig-card.editing-card .sig-card-head strong::after { content: "✎ מצב עריכה · Esc ליציאה"; font-size: 12px; font-weight: 400; color: #8a6a12; background: #fff4d6; border-radius: 10px; padding: 2px 9px; margin-inline-start: 10px; }
+.inplace-actions { margin-top: 12px; }
+form.inplace { border: 1px solid transparent; border-inline-start: 3px solid transparent; border-radius: 10px; padding: 8px 12px 10px; margin: 6px -12px 0; }
+form.inplace.editing-card { background: #fffdf5; border-color: #ecd9a8; border-inline-start-color: var(--gold); }
+form.inplace.editing-card .sig-card-head strong::after { content: "✎ מצב עריכה · Esc ליציאה"; font-size: 12px; font-weight: 400; color: #8a6a12; background: #fff4d6; border-radius: 10px; padding: 2px 9px; margin-inline-start: 10px; }
+/* תמורה ציבורית – עריכה במקום: אותן שורות, הערך הופך לתיבה */
+form.cons-form dl.fields dd { min-height: 30px; }
+form.cons-form dl.fields.editing dd :is(input, select, .combo-btn, textarea) { box-sizing: border-box; font: inherit; padding: 4px 8px; margin: 0; max-width: 100%; }
+form.cons-form dl.fields.editing dd > :is(input, select, .combo-btn, textarea) { width: min(100%, 420px); }
+form.cons-form dl.fields.editing dd > textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+form.cons-form .pair { display: inline-flex; gap: 8px; align-items: center; }
+form.cons-form .pair :is(select, .combo-btn) { width: 130px; }
+form.cons-form .pair input { width: 170px; }
+form.cons-form .quad { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+form.cons-form .quad label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
+form.cons-form .quad input { width: 110px; }
