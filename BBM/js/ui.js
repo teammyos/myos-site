@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const param = name => new URLSearchParams(location.search).get(name);
   // גרסת האתר: מוצמדת לקישורים פנימיים, כדי שהדפדפן לא יציג דף ישן מהזיכרון אחרי עדכון
-  const VERSION = '20261213a';
+  const VERSION = '20261213b';
   const withV = url => url + (url.includes('?') ? '&' : '?') + 'v=' + VERSION;
   // קישור חזרה לרשימת הנכסים – עם החיפוש והסינון האחרונים
   function listUrl(base = '') {
@@ -94,14 +94,18 @@
   function leaveEdit() {
     const e = editing; if (!e) return;
     if (!document.contains(e.card)) { editing = null; return; }
-    if (e.dirty) askLeave(e.save, e.close); else e.close();
+    const done = () => { e.close(); if (editing === e && !document.contains(e.card)) editing = null; };
+    if (e.dirty) askLeave(e.save, done); else done();
   }
-  function watchEdit(card, { save, close, page = false }) {
+  // cls: לטופס שמוצג תמיד ונכנס לעריכה במקום (אותם שדות הופכים לתיבות) – מצב העריכה נקבע לפי המחלקה הזו ולא לפי hidden.
+  function watchEdit(card, { save, close, page = false, cls = '' }) {
     const on = () => { editing = { card, save, close, dirty: false }; card.classList.add('editing-card'); if (page) document.body.classList.add('page-editing'); };
     const off = () => { if (editing && editing.card === card) editing = null; card.classList.remove('editing-card'); };
     ['input', 'change'].forEach(t => card.addEventListener(t, e => { if (editing && editing.card === card && e.isTrusted) editing.dirty = true; }));
-    new MutationObserver(() => (card.hidden ? off() : on())).observe(card, { attributes: true, attributeFilter: ['hidden'] });
-    if (!card.hidden) on();
+    const active = () => cls ? card.classList.contains(cls) : !card.hidden;
+    new MutationObserver(() => { const a = active(), was = !!(editing && editing.card === card); if (a && !was) on(); else if (!a && (was || card.classList.contains('editing-card'))) off(); })
+      .observe(card, { attributes: true, attributeFilter: [cls ? 'class' : 'hidden'] });
+    if (active()) on();
   }
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !editing || document.querySelector('dialog[open]') || document.querySelector('.combo-pop')) return;
