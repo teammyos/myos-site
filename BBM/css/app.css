@@ -494,3 +494,8 @@ details.fb-notes[open] > summary .fb-note-chip { border-style: dashed; }
 .fb-notes-grid .f { margin: 0; font-size: 13px; }
 .fb-notes-grid .fmt-bar { display: block; min-height: 26px; margin: 4px 0; }
 @media (max-width: 700px) { .fb-notes-grid { grid-template-columns: 1fr; } .fb-note-chip { max-width: 100%; } }
+
+/* כפתור הפעולה הראשי של הדף – מתחת לכותרת, בצד שבו מתחילים לקרוא */
+.head-cta { margin: 12px 0 0; }
+.head-cta .btn, .head-cta button { font-size: 15px; padding: 9px 18px; }
+details.fb-notes.editing-card { background: #fffdf5; border: 1px solid #ecd9a8; border-radius: 10px; padding: 8px 10px; }

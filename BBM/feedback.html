@@ -8,14 +8,14 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261213f">
+<link rel="stylesheet" href="css/app.css?v=20261213g">
 </head>
 <body>
 <main>
   <div class="page-head">
     <div><h1>שיפורים, הערות ותקלות</h1>
-    <p class="sub">חסר משהו? משהו לא נוח או לא עובד? כתבו כאן, והפנייה תגיע למנהל המערכת.</p></div>
-    <div class="actions"><button class="primary" type="button" id="newFbBtn">＋ פנייה חדשה</button></div>
+    <p class="sub">חסר משהו? משהו לא נוח או לא עובד? כתבו כאן, והפנייה תגיע למנהל המערכת.</p>
+    <p class="head-cta"><button class="primary" type="button" id="newFbBtn">＋ פנייה חדשה</button></p></div>
   </div>
 
   <form class="card fb-form" id="fbForm" autocomplete="off" hidden>
@@ -39,12 +39,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261213f"></script>
-<script src="js/vendor/supabase.umd.js?v=20261213f"></script>
-<script src="js/lookups.js?v=20261213f"></script>
-<script src="js/demo-data.js?v=20261213f"></script>
-<script src="js/data.js?v=20261213f"></script>
-<script src="js/ui.js?v=20261213f"></script>
+<script src="js/config.js?v=20261213g"></script>
+<script src="js/vendor/supabase.umd.js?v=20261213g"></script>
+<script src="js/lookups.js?v=20261213g"></script>
+<script src="js/demo-data.js?v=20261213g"></script>
+<script src="js/data.js?v=20261213g"></script>
+<script src="js/ui.js?v=20261213g"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -250,10 +250,15 @@
     // תיבות ההערה גדלות לפי הטקסט (Enter פותח שורה חדשה)
     list.querySelectorAll('textarea.auto-grow').forEach(t => { const fit = () => { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; t.addEventListener('input', fit); fit(); });
     // ההערות סגורות כברירת מחדל; כשפותחים – מתאימים את גובה התיבות, וזוכרים מה פתוח גם אחרי שמירה
-    list.querySelectorAll('details.fb-notes').forEach(d => d.addEventListener('toggle', () => {
-      const id = d.closest('.fb-item').dataset.id; if (d.open) openNotes.add(id); else openNotes.delete(id);
-      d.querySelectorAll('textarea.auto-grow').forEach(t => t.dispatchEvent(new Event('input')));
-    }));
+    // הערות פתוחות הן "מצב עריכה": Escape סוגר אותן חזרה למצב המצומצם, ושואל אם לשמור כששונה משהו
+    list.querySelectorAll('details.fb-notes').forEach(d => {
+      const it = d.closest('.fb-item'), id = it.dataset.id;
+      const orig = () => d.querySelectorAll('textarea').forEach(t => { t.value = t.defaultValue; });
+      ui.watchEdit(d, { cls: 'is-open', save: () => it.querySelector('[data-save]').click(), close: () => { orig(); openNotes.delete(id); d.open = false; } });
+      const sync = () => { d.classList.toggle('is-open', d.open); if (d.open) openNotes.add(id); else openNotes.delete(id); };
+      d.addEventListener('toggle', () => { sync(); d.querySelectorAll('textarea.auto-grow').forEach(t => { const h = t.value; t.dispatchEvent(new Event('input')); t.value = h; }); });
+      sync();
+    });
   }
 
   document.getElementById('list').addEventListener('click', async e => {
@@ -280,6 +285,13 @@
     if (!error && inner) ({ error } = await sb.from('feedback_internal').upsert({ feedback_id: item.dataset.id, note: inner.value.trim() || null }));
     b.disabled = false;
     if (error) ui.toast('השמירה נכשלה: ' + error.message, 'err'); else { ui.toast('נשמר'); load(); }
+  });
+
+  // Escape כשנשארו הערות פתוחות בפניות אחרות (בלי שינוי) – סוגר גם אותן
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+    const open = [...document.querySelectorAll('details.fb-notes[open]')]; if (!open.length) return;
+    e.preventDefault(); open.forEach(d => { d.open = false; });
   });
 
   load();
