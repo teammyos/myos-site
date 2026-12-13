@@ -481,7 +481,8 @@ form.cons-form .quad input { width: 110px; }
 /* פניות – אזור המנהל מצומצם: סטטוס ושמירה בשורה אחת; ההערות סגורות ונפתחות בלחיצה, זו לצד זו */
 .fb-admin { align-items: center; }
 .fb-admin > label.f { display: flex; align-items: center; gap: 8px; margin: 0; }
-details.fb-notes { flex: 1 1 100%; }
+details.fb-notes { flex: 1 1 320px; min-width: 0; }
+details.fb-notes[open] { flex-basis: 100%; }
 details.fb-notes > summary { display: flex; gap: 10px; flex-wrap: wrap; cursor: pointer; list-style: none; }
 details.fb-notes > summary::-webkit-details-marker { display: none; }
 .fb-note-chip { display: inline-flex; align-items: baseline; gap: 4px; max-width: 48%; padding: 4px 12px; border: 1px solid var(--line); border-radius: 16px; font-size: 13px; color: var(--muted); background: var(--surface); white-space: nowrap; }
