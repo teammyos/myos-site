@@ -15,6 +15,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;border-radius:20px;padding:7px 14px}
 button:hover{background:var(--hover)}
 button.pri{background:var(--acc);color:#fff}button.pri:hover{background:#0842a0}
+#am_ok:disabled{background:#c5cad3;color:#fff;cursor:default}.amr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.amr input[type=email]{flex:2;min-width:0}.amr input[type=text]{flex:1;min-width:0}.amr input.bad{border-color:var(--red);background:var(--red-bg)}
 button.out{border:1px solid var(--line);background:#fff}
 button.sm{padding:4px 10px;font-size:13px;white-space:nowrap}
 button.danger{color:var(--red)}
@@ -1120,6 +1121,45 @@ function newSpaceDialog() {
     $('#ok', dlg).onclick = async () => { const n = $('#ns_n', dlg).value.trim(); if (!n) return; closeDialog(); S.space = await call('create_space', { p_name: n, p_visibility: v }); render(); };
   });
 }
+// הוספת חברים למרחב (פנייה 51): חלון עם שורה לכל חבר (מייל + שם), "+" לשורה נוספת, ושמירה אחת לכולם.
+function addMembersDialog(id) {
+  const MAX = 10, EM = /^[^@\s]+@[^@\s]+\.[^@\s]+$/; let rows = [{ e: '', n: '' }]; const bad = new Set();
+  dialog(`<h2>הוספת חברים למרחב</h2><p>${esc(spaceOf(id).name)} · לכל חבר כותבים את כתובת המייל שלו, ושם אם רוצים. יישלח אליו מייל.</p>
+    <div id="am_rows"></div><button class="sm" id="am_add" style="color:var(--acc)" title="שורה לחבר נוסף">＋ חבר נוסף</button>
+    <small style="display:block;margin-top:8px;color:var(--mut);font-size:12px">שם שתכתוב כאן יוצג במרחב במקום השם מהחשבון שלו (למשל מגוגל).</small>
+    <div class="btns"><button class="pri" id="am_ok" disabled>שמור</button><button id="no">ביטול</button></div>`, dlg => {
+    const box = $('#am_rows', dlg), ok = $('#am_ok', dlg), addB = $('#am_add', dlg);
+    const sync = () => { ok.disabled = !rows.some(r => r.e.trim()); addB.style.display = rows.length >= MAX ? 'none' : ''; };
+    const draw = focus => { box.innerHTML = rows.map((r, i) => `<div class="amr"><input type="email" data-e="${i}" value="${esc(r.e)}" placeholder="name@example.com" class="${bad.has(i) ? 'bad' : ''}"><input type="text" data-n="${i}" value="${esc(r.n)}" placeholder="שם (רשות)" maxlength="80">${rows.length > 1 ? `<button class="sm" data-x="${i}" title="הסר את השורה">✕</button>` : ''}</div>`).join(''); sync();
+      if (focus != null) { const x = box.querySelector(`[data-e="${focus}"]`); if (x) x.focus(); } };
+    box.oninput = e => { const t = e.target; if (t.dataset.e != null) { rows[+t.dataset.e].e = t.value; bad.delete(+t.dataset.e); t.classList.remove('bad'); } else if (t.dataset.n != null) rows[+t.dataset.n].n = t.value; sync(); };
+    box.onclick = e => { const x = e.target.closest('[data-x]'); if (x) { rows.splice(+x.dataset.x, 1); bad.clear(); draw(); } };
+    box.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!ok.disabled) ok.click(); } };
+    addB.onclick = () => { if (rows.length < MAX) { rows.push({ e: '', n: '' }); draw(rows.length - 1); } };
+    $('#no', dlg).onclick = () => spaceDialog(id);
+    ok.onclick = async () => {
+      bad.clear(); rows.forEach((r, i) => { if (r.e.trim() && !EM.test(r.e.trim())) bad.add(i); });
+      if (bad.size) { draw(); return toast(bad.size === 1 ? 'כתובת מייל אחת לא תקינה. תקן אותה ושמור שוב' : 'יש כתובות מייל לא תקינות. תקן אותן ושמור שוב'); }
+      const seen = new Set(), todo = rows.map(r => ({ e: r.e.trim().toLowerCase(), n: r.n.trim() })).filter(r => r.e && !seen.has(r.e) && seen.add(r.e));
+      const wasP = new Set(S.people.filter(p => p.space_id === id && p.active && p.user_id).map(p => p.id)), wasI = new Set(S.invites.filter(i => i.space_id === id).map(i => String(i.email).toLowerCase()));
+      ok.disabled = true; ok.textContent = 'שומר…'; let added = 0, was = 0, again = 0, why = ''; const failed = [];
+      for (let i = 0; i < todo.length; i++) { const r = todo[i];
+        try { const pid = await api.rpc('add_member', Object.assign({ p_space: id, p_email: r.e }, r.n ? { p_name: r.n } : {}));
+          if (pid) wasP.has(pid) ? was++ : added++; else wasI.has(r.e) ? again++ : added++; }
+        catch (x) { why = errMsg(x); if (why === ERR.too_many_invites) { failed.push(...todo.slice(i)); break; } failed.push(r); } }
+      await refresh().catch(() => {});
+      const parts = [];
+      if (added) parts.push(!was && !again && !failed.length ? 'נשלחו מיילים לחברים שנוספו' : added === 1 ? 'נוסף חבר אחד, ונשלח אליו מייל' : `נוספו ${added} חברים, ונשלחו אליהם מיילים`);
+      if (was) parts.push(was === 1 ? 'אחד כבר היה חבר במרחב' : `${was} כבר היו חברים במרחב`);
+      if (again) parts.push(again === 1 ? 'לאחד כבר נשלחה הזמנה קודם' : `ל-${again} כבר נשלחה הזמנה קודם`);
+      if (failed.length) parts.push((failed.length === 1 ? 'אחד לא נוסף' : `${failed.length} לא נוספו`) + ': ' + why);
+      toast(parts.join('. '));
+      if (!failed.length) return spaceDialog(id);
+      rows = failed.map(r => ({ e: r.e, n: r.n })); bad.clear(); rows.forEach((r, i) => bad.add(i)); ok.textContent = 'שמור'; draw();
+    };
+    draw(0);
+  });
+}
 function spaceDialog(id) {
   const s = spaceOf(id), mgr = iManage(id);
   const draw = () => dialog(`<h2>${esc(spaceOf(id).name)}</h2><p>${spaceOf(id).visibility === 'restricted' ? '🔒 מרחב מוגבל: חבר רואה רק מה שקשור אליו' : 'מרחב פתוח: כל חבר רואה הכול'}</p>
@@ -1129,7 +1169,7 @@ function spaceDialog(id) {
         ${mgr && m && p.user_id && p.user_id !== S.me ? `<button class="sm" data-role="${p.user_id}" data-to="${m.role === 'manager' ? 'member' : 'manager'}" title="${m.role === 'manager' ? 'יישאר חבר במרחב, בלי סמכויות ניהול' : 'יוכל להוסיף ולהסיר חברים, לנהל פרויקטים ולראות את כל המשימות במרחב'}">${m.role === 'manager' ? 'הפוך לחבר' : 'הפוך למנהל'}</button>` : ''}
         ${mgr && p.user_id && p.user_id !== S.me ? `<button class="sm" data-rm="${p.user_id}">הסר</button>` : ''}</div>`; }).join('')}
     ${mgr ? S.invites.filter(i => i.space_id === id).map(i => `<div class="ppl"><span>${esc(i.name ? i.name + ' · ' + i.email : i.email)}</span><small style="color:var(--mut)">נשלחה הזמנה, עוד לא נכנס</small><span class="sp"></span><button class="sm" data-ci="${esc(i.email)}">בטל הזמנה</button></div>`).join('') : ''}
-    ${mgr ? `<div class="f"><label>הוספת חבר לפי כתובת המייל שלו (יישלח אליו מייל הזמנה)</label><div style="display:flex;gap:6px;flex-wrap:wrap"><input type="email" id="sm_e" placeholder="name@example.com" style="flex:2;min-width:170px"><input type="text" id="sm_n" placeholder="שם (רשות)" maxlength="80" style="flex:1;min-width:120px" title="השם שיוצג במרחב. אם נשאר ריק, יוצג השם מהחשבון שלו"><button class="out sm" id="sm_ok">הוסף</button></div><small style="display:block;margin-top:4px;color:var(--mut);font-size:12px">שם שתכתוב כאן יוצג במרחב במקום השם מהחשבון שלו (למשל מגוגל).</small></div>` : ''}
+    ${mgr ? `<div class="f"><button class="out" id="sm_open" title="הוספת חבר אחד או כמה, לפי כתובת המייל. יישלח אליהם מייל">＋ הוספת חבר</button></div>` : ''}
     <div class="f"><label>הוספת גורם בלי חשבון (ספק, רשות, יועץ)</label><div style="display:flex;gap:6px"><input type="text" id="sp_n"><button class="out sm" id="sp_ok">הוסף</button></div></div>
     <div class="f"><label>פרויקט חדש</label><div style="display:flex;gap:6px"><input type="text" id="pj_n"><button class="out sm" id="pj_ok">הוסף</button></div></div>
     ${mgr ? `<div class="f"><label>שם המרחב</label><div style="display:flex;gap:6px"><input type="text" id="sn_n" value="${esc(spaceOf(id).name)}" maxlength="80"><button class="out sm" id="sn_ok">שמור שם</button></div></div>` : ''}
@@ -1139,7 +1179,7 @@ function spaceDialog(id) {
     const go = async (fn, a) => { try { await call(fn, a); } catch (e) {} draw(); };
     $('#no', dlg).onclick = closeDialog;
     const on = (i, f) => { const x = $(i, dlg); if (x) x.onclick = f; };
-    on('#sm_ok', async () => { const e = $('#sm_e', dlg).value.trim(); if (!e) return; try { const nm = $('#sm_n', dlg).value.trim(); const r = await call('add_member', Object.assign({ p_space: id, p_email: e }, nm ? { p_name: nm } : {})); toast(r ? 'נוסף למרחב, ונשלח אליו מייל על כך' : 'נשלח אליו מייל הזמנה. כשייכנס עם חשבון המייל הזה, יצורף למרחב לבד'); } catch (x) {} draw(); });
+    on('#sm_open', () => addMembersDialog(id));
     dlg.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => go('cancel_invite', { p_space: id, p_email: b.dataset.ci }));
     on('#sp_ok', () => { const n = $('#sp_n', dlg).value.trim(); if (n) go('add_person', { p_space: id, p_name: n }); });
     on('#pj_ok', () => { const n = $('#pj_n', dlg).value.trim(); if (n) go('create_project', { p_space: id, p_name: n }); });
