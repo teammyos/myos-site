@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>הקצאות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261210g">
+<link rel="stylesheet" href="css/app.css?v=20261213a">
 </head>
 <body>
 <div class="band">
@@ -54,12 +54,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261210g"></script>
-<script src="js/vendor/supabase.umd.js?v=20261210g"></script>
-<script src="js/lookups.js?v=20261210g"></script>
-<script src="js/demo-data.js?v=20261210g"></script>
-<script src="js/data.js?v=20261210g"></script>
-<script src="js/ui.js?v=20261210g"></script>
+<script src="js/config.js?v=20261213a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261213a"></script>
+<script src="js/lookups.js?v=20261213a"></script>
+<script src="js/demo-data.js?v=20261213a"></script>
+<script src="js/data.js?v=20261213a"></script>
+<script src="js/ui.js?v=20261213a"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -80,7 +80,9 @@
     { k: 'total_area', t: 'שטח כולל (עמודה בלי כותרת באקסל)', card: true }, { k: 'notes', t: 'הערות', type: 'area', card: true },
   ];
   const off = r => r.status === 'invalid';
-  const statusText = r => off(r) ? 'לא תקפה' : 'תקפה';
+  // תוקף: מסומנות רק הקצאות שהוחלט שאינן תקפות. כל השאר עוד לא נבדקו (במסד הערך 'active'), ולכן השדה מוצג ריק.
+  // "תקפה" פירושו שיש הסכם, אישור מועצה ואישור משרד הפנים – לא מסמנים כך באופן גורף.
+  const statusText = r => off(r) ? 'לא תקפה' : '';
   const show = (r, f) => r[f.k] == null ? '' : String(r[f.k]);
 
   async function load() {
@@ -99,7 +101,7 @@
   const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳]/g, '');
   const columns = (full = false) => [
     ...FIELDS.filter(f => full || !f.card).map(f => ({ title: full ? f.t : f.lt || f.t, value: r => show(r, f), cls: f.num ? 'num' : '' })),
-    { title: 'תוקף', value: statusText, html: r => `<span class="pill ${off(r) ? 'bad' : 'ok'}">${statusText(r)}</span>` },
+    { title: 'תוקף', value: statusText, html: r => off(r) ? '<span class="pill bad">לא תקפה</span>' : '' },
     ...(full ? [{ title: 'לפי איזו החלטה אינה תקפה', value: r => r.invalid_decision || '' }, { title: 'צבע השורה באקסל', value: r => r.source_color || '' },
       { title: 'נרשם על ידי', value: r => r.import_source_row ? 'יובא מהאקסל' : r.created_by_name }] : []),
   ];
@@ -113,7 +115,7 @@
   function render() {
     const f = Object.fromEntries(new FormData(form));
     const nOff = all.filter(off).length;
-    document.getElementById('statusChips').innerHTML = [['', 'הכול', all.length], ['active', 'תקפות', all.length - nOff], ['invalid', 'לא תקפות', nOff]].map(([v, t, n]) =>
+    document.getElementById('statusChips').innerHTML = [['', 'הכול', all.length], ['invalid', 'לא תקפות', nOff], ['active', 'לא נבדקו', all.length - nOff]].map(([v, t, n]) =>
       `<button type="button" class="chip" data-status="${v}" aria-pressed="${v === (f.status || '')}">${t} <span class="n">${n}</span></button>`).join('');
     fillSel('agrSel', 'agreement'); fillSel('purSel', 'purpose');
     const agr = document.getElementById('agrSel').value, pur = document.getElementById('purSel').value;
@@ -158,7 +160,7 @@
       return `<label class="${cls}">${f.t}<input name="${name}" value="${esc(cur == null ? '' : cur)}"${f.req ? ' required' : ''}${f.num ? ' dir="ltr"' : ''}${f.list ? ` list="l_${f.k}"` : ''}>
         ${f.list ? `<datalist id="l_${f.k}">${lists(f.k).map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}</label>`;
     }).join('') +
-      `<label class="f">תוקף ההקצאה<select name="f_status"><option value="active"${off(v) ? '' : ' selected'}>תקפה</option><option value="invalid"${off(v) ? ' selected' : ''}>לא תקפה</option></select></label>
+      `<label class="f">תוקף ההקצאה<select name="f_status"><option value="active"${off(v) ? '' : ' selected'}>לא נבדק</option><option value="invalid"${off(v) ? ' selected' : ''}>לא תקפה</option></select></label>
        <label class="f grow">לפי איזו החלטה אינה תקפה<input name="f_invalid_decision" value="${esc(v.invalid_decision || '')}" placeholder="למשל: החלטת מועצה מיום…"></label>`;
     document.getElementById('deleteBtn').hidden = !(r && isAdmin);
     document.getElementById('editMeta').textContent = r ? `${r.import_source_row ? 'יובא מהאקסל' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}` : 'השם שלך והתאריך נרשמים אוטומטית.';
@@ -177,7 +179,7 @@
   function openDetail(tr) {
     const r = all.find(x => x.id === tr.dataset.id); if (!r) return;
     const items = FIELDS.filter(f => f.type !== 'area').map(f => [f.t, show(r, f)]);
-    items.push(['תוקף', statusText(r)]);
+    items.push(['תוקף', statusText(r) || 'לא נבדק']);
     if (off(r)) items.push(['לפי איזו החלטה אינה תקפה', r.invalid_decision || 'עוד לא נרשם']);
     const meta = `${r.import_source_row ? 'יובא מהאקסל (שורה ' + r.import_source_row + ')' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleDateString('he-IL')}${r.source_color ? ' · צבע באקסל: ' + r.source_color : ''}`;
     const row = document.createElement('tr'); row.className = 'sig-detail';
