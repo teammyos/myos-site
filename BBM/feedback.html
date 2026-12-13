@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261213e">
+<link rel="stylesheet" href="css/app.css?v=20261213f">
 </head>
 <body>
 <main>
@@ -39,12 +39,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261213e"></script>
-<script src="js/vendor/supabase.umd.js?v=20261213e"></script>
-<script src="js/lookups.js?v=20261213e"></script>
-<script src="js/demo-data.js?v=20261213e"></script>
-<script src="js/data.js?v=20261213e"></script>
-<script src="js/ui.js?v=20261213e"></script>
+<script src="js/config.js?v=20261213f"></script>
+<script src="js/vendor/supabase.umd.js?v=20261213f"></script>
+<script src="js/lookups.js?v=20261213f"></script>
+<script src="js/demo-data.js?v=20261213f"></script>
+<script src="js/data.js?v=20261213f"></script>
+<script src="js/ui.js?v=20261213f"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -202,7 +202,7 @@
         ${isAdmin ? `<div class="fb-admin">
             <label class="f">סטטוס<select data-k="status">${STATUS.map(([v, t]) => `<option value="${v}"${v === r.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
             <button type="button" data-save>שמירה</button>
-            <details class="fb-notes full"${openNotes.has(r.id) ? ' open' : ''}>
+            <details class="fb-notes"${openNotes.has(r.id) ? ' open' : ''}>
               <summary>
                 <span class="fb-note-chip${r.admin_note ? ' has' : ''}" title="${TIP_NOTE}">💬 הערת מנהל${r.admin_note ? `: <span class="pv">${esc(r.admin_note.replace(/\*\*/g, ''))}</span>` : ''}</span>
                 <span class="fb-note-chip${internal.get(r.id) ? ' has' : ''}" title="${TIP_INT}">🔒 הערות פנימיות${internal.get(r.id) ? `: <span class="pv">${esc(internal.get(r.id))}</span>` : ''}</span>
