@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261213g">
+<link rel="stylesheet" href="css/app.css?v=20261214a">
 </head>
 <body>
 <main>
@@ -39,12 +39,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20261213g"></script>
-<script src="js/vendor/supabase.umd.js?v=20261213g"></script>
-<script src="js/lookups.js?v=20261213g"></script>
-<script src="js/demo-data.js?v=20261213g"></script>
-<script src="js/data.js?v=20261213g"></script>
-<script src="js/ui.js?v=20261213g"></script>
+<script src="js/config.js?v=20261214a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261214a"></script>
+<script src="js/lookups.js?v=20261214a"></script>
+<script src="js/demo-data.js?v=20261214a"></script>
+<script src="js/data.js?v=20261214a"></script>
+<script src="js/ui.js?v=20261214a"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -206,14 +206,17 @@
               <summary>
                 <span class="fb-note-chip${r.admin_note ? ' has' : ''}" title="${TIP_NOTE}">💬 הערת מנהל${r.admin_note ? `: <span class="pv">${esc(r.admin_note.replace(/\*\*/g, ''))}</span>` : ''}</span>
                 <span class="fb-note-chip${internal.get(r.id) ? ' has' : ''}" title="${TIP_INT}">🔒 הערות פנימיות${internal.get(r.id) ? `: <span class="pv">${esc(internal.get(r.id))}</span>` : ''}</span>
+                <span class="fb-notes-close">▲ סגירת ההערות (Esc)</span>
               </summary>
               <div class="fb-notes-grid">
-                <label class="f" title="${TIP_NOTE}">הערת מנהל · <strong>גלויה לשולח</strong>
+                <div class="fb-col" title="${TIP_NOTE}">
+                  <div class="fb-col-h">💬 הערת מנהל · <strong>גלויה לשולח</strong></div>
                   <span class="fmt-bar"><button type="button" data-bold title="הדגשה (Ctrl+B): מסמנים טקסט ולוחצים. טקסט מודגש נכתב בין שתי כוכביות, **כך**, ומוצג מודגש אצל השולח ובמייל."><strong>B</strong> הדגשה</button></span>
-                  <textarea data-k="admin_note" rows="3" class="auto-grow">${esc(r.admin_note || '')}</textarea></label>
-                <label class="f internal" title="${TIP_INT}">הערות פנימיות · <strong>רק מנהלים רואים</strong>
+                  <textarea data-k="admin_note" rows="3" class="auto-grow" aria-label="הערת מנהל, גלויה לשולח">${esc(r.admin_note || '')}</textarea></div>
+                <div class="fb-col internal" title="${TIP_INT}">
+                  <div class="fb-col-h">🔒 הערות פנימיות · <strong>רק מנהלים רואים</strong></div>
                   <span class="fmt-bar">&nbsp;</span>
-                  <textarea data-internal rows="3" class="auto-grow">${esc(internal.get(r.id) || '')}</textarea></label>
+                  <textarea data-internal rows="3" class="auto-grow" aria-label="הערות פנימיות, רק מנהלים רואים">${esc(internal.get(r.id) || '')}</textarea></div>
               </div>
             </details>
           </div>`
@@ -263,7 +266,7 @@
 
   document.getElementById('list').addEventListener('click', async e => {
     const bb = e.target.closest('[data-bold]');
-    if (bb) { e.preventDefault(); wrapBold(bb.closest('label').querySelector('textarea')); return; }
+    if (bb) { e.preventDefault(); wrapBold(bb.closest('.fb-col').querySelector('textarea')); return; }
     const ib = e.target.closest('[data-imgs]');
     if (ib) {   // טעינת התמונות של הפנייה רק כשמבקשים לראות
       const it = ib.closest('.fb-item'), box = it.querySelector('[data-imgbox]');

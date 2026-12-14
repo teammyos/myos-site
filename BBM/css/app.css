@@ -499,3 +499,16 @@ details.fb-notes[open] > summary .fb-note-chip { border-style: dashed; }
 .head-cta { margin: 12px 0 0; }
 .head-cta .btn, .head-cta button { font-size: 15px; padding: 9px 18px; }
 details.fb-notes.editing-card { background: #fffdf5; border: 1px solid #ecd9a8; border-radius: 10px; padding: 8px 10px; }
+
+/* הערות פתוחות: לכל תיבה כותרת ממורכזת מעליה, וקו מפריד בין הערת המנהל להערות הפנימיות */
+.fb-notes-close { display: none; font-size: 12px; color: var(--muted); margin-inline-start: auto; }
+details.fb-notes[open] > summary .fb-note-chip { display: none; }
+details.fb-notes[open] > summary .fb-notes-close { display: inline; }
+.fb-notes-grid { gap: 0; }
+.fb-col { padding: 0 14px; min-width: 0; }
+.fb-col:first-child { padding-inline-start: 0; }
+.fb-col + .fb-col { border-inline-start: 1px solid #e3d5ad; padding-inline-end: 0; }
+.fb-col-h { text-align: center; font-size: 13.5px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.fb-col textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 40px; overflow: hidden; }
+.fb-col.internal textarea { background: #f6f7f9; border-style: dashed; }
+@media (max-width: 700px) { .fb-col { padding: 0; } .fb-col + .fb-col { border-inline-start: 0; border-top: 1px solid #e3d5ad; margin-top: 12px; padding-top: 12px; } }
