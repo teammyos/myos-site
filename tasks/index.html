@@ -141,6 +141,12 @@ select.chip{width:auto;padding:3px 8px}
 main:has(> #det:not(.hid)) > #list{max-width:none}
 main.tight #det{width:100%;max-width:none}
 main.tight #rz{display:none!important}
+#detshade{display:none}
+body.detpop #detshade:not(.hid){display:block;position:fixed;inset:0;background:rgba(32,33,36,.72);z-index:37}
+body.detpop #det{position:fixed;top:4vh;inset-inline:0;margin-inline:auto;width:min(700px,calc(100vw - 32px));max-width:none;max-height:92vh;z-index:38;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:18px 22px 22px}
+body.detpop #rz{display:none!important}
+body.detpop main:has(> #det:not(.hid)) > #list:not(.full){max-width:760px}
+@media (max-width:700px){#d_mode{display:none}}
 main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod{display:none}
 #det{width:var(--detw,max(clamp(410px,43vw,640px),calc(100% - 774px)));max-width:calc(100% - 264px);flex:none;background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.08);padding:14px 18px 18px;position:sticky;top:0;max-height:calc(100vh - 28px);overflow:auto}
 #det .top{display:flex;align-items:center;gap:4px;margin:-4px -8px 4px}
@@ -221,7 +227,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
   <div id="demo" class="demo hid"></div>
   <div id="shade" class="hid" onclick="toggleSide(false)"></div>
   <aside id="side"></aside>
-  <main><section class="card" id="list"></section><section class="card hid" id="nod"></section><div id="rz" class="hid" title="גרירה משנה את הרוחב. לחיצה כפולה מחזירה לרוחב הרגיל"></div><section id="det" class="hid"></section></main>
+  <main><section class="card" id="list"></section><section class="card hid" id="nod"></section><div id="rz" class="hid" title="גרירה משנה את הרוחב. לחיצה כפולה מחזירה לרוחב הרגיל"></div><div id="detshade" class="hid"></div><section id="det" class="hid"></section></main>
 </div>
 <div id="toast" class="hid"></div>
 <div id="modal"></div>
@@ -435,7 +441,9 @@ function closeDialog() { $('#modal').innerHTML = ''; }
 function render() { renderSide(); renderList(); renderDet(); }
 // תפריט הצד: ☰ פותח ומצמצם. במצב מצומצם נשאר פס צר עם סמלים (כמו ב-Gmail). במסך צר התפריט הפתוח צף מעל, ולחיצה בחוץ מצמצמת.
 const narrow = () => window.matchMedia('(max-width:700px)').matches;
-const fitMain = () => { const mn = $('main'); if (mn) mn.classList.toggle('tight', mn.clientWidth < 700); };
+// איפה נפתחת משימה: חלון במרכז המסך (ברירת מחדל, ניסיון מ-14.12) או כרטיס בצד. כל משתמש בוחר בכפתור שבראש המשימה; נשמר בדפדפן.
+const detPop = () => { try { return localStorage.getItem('myos_detpop') !== '0'; } catch (e) { return true; } };
+const fitMain = () => { const mn = $('main'), pop = detPop() && !narrow(); document.body.classList.toggle('detpop', pop); if (mn) mn.classList.toggle('tight', !pop && mn.clientWidth < 700); };
 function toggleSide(on) { S.rail = on === undefined ? !S.rail : !on; try { localStorage.setItem('myos_rail', S.rail ? '1' : '0'); } catch (e) {} renderSide(); }
 function renderSide() {
   const open = S.board.filter(t => !t.deleted_at && inSpace(t));
@@ -858,14 +866,14 @@ function cmBind(t, d, el) {
 function renderDet() {
   const el = $('#det'), t = S.sel && S.board.find(x => x.id === S.sel);
   fitMain();
-  if (!t || !S.det) { el.classList.add('hid'); $('#rz').classList.add('hid'); return; } el.classList.remove('hid'); $('#rz').classList.remove('hid');
+  if (!t || !S.det) { el.classList.add('hid'); $('#rz').classList.add('hid'); $('#detshade').classList.add('hid'); return; } el.classList.remove('hid'); $('#rz').classList.remove('hid'); $('#detshade').classList.remove('hid');
   const d = S.det, sp = t.space_id, own = iOwn(t), open = t.state === 'open' && !t.deleted_at, solo = isPersonal(sp);
   const act = d.steps.find(s => s.state === 'active'), planned = d.steps.filter(s => s.state === 'planned'), past = d.steps.filter(s => s.state === 'done');
   const fu = act ? d.followups.filter(f => f.step_id === act.id) : [];
   const projs = S.projects.filter(p => p.space_id === sp);
   const simple = !!act && act.kind !== 'waiting' && act.title === t.title && !planned.length && !past.length;
   el.innerHTML = `<div class="top"><span class="sp"></span>
-      ${open ? `<button class="star ${t.my_day ? 'on' : ''}" id="d_star" title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>` : ''}<button class="out sm" id="d_x">סגור ✕</button></div>
+      ${open ? `<button class="star ${t.my_day ? 'on' : ''}" id="d_star" title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>` : ''}<button class="sm" id="d_mode" title="${detPop() ? 'לפתוח משימות ככרטיס בצד, ליד הרשימה' : 'לפתוח משימות כחלון במרכז המסך'}">${detPop() ? '◧ הצג בצד' : '▣ הצג במרכז'}</button><button class="out sm" id="d_x">סגור ✕</button></div>
     <div class="f" style="margin-top:0"><label>שם המשימה</label><textarea class="title" id="d_title" rows="1" ${open ? '' : 'readonly'}>${esc(t.title)}</textarea></div>
     <div class="sxrow" style="margin-top:10px">
       <div class="f"><label>מרחב</label><div class="sxb ro on" title="${esc(spaceOf(sp).name)}">${esc(spaceOf(sp).name)}</div></div>
@@ -902,6 +910,8 @@ function renderDet() {
   ta.onchange = async () => { const v = ta.value.trim(); if (!v || v === t.title) return; if (simple && open) await api.rpc('update_step', { p_step: act.id, p_version: act.version, p_title: v }).catch(() => {}); call('update_task', { p_task: t.id, p_version: t.version, p_title: v }).catch(() => {}); };
   on('#d_pr', 'onchange', e => { const p = Number(e.target.value); if (p !== (t.priority || 0)) call('set_task_priority', { p_task: t.id, p_priority: p }, 'דחיפות: ' + PRN[p]).catch(() => {}); });
   on('#d_x', 'onclick', () => { S.sel = null; S.det = null; render(); });
+  on('#d_mode', 'onclick', () => { try { localStorage.setItem('myos_detpop', detPop() ? '0' : '1'); } catch (x) {} render(); });
+  $('#detshade').onclick = () => { S.sel = null; S.det = null; render(); };
   on('#d_star', 'onclick', () => call('set_my_day', { p_task: t.id, p_on: !t.my_day }));
   on('#d_owner', 'onchange', e => call('update_task', { p_task: t.id, p_version: t.version, p_owner: e.target.value }, 'הבעלים של המשימה הוחלף'));
   on('#d_final', 'onchange', e => e.target.value && e.target.value < today() ? (toast(PAST), renderDet()) : call('update_task', { p_task: t.id, p_version: t.version, p_final_due: e.target.value || null, p_clear_final_due: !e.target.value }));
