@@ -873,7 +873,7 @@ function renderDet() {
   const projs = S.projects.filter(p => p.space_id === sp);
   const simple = !!act && act.kind !== 'waiting' && act.title === t.title && !planned.length && !past.length;
   el.innerHTML = `<div class="top"><span class="sp"></span>
-      ${open ? `<button class="star ${t.my_day ? 'on' : ''}" id="d_star" title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>` : ''}<button class="sm" id="d_mode" title="${detPop() ? 'לפתוח משימות ככרטיס בצד, ליד הרשימה' : 'לפתוח משימות כחלון במרכז המסך'}">${detPop() ? '◧ הצג בצד' : '▣ הצג במרכז'}</button><button class="out sm" id="d_x">סגור ✕</button></div>
+      ${open ? `<button class="star ${t.my_day ? 'on' : ''}" id="d_star" title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>` : ''}<button class="soft sm" id="d_mode" title="${detPop() ? 'לפתוח משימות ככרטיס בצד, ליד הרשימה' : 'לפתוח משימות כחלון במרכז המסך'}">${detPop() ? '◧ הצג בצד' : '▣ הצג במרכז'}</button><button class="out sm" id="d_x">סגור ✕</button></div>
     <div class="f" style="margin-top:0"><label>שם המשימה</label><textarea class="title" id="d_title" rows="1" ${open ? '' : 'readonly'}>${esc(t.title)}</textarea></div>
     <div class="sxrow" style="margin-top:10px">
       <div class="f"><label>מרחב</label><div class="sxb ro on" title="${esc(spaceOf(sp).name)}">${esc(spaceOf(sp).name)}</div></div>
