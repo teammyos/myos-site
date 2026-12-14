@@ -463,7 +463,7 @@ function renderSide() {
       if (S.view === 'feed') { S.feedOld = (S.feed || {}).seen_at || null; api.rpc('mark_feed_seen').then(ts => { if (S.feed) S.feed.seen_at = ts || new Date().toISOString(); renderSide(); }).catch(() => {}); } else S.feedOld = undefined;
       if (S.view === 'rep') S.rep.data = null;
       return render(); }
-    const s = e.target.closest('[data-s]'); if (s) { S.space = s.dataset.s || null; if (S.f.whose && S.f.whose !== 'me') S.f.whose = 'me'; S.f.project = ''; S.f.owner = ''; if (narrow()) S.rail = true; return render(); }
+    const s = e.target.closest('[data-s]'); if (s) { S.space = s.dataset.s || null; if (S.view === 'fb') S.view = 'list'; if (S.f.whose && S.f.whose !== 'me') S.f.whose = 'me'; S.f.project = ''; S.f.owner = ''; if (narrow()) S.rail = true; return render(); }
     if (e.target.closest('#newSpace')) return newSpaceDialog();
     if (e.target.closest('#newTask')) { if (narrow()) { S.rail = true; render(); } return simpleTaskDialog({ space: S.space || personal() }); }
     if (e.target.closest('#users')) return usersDialog();
@@ -832,7 +832,7 @@ function cmSection(t, d) {
   return `<div class="grp" id="cm_tg" style="padding:14px 0 2px">${show ? '▾' : '◂'} הערות ותגובות${openR.length ? ' (' + openR.length + ')' : ''}${!show && openR.some(r => cmWaits(all, r)) ? ' <span class="chip plain amb" style="font-size:11px">ממתין לך</span>' : ''}</div>
     ${show ? `${openR.map(r => one(r, true)).join('')}
       ${live ? `<div class="cmw">${rep ? `<div class="cmq"><span>תגובה ל${esc(rep.author_name || '')}: ${esc(rep.body.length > 70 ? rep.body.slice(0, 70) + '…' : rep.body)}</span><a data-cq title="ביטול התגובה">✕</a></div>` : ''}
-        <textarea id="cm_t" rows="1" placeholder="${rep ? 'כתוב תגובה…' : 'כתוב הערה…'}">${esc(cm.text || '')}</textarea>
+        <textarea id="cm_t" rows="1" title="Enter יורד שורה. Ctrl+Enter שולח" placeholder="${rep ? 'כתוב תגובה…' : 'כתוב הערה…'}">${esc(cm.text || '')}</textarea>
         <div class="cmbar">${solo || !ppl.length ? '' : `<select id="cm_to" class="chip" title="אל מי ההערה. הוא יקבל מייל, והמשימה תסומן אצלו"><option value="">בלי נמען</option>${ppl.map(p => `<option value="${p.id}" ${p.id === defTo ? 'selected' : ''}>אל ${esc(p.name)}</option>`).join('')}</select>`}<span class="sp"></span>
           ${rep ? `<button class="out sm" id="cm_okd" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הוספת הערה</button>`}</div></div>` : ''}
       ${doneR.length ? `<div class="grp" id="cm_dn" style="padding:10px 0 2px;font-size:12.5px">${cm.doneOpen ? '▾' : '◂'} טופלו (${doneR.length})</div>${cm.doneOpen ? doneR.map(r => one(r, true)).join('') : ''}` : ''}` : ''}`;
@@ -851,7 +851,7 @@ function cmBind(t, d, el) {
     cm.text = ''; cm.reply = null; cm.to = undefined; cm.del = null; cm.open = true;
     try { await call('add_comment', a, a.p_to ? 'נשלח אל ' + P(a.p_to).name : 'ההערה נוספה'); } catch (e) { cm.text = v; renderDet(); } };
   ta.oninput = () => { cm.text = ta.value; fit(); const off = !ta.value.trim(); el.querySelectorAll('#cm_ok,#cm_okd').forEach(b => b.disabled = off); };
-  ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(false); } };
+  ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(false); } };
   if (sel) sel.onchange = () => { cm.to = sel.value; };
   on('#cm_ok', () => send(false)); on('#cm_okd', () => send(true)); fit();
 }
