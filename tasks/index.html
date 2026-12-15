@@ -495,7 +495,7 @@ function rowHtml(t) {
   if (t.project_id) chips.push(`<span class="chip plain" title="הפרויקט שהמשימה שייכת אליו">📁 ${esc((S.projects.find(p => p.id === t.project_id) || {}).name || '')}</span>`);
   if (t.planned_steps) chips.push(`<span class="chip plain" title="פעולות שכבר תוכננו לאחר הפעולה הנוכחית">+${t.planned_steps} בהמשך</span>`);
   return `<div class="row ${fin ? 'fin' : t.priority === 1 ? 'p-hi' : t.priority === -1 ? 'p-lo' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
-    <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? 'קבע צעד הבא' : 'סמן כבוצע'}">✓</button>
+    <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? (iOwn(t) ? 'סמן שהמשימה הסתיימה' : 'קבע צעד הבא') : 'סמן כבוצע'}">✓</button>
     <div class="tx"><div class="t">${fin ? '' : flag(t)}${esc(t.title)}</div>${other && !fin ? `<div class="s">▸ ${esc(t.step_title)}</div>` : ''}${chips.length ? `<div class="m">${chips.join('')}</div>` : ''}</div>
     ${fin || t.deleted_at ? '' : `<button class="star ${t.my_day ? 'on' : ''}" data-star title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>`}</div>`;
 }
@@ -508,7 +508,7 @@ function trowHtml(t) {
   const who = fin ? '' : t.status === 'waiting' ? 'ממתין: ' + (t.waiting_on || '') : t.status === 'undecided' ? '' : pers ? '' : P(t.doer_id).name;
   const grp = S.space ? (S.projects.find(p => p.id === t.project_id) || {}).name || '' : pers ? 'אישי' : sp.name;
   return `<div class="row trow ${st[0] ? 's-' + st[0] : ''} ${fin ? 'fin' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
-    <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? 'קבע צעד הבא' : 'סמן כבוצע'}">✓</button>
+    <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? (iOwn(t) ? 'סמן שהמשימה הסתיימה' : 'קבע צעד הבא') : 'סמן כבוצע'}">✓</button>
     <div title="${esc(t.title)}${other ? ' ▸ ' + esc(t.step_title) : ''}">${fin ? '' : flag(t)}${esc(t.title)}${other && !fin ? ` <span class="mu">▸ ${esc(t.step_title)}</span>` : ''}</div>
     <div>${pers ? '' : esc(P(t.owner_id).name)}</div><div title="${esc(who)}">${esc(who)}</div><div>${esc(grp)}</div>
     <div class="${t.overdue ? 'd-red' : ''}">${t.due_date && !fin ? fmtD(t.due_date) : ''}</div><div>${st[1] ? `<span class="chip plain ${st[0] === 'acc' ? 'on' : st[0]}">${st[1]}</span>` : ''}</div></div>`;
@@ -594,7 +594,9 @@ function renderList() {
     if (e.target.closest('[data-ck]')) {
       if (t.deleted_at) return;
       if (t.state !== 'open') return call('set_task_state', { p_task: t.id, p_state: 'open' }, 'המשימה נפתחה מחדש. קבע צעד הבא');
-      if (t.status === 'undecided') return addStepDialog(t);
+      if (t.status === 'undecided') { if (!iOwn(t)) return addStepDialog(t);
+        await call('set_task_state', { p_task: t.id, p_state: 'done' });
+        return toast('המשימה הסתיימה', [['בטל', () => call('set_task_state', { p_task: t.id, p_state: 'open' })], ['קבע צעד הבא…', async () => { await call('set_task_state', { p_task: t.id, p_state: 'open' }); const x = S.board.find(y => y.id === t.id); if (x) addStepDialog(x); }]]); }
       return done(t);
     }
     if (e.target.closest('[data-star]')) return call('set_my_day', { p_task: t.id, p_on: !t.my_day });
