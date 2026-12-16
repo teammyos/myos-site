@@ -1137,12 +1137,17 @@ function newSpaceDialog() {
 // חבר עוזב מרחב בעצמו. חסום: בעלים של משימות פתוחות במרחב, ומנהל יחיד.
 function leaveSpaceDialog(id) {
   const s = spaceOf(id), mine = t => t.space_id === id && t.state === 'open' && !t.deleted_at;
-  const owned = S.board.filter(t => mine(t) && P(t.owner_id).user_id === S.me).length;
+  const ownedT = S.board.filter(t => mine(t) && P(t.owner_id).user_id === S.me), owned = ownedT.length;
   const atMe = S.board.filter(t => mine(t) && t.status !== 'undecided' && P(t.doer_id).user_id === S.me && P(t.owner_id).user_id !== S.me).length;
   const lastMgr = iManage(id) && !S.members.some(m => m.space_id === id && m.role === 'manager' && m.user_id !== S.me);
   const back = dlg => { $('#no', dlg).onclick = () => spaceDialog(id); };
   if (lastMgr) return dialog(`<h2>אי אפשר לעזוב עדיין</h2><p>אתה המנהל היחיד של המרחב "${esc(s.name)}". קודם הפוך חבר אחר למנהל, ואז תוכל לעזוב. אם המרחב כבר לא נחוץ, אפשר למחוק אותו.</p><div class="btns"><button id="no">חזרה</button></div>`, back);
-  if (owned) return dialog(`<h2>אי אפשר לעזוב עדיין</h2><p>אתה הבעלים של ${owned === 1 ? 'משימה פתוחה אחת' : owned + ' משימות פתוחות'} במרחב "${esc(s.name)}". קודם העבר ${owned === 1 ? 'אותה' : 'אותן'} לבעלים אחר, או סיים ${owned === 1 ? 'אותה' : 'אותן'}, ואז תוכל לעזוב.</p><div class="btns"><button id="no">חזרה</button></div>`, back);
+  if (owned) return dialog(`<h2>אי אפשר לעזוב עדיין</h2><p>אתה הבעלים של ${owned === 1 ? 'משימה פתוחה אחת' : owned + ' משימות פתוחות'} במרחב "${esc(s.name)}". קודם העבר ${owned === 1 ? 'אותה' : 'אותן'} לבעלים אחר, או סיים ${owned === 1 ? 'אותה' : 'אותן'}, ואז תוכל לעזוב.</p>
+    <div style="margin:2px 0 4px">${ownedT.slice(0, 6).map(t => `<div class="ppl" style="cursor:pointer" data-ot="${t.id}" title="פתיחת המשימה"><span>${esc(t.title)}</span><span class="sp"></span><small style="color:var(--mut)">${t.status === 'undecided' ? 'לבירור' : 'אצל ' + esc(P(t.doer_id).name || '')}</small></div>`).join('')}${owned > 6 ? `<div style="color:var(--mut);font-size:12.5px;padding-top:4px">ועוד ${owned - 6}…</div>` : ''}</div>
+    <div class="btns"><button class="soft" id="ot_all" title="רשימת המשימות במרחב שאתה הבעלים שלהן">הצג אותן ברשימה</button><button id="no">חזרה</button></div>`, dlg => { back(dlg);
+    const show = () => { closeDialog(); S.space = id; S.view = 'list'; Object.assign(S.f, { whose: '', st: '', who: '', when: '', project: '', prio: '', from: '', to: '', owner: myPerson(id) || '' }); S.q = ''; };
+    $('#ot_all', dlg).onclick = () => { show(); S.adv = true; render(); };
+    dlg.querySelectorAll('[data-ot]').forEach(el => el.onclick = () => { show(); openTask(el.dataset.ot); }); });
   dialog(`<h2>לעזוב את המרחב "${esc(s.name)}"?</h2><p>לא תראה יותר את המשימות שבו.${atMe ? ' ' + (atMe === 1 ? 'הפעולה שנמצאת אצלך תחזור' : atMe + ' הפעולות שנמצאות אצלך יחזרו') + ' לבעלים של המשימה, לקביעת הצעד הבא.' : ''} מנהל המרחב יקבל על כך הודעה במייל.</p><p>כדי לחזור, מנהל המרחב יצטרך להוסיף אותך שוב.</p>
     <div class="btns"><button class="pri" id="ok">עזיבת המרחב</button><button id="no">ביטול</button></div>`, dlg => { back(dlg);
     $('#ok', dlg).onclick = async e => { e.target.disabled = true;
