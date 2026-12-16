@@ -253,7 +253,7 @@ const fmtD = s => { if (!s) return ''; if (s === today()) return 'היום'; if 
   return new Date(s + 'T12:00').toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const fmtT = s => new Date(s).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-const ERR = { move_limit: 'כבר הזזת את התאריך של הפעולה הזו. הזזה נוספת עושים הבעלים של המשימה או מנהל המרחב', bad_value: 'ערך לא תקין', bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_not_waiting: 'הפנייה כבר לא ממתינה להבהרה', feedback_closed: 'הפנייה כבר סגורה', bad_image: 'התמונה לא תקינה או גדולה מדי', too_many_images: 'יש כבר 6 צילומי מסך בפנייה הזו', bad_status: 'מצב לא תקין', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
+const ERR = { move_limit: 'כבר הזזת את התאריך של הפעולה הזו. הזזה נוספת עושים הבעלים של המשימה או מנהל המרחב', bad_value: 'ערך לא תקין', bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', owns_tasks: 'אתה הבעלים של משימות פתוחות במרחב. העבר אותן או סיים אותן, ואז תוכל לעזוב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_not_waiting: 'הפנייה כבר לא ממתינה להבהרה', feedback_closed: 'הפנייה כבר סגורה', bad_image: 'התמונה לא תקינה או גדולה מדי', too_many_images: 'יש כבר 6 צילומי מסך בפנייה הזו', bad_status: 'מצב לא תקין', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
   stale_version: 'מישהו עדכן את המשימה בינתיים. רענן ונסה שוב', user_not_found: 'אין משתמש רשום עם המייל הזה. הוא צריך להירשם קודם',
   not_approved: 'החשבון ממתין לאישור מנהל', managers_only: 'רק מנהל המרחב יכול לעשות את זה', step_not_active: 'הפעולה כבר לא פעילה. רענן',
   later_step_done: 'אי אפשר לבטל: כבר בוצעה פעולה מאוחרת יותר', not_found: 'המשימה לא נמצאה או שאין לך גישה אליה', admins_only: 'רק מנהל מערכת',
@@ -1134,6 +1134,21 @@ function newSpaceDialog() {
   });
 }
 // הוספת חברים למרחב (פנייה 51): חלון עם שורה לכל חבר (מייל + שם), "+" לשורה נוספת, ושמירה אחת לכולם.
+// חבר עוזב מרחב בעצמו. חסום: בעלים של משימות פתוחות במרחב, ומנהל יחיד.
+function leaveSpaceDialog(id) {
+  const s = spaceOf(id), mine = t => t.space_id === id && t.state === 'open' && !t.deleted_at;
+  const owned = S.board.filter(t => mine(t) && P(t.owner_id).user_id === S.me).length;
+  const atMe = S.board.filter(t => mine(t) && t.status !== 'undecided' && P(t.doer_id).user_id === S.me && P(t.owner_id).user_id !== S.me).length;
+  const lastMgr = iManage(id) && !S.members.some(m => m.space_id === id && m.role === 'manager' && m.user_id !== S.me);
+  const back = dlg => { $('#no', dlg).onclick = () => spaceDialog(id); };
+  if (lastMgr) return dialog(`<h2>אי אפשר לעזוב עדיין</h2><p>אתה המנהל היחיד של המרחב "${esc(s.name)}". קודם הפוך חבר אחר למנהל, ואז תוכל לעזוב. אם המרחב כבר לא נחוץ, אפשר למחוק אותו.</p><div class="btns"><button id="no">חזרה</button></div>`, back);
+  if (owned) return dialog(`<h2>אי אפשר לעזוב עדיין</h2><p>אתה הבעלים של ${owned === 1 ? 'משימה פתוחה אחת' : owned + ' משימות פתוחות'} במרחב "${esc(s.name)}". קודם העבר ${owned === 1 ? 'אותה' : 'אותן'} לבעלים אחר, או סיים ${owned === 1 ? 'אותה' : 'אותן'}, ואז תוכל לעזוב.</p><div class="btns"><button id="no">חזרה</button></div>`, back);
+  dialog(`<h2>לעזוב את המרחב "${esc(s.name)}"?</h2><p>לא תראה יותר את המשימות שבו.${atMe ? ' ' + (atMe === 1 ? 'הפעולה שנמצאת אצלך תחזור' : atMe + ' הפעולות שנמצאות אצלך יחזרו') + ' לבעלים של המשימה, לקביעת הצעד הבא.' : ''} מנהל המרחב יקבל על כך הודעה במייל.</p><p>כדי לחזור, מנהל המרחב יצטרך להוסיף אותך שוב.</p>
+    <div class="btns"><button class="pri" id="ok">עזיבת המרחב</button><button id="no">ביטול</button></div>`, dlg => { back(dlg);
+    $('#ok', dlg).onclick = async e => { e.target.disabled = true;
+      try { await api.rpc('leave_space', { p_space: id }); } catch (x) { e.target.disabled = false; return toast(errMsg(x)); }
+      closeDialog(); if (S.space === id) S.space = null; S.sel = null; S.det = null; await refresh().catch(() => {}); render(); toast('עזבת את המרחב "' + s.name + '". מנהל המרחב יקבל הודעה'); }; });
+}
 function addMembersDialog(id) {
   const MAX = 10, EM = /^[^@\s]+@[^@\s]+\.[^@\s]+$/; let rows = [{ e: '', n: '' }]; const bad = new Set();
   dialog(`<h2>הוספת חברים למרחב</h2><p>${esc(spaceOf(id).name)} · לכל חבר כותבים את כתובת המייל שלו, ושם אם רוצים. יישלח אליו מייל.</p>
@@ -1187,7 +1202,7 @@ function spaceDialog(id) {
     ${mgr ? `<div class="f"><label>שם המרחב</label><div style="display:flex;gap:6px"><input type="text" id="sn_n" value="${esc(spaceOf(id).name)}" maxlength="80"><button class="out sm" id="sn_ok">שמור שם</button></div></div>` : ''}
     ${mgr && spaceOf(id).kind !== 'personal' ? `<div class="f"><label>כמה פעמים עובד יכול להזיז בעצמו תאריך של פעולה</label><select id="mv_n">${[[1, 'פעם אחת (ברירת מחדל)'], [2, 'פעמיים'], [3, 'שלוש פעמים'], ['', 'בלי הגבלה']].map(x => `<option value="${x[0]}" ${String(maxMoves(id) == null ? '' : maxMoves(id)) === String(x[0]) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select><small style="display:block;margin-top:4px;color:var(--mut);font-size:12px">חל על מי שאינו הבעלים של המשימה ואינו מנהל המרחב. בכל הזזה הוא כותב סיבה, והיא נשלחת לבעלים. מעבר למספר הזה – הוא שולח בקשה, והבעלים או המנהל מזיזים.</small></div>` : ''}
     ${mgr && S.delreqs.some(r => r.space_id === id) ? `<div class="warn"><span>נשלחה בקשה למחוק את המרחב. היא מחכה לאישור של מנהל המערכת.</span><span class="sp"></span><button class="sm" id="sd_c">בטל בקשה</button></div>` : ''}
-    <div class="btns"><button id="no">סגור</button>${mgr ? `<button class="out" id="sv">${spaceOf(id).visibility === 'open' ? 'הפוך למוגבל' : 'הפוך לפתוח'}</button>` : ''}${mgr && SPACE_DELETE_READY && !S.delreqs.some(r => r.space_id === id) ? `<button class="out danger" id="sd" style="margin-inline-end:auto">מחיקת המרחב</button>` : ''}</div>`, dlg => {
+    <div class="btns"><button id="no">סגור</button>${spaceOf(id).kind !== 'personal' ? '<button class="out" id="sl" title="להסיר את עצמי מהמרחב. מנהל המרחב יקבל הודעה">עזיבת המרחב</button>' : ''}${mgr ? `<button class="out" id="sv">${spaceOf(id).visibility === 'open' ? 'הפוך למוגבל' : 'הפוך לפתוח'}</button>` : ''}${mgr && SPACE_DELETE_READY && !S.delreqs.some(r => r.space_id === id) ? `<button class="out danger" id="sd" style="margin-inline-end:auto">מחיקת המרחב</button>` : ''}</div>`, dlg => {
     const go = async (fn, a) => { try { await call(fn, a); } catch (e) {} draw(); };
     $('#no', dlg).onclick = closeDialog;
     const on = (i, f) => { const x = $(i, dlg); if (x) x.onclick = f; };
@@ -1200,6 +1215,7 @@ function spaceDialog(id) {
     { const mv = $('#mv_n', dlg); if (mv) mv.onchange = async () => { try { await call('set_space_moves', { p_space: id, p_max: mv.value ? Number(mv.value) : null }, 'נשמר'); } catch (e) {} draw(); }; }
     on('#sd_c', () => go('cancel_space_delete', { p_space: id }));
     on('#sd', () => deleteSpaceDialog(id));
+    on('#sl', () => leaveSpaceDialog(id));
     dlg.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => go('remove_member', { p_space: id, p_user: b.dataset.rm }));
     dlg.querySelectorAll('[data-role]').forEach(b => b.onclick = () => go('set_member_role', { p_space: id, p_user: b.dataset.role, p_role: b.dataset.to }));
     dlg.querySelectorAll('[data-sa]').forEach(b => b.onchange = () => go('set_member_sees_all', { p_space: id, p_user: b.dataset.sa, p_on: b.checked }));
