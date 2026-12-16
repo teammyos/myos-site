@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>MyOS משימות</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230b57d0'/%3E%3Cpath d='M17 33.5l10.5 10.5L47 21' fill='none' stroke='%23fff' stroke-width='7.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230b57d0'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 35l10 10L46 20'/%3E%3Cpath d='M32 19h15v15'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b57d0">
 <style>
 :root{--bg:#f6f8fc;--card:#fff;--ink:#1f1f1f;--mut:#5f6368;--line:#e3e6ea;--acc:#0b57d0;--acc-bg:#e8f0fe;--red:#c5221f;--red-bg:#fce8e6;--amb:#b06000;--amb-bg:#fef7e0;--grn:#137333;--hover:#f1f3f4;--r:16px}
 *{box-sizing:border-box}
@@ -1207,7 +1210,7 @@ function spaceDialog(id) {
     ${mgr ? `<div class="f"><label>שם המרחב</label><div style="display:flex;gap:6px"><input type="text" id="sn_n" value="${esc(spaceOf(id).name)}" maxlength="80"><button class="out sm" id="sn_ok">שמור שם</button></div></div>` : ''}
     ${mgr && spaceOf(id).kind !== 'personal' ? `<div class="f"><label>כמה פעמים עובד יכול להזיז בעצמו תאריך של פעולה</label><select id="mv_n">${[[1, 'פעם אחת (ברירת מחדל)'], [2, 'פעמיים'], [3, 'שלוש פעמים'], ['', 'בלי הגבלה']].map(x => `<option value="${x[0]}" ${String(maxMoves(id) == null ? '' : maxMoves(id)) === String(x[0]) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select><small style="display:block;margin-top:4px;color:var(--mut);font-size:12px">חל על מי שאינו הבעלים של המשימה ואינו מנהל המרחב. בכל הזזה הוא כותב סיבה, והיא נשלחת לבעלים. מעבר למספר הזה – הוא שולח בקשה, והבעלים או המנהל מזיזים.</small></div>` : ''}
     ${mgr && S.delreqs.some(r => r.space_id === id) ? `<div class="warn"><span>נשלחה בקשה למחוק את המרחב. היא מחכה לאישור של מנהל המערכת.</span><span class="sp"></span><button class="sm" id="sd_c">בטל בקשה</button></div>` : ''}
-    <div class="btns"><button id="no">סגור</button>${spaceOf(id).kind !== 'personal' ? '<button class="out" id="sl" title="להסיר את עצמי מהמרחב. מנהל המרחב יקבל הודעה">עזיבת המרחב</button>' : ''}${mgr ? `<button class="out" id="sv">${spaceOf(id).visibility === 'open' ? 'הפוך למוגבל' : 'הפוך לפתוח'}</button>` : ''}${mgr && SPACE_DELETE_READY && !S.delreqs.some(r => r.space_id === id) ? `<button class="out danger" id="sd" style="margin-inline-end:auto">מחיקת המרחב</button>` : ''}</div>`, dlg => {
+    <div class="btns"><button id="no">סגור</button>${spaceOf(id).kind !== 'personal' ? '<button class="soft" id="sl" title="להסיר את עצמי מהמרחב. מנהל המרחב יקבל הודעה">עזיבת המרחב</button>' : ''}${mgr ? `<button class="out" id="sv">${spaceOf(id).visibility === 'open' ? 'הפוך למוגבל' : 'הפוך לפתוח'}</button>` : ''}${mgr && SPACE_DELETE_READY && !S.delreqs.some(r => r.space_id === id) ? `<button class="out danger" id="sd" style="margin-inline-end:auto">מחיקת המרחב</button>` : ''}</div>`, dlg => {
     const go = async (fn, a) => { try { await call(fn, a); } catch (e) {} draw(); };
     $('#no', dlg).onclick = closeDialog;
     const on = (i, f) => { const x = $(i, dlg); if (x) x.onclick = f; };
