@@ -90,6 +90,10 @@ select.chip{width:auto;padding:3px 8px}
 .cmq a{cursor:pointer;color:var(--mut)}
 .urole{margin-top:3px;font-size:12px;color:var(--mut);display:grid;gap:1px}
 .urole b{display:inline-block;min-width:42px;font-weight:500;color:var(--ink)}
+.sxtop{background:#f3f5f9;border-radius:10px;padding:9px 12px 8px}.sxtop label{color:var(--mut)}.sxtop input{border-style:dashed;background:#fff;font-size:14px}.sxtop small{display:block;margin-top:4px;color:var(--mut);font-size:12px}
+.sxdo>label{font-weight:600;font-size:14.5px;color:var(--ink,inherit)}.sxdo textarea{border:2px solid var(--acc)}
+.tag0,.tag1{font-size:11px;font-weight:400;border-radius:9px;padding:1px 7px;margin-inline-start:4px}.tag0{border:1px solid var(--line);color:var(--mut)}.tag1{background:#e3edfd;color:var(--acc)}
+.row .s.top{font-size:12px;color:var(--mut);margin:0 0 1px}
 .sxrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .sxb{width:100%;border-radius:12px;padding:9px 10px;font-size:14px;background:#f4f6fa;border:1.5px solid var(--line);cursor:pointer}
 .sxb.on{background:var(--acc-bg);border-color:var(--acc);font-weight:500}
@@ -521,7 +525,7 @@ function rowHtml(t) {
   if (t.planned_steps) chips.push(`<span class="chip plain" title="פעולות שכבר תוכננו לאחר הפעולה הנוכחית">+${t.planned_steps} בהמשך</span>`);
   return `<div class="row ${fin ? 'fin' : t.priority === 1 ? 'p-hi' : t.priority === -1 ? 'p-lo' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
     <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? (iOwn(t) ? 'סמן שהמשימה הסתיימה' : 'קבע צעד הבא') : 'סמן כבוצע'}">✓</button>
-    <div class="tx"><div class="t">${fin ? '' : flag(t)}${esc(t.title)}</div>${other && !fin ? `<div class="s">▸ ${esc(t.step_title)}</div>` : ''}${chips.length ? `<div class="m">${chips.join('')}</div>` : ''}</div>
+    <div class="tx">${other && !fin ? `<div class="s top">${esc(t.title)}</div><div class="t">${flag(t)}${esc(t.step_title)}</div>` : `<div class="t">${fin ? '' : flag(t)}${esc(t.title)}</div>`}${chips.length ? `<div class="m">${chips.join('')}</div>` : ''}</div>
     ${fin || t.deleted_at ? '' : `<button class="star ${t.my_day ? 'on' : ''}" data-star title="לעבוד עליו היום">${t.my_day ? '★' : '☆'}</button>`}</div>`;
 }
 // תצוגת טבלה: שורה אחת למשימה, ממוינת לפי דחיפות, עם פס צבע לפי מצב. אותה רשימה, בצפיפות אחרת.
@@ -1013,28 +1017,32 @@ function changeDue(t, step, v, onCancel) {
 // החלון עם כל הפרטים (המתנה, פעולה ראשונה, פרויקט, יעד סופי) נפתח מהכפתור "עוד פרטים".
 function simpleTaskDialog(o) {
   const def = plusW(1), defLbl = def === plus(1) ? 'מחר' : 'יום ' + ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][new Date(def + 'T12:00').getDay()];
-  const st = { space: o.space, doer: o.doer || '', due: o.due != null ? o.due : def, prio: 0, title: o.title || '', note: '', pick: false };
-  const grab = dlg => { const g = i => { const e = $('#' + i, dlg); return e ? e.value : null; }; if (g('sx_t') != null) st.title = g('sx_t'); if (g('sx_n') != null) st.note = g('sx_n'); if (g('sx_ds') != null) st.doer = g('sx_ds'); if (g('sx_pr') != null) st.prio = Number(g('sx_pr')); };
+  const st = { space: o.space, doer: o.doer || '', due: o.due != null ? o.due : def, prio: 0, title: o.title || '', note: '', pick: false, topic: o.topic || '', mode: 'seq' };
+  const grab = dlg => { const g = i => { const e = $('#' + i, dlg); return e ? e.value : null; }; if (g('sx_t') != null) st.title = g('sx_t'); if (g('sx_top') != null) st.topic = g('sx_top'); if (g('sx_n') != null) st.note = g('sx_n'); if (g('sx_ds') != null) st.doer = g('sx_ds'); if (g('sx_pr') != null) st.prio = Number(g('sx_pr')); };
   const draw = focusId => { const sp = st.space, solo = isPersonal(sp), ppl = S.people.filter(p => p.space_id === sp && p.active);
     if (st.doer && !ppl.some(p => p.id === st.doer)) st.doer = ''; if (!solo && !st.doer && ppl.length === 1) st.doer = ppl[0].id;
     const custom = !!st.due && st.due !== def;
     dialog(`<h2>משימה חדשה</h2>
-    <div class="f"><label id="sx_tl">מה המשימה</label><textarea id="sx_t" rows="1" style="resize:vertical;overflow:auto;min-height:40px;font-size:15px" placeholder="מה צריך לעשות?"></textarea><small id="sx_hint" style="display:block;margin-top:4px;color:var(--mut);font-size:12px"></small></div>
+    <div class="f sxtop"><label>שם הנושא <span class="tag0">רשות</span></label><input type="text" id="sx_top" maxlength="200" placeholder="למשל: רחוב 600 – גן ילדים"><small>לנושא מתמשך, שיהיו בו כמה פעולות. במשימה חד-פעמית משאירים ריק.</small></div>
+    <div class="f sxdo"><label><span id="sx_tl">מה צריך לעשות?</span> <span class="tag1">חובה</span></label><textarea id="sx_t" rows="1" style="resize:vertical;overflow:auto;min-height:42px;font-size:16px" placeholder="למשל: לפתוח נכס"></textarea><small id="sx_hint" style="display:block;margin-top:4px;color:var(--mut);font-size:12px"></small>
+      <div class="seg hid" id="sx_mode" style="margin-top:8px"><span class="chip" data-xm="seq" title="משימה אחת בשם הנושא. הפעולה הראשונה נפתחת עכשיו, והשאר מחכות לתורן">בזו אחר זו – משימה אחת</span><span class="chip" data-xm="par" title="כל שורה היא משימה נפרדת, וכולן מקובצות תחת הנושא">במקביל – משימה לכל שורה</span></div></div>
+    <div class="f"><label>פירוט (רשות)</label><textarea id="sx_n" rows="2" placeholder="רקע, פרטים, מספר תיק… (נכנס כהערה ראשונה)"></textarea></div>
     <div class="sxrow">
       <div class="f"><label>מרחב</label><select id="sx_s" class="sxb on">${S.spaces.map(x => `<option value="${x.id}" ${x.id === sp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
       ${solo ? '' : `<div class="f"><label>מי מבצע</label><select id="sx_ds" class="sxb ${st.doer ? 'on' : 'need'}">${doerOpts(sp, st.doer)}</select></div>`}
       <div class="f"><label>דחיפות</label><select id="sx_pr" class="sxb ${st.prio ? 'on' : ''}">${[[1, '⚑ גבוהה'], [0, 'רגילה'], [-1, '⚐ נמוכה']].map(x => `<option value="${x[0]}" ${st.prio === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div>
     </div>
     <div class="f"><label>עד מתי</label><div class="seg" style="align-items:center;position:relative"><span class="chip big ${st.due === def ? 'on' : ''}" data-xdue="${def}">${defLbl}</span><span class="chip big ${st.due ? '' : 'on'}" data-xdue="">בלי תאריך</span><span class="chip big ${custom ? 'on' : ''}" id="sx_cal" title="בחירת תאריך מלוח השנה">📅 ${custom ? esc(fmtD(st.due)) : 'בחר תאריך'}</span><input type="date" id="sx_dt" min="${today()}" value="${custom ? st.due : ''}" ${st.pick ? 'style="width:auto;margin-inline-start:6px"' : 'tabindex="-1" style="position:absolute;inset-inline-end:0;bottom:0;opacity:0;pointer-events:none;width:1px;height:1px;padding:0;border:0"'}></div></div>
-    <div class="f"><label>פירוט (רשות)</label><textarea id="sx_n" rows="3" placeholder="רקע, פרטים, מספר תיק…"></textarea></div>
     <div class="btns"><button class="pri" id="ok">שמור משימה</button><button id="no">ביטול</button><button class="out" id="sx_full" style="margin-inline-start:auto;color:var(--acc);border-color:var(--acc);font-weight:500" title="החלון עם כל הפרטים: המתנה למישהו, פעולה ראשונה, פרויקט, יעד סופי">עוד פרטים…</button></div>`, dlg => {
-      dlg.classList.add('wd'); const T = $('#sx_t', dlg); T.value = st.title; $('#sx_n', dlg).value = st.note;
+      dlg.classList.add('wd'); const T = $('#sx_t', dlg), TP = $('#sx_top', dlg); T.value = st.title; TP.value = st.topic; $('#sx_n', dlg).value = st.note;
       const lines = () => taskLines(T.value);
       const sync = () => { const n = lines().length, m = n > 1; T.style.height = 'auto'; T.style.height = Math.min(T.scrollHeight + 2, 260) + 'px';
-        $('#sx_tl', dlg).textContent = m ? n + ' משימות – כל שורה היא משימה נפרדת' : 'מה המשימה';
-        $('#sx_hint', dlg).textContent = m ? 'כל המשימות יקבלו את אותו מרחב, מבצע, דחיפות, תאריך ופירוט.' : 'Enter פותח שורה למשימה נוספת. Ctrl+Enter שומר.';
-        $('#ok', dlg).textContent = m ? 'שמור ' + n + ' משימות' : 'שמור משימה'; };
-      T.oninput = sync; sync();
+        const tp = !!TP.value.trim(), seq = m && tp && st.mode === 'seq';
+        $('#sx_tl', dlg).textContent = !m ? 'מה צריך לעשות?' : seq ? n + ' פעולות, בזו אחר זו' : n + ' משימות – כל שורה היא משימה נפרדת';
+        $('#sx_hint', dlg).textContent = !m ? 'Enter פותח שורה נוספת. Ctrl+Enter שומר.' : seq ? 'תיפתח משימה אחת בשם הנושא. הפעולה הראשונה נפתחת עכשיו, והבאות מחכות לתורן.' : tp ? 'כל שורה תהיה משימה נפרדת, וכולן יקובצו תחת הנושא. לכולן אותו מרחב, מבצע, דחיפות, תאריך ופירוט.' : 'כל המשימות יקבלו את אותו מרחב, מבצע, דחיפות, תאריך ופירוט.';
+        $('#sx_mode', dlg).classList.toggle('hid', !(m && tp)); dlg.querySelectorAll('[data-xm]').forEach(c => c.classList.toggle('on', c.dataset.xm === st.mode));
+        $('#ok', dlg).textContent = m && !seq ? 'שמור ' + n + ' משימות' : 'שמור משימה'; };
+      T.oninput = sync; TP.oninput = sync; dlg.querySelectorAll('[data-xm]').forEach(c => c.onclick = () => { st.mode = c.dataset.xm; sync(); }); sync();
       $('#sx_s', dlg).onchange = e => { grab(dlg); st.space = e.target.value; st.doer = ''; draw('sx_ds'); };
       const ds = $('#sx_ds', dlg); if (ds) ds.onchange = () => { ds.classList.toggle('on', !!ds.value); ds.classList.toggle('need', !ds.value); };
       const pr = $('#sx_pr', dlg); pr.onchange = () => pr.classList.toggle('on', pr.value !== '0');
@@ -1042,15 +1050,27 @@ function simpleTaskDialog(o) {
       const dt = $('#sx_dt', dlg);
       dt.onchange = () => { if (!dt.value) return; if (dt.value < today()) { toast(PAST); dt.value = ''; return; } grab(dlg); st.due = dt.value; st.pick = false; draw('sx_n'); };
       $('#sx_cal', dlg).onclick = e => { e.preventDefault(); try { dt.showPicker(); } catch (x) { grab(dlg); st.pick = true; draw('sx_dt'); } };
-      $('#sx_full', dlg).onclick = () => { grab(dlg); newTaskDialog({ space: st.space, title: st.title, due: st.due || '', doer: st.doer, prio: st.prio, note: st.note, multi: lines().length > 1 }); };
+      $('#sx_full', dlg).onclick = () => { grab(dlg); const one = lines().length === 1 && st.topic.trim(); newTaskDialog({ space: st.space, title: one ? st.topic.trim() : st.title, step: one ? lines()[0] : '', due: st.due || '', doer: st.doer, prio: st.prio, note: st.note, multi: lines().length > 1 }); };
       $('#no', dlg).onclick = closeDialog;
-      const ok = async () => { grab(dlg); const many = lines(), note = st.note.trim();
-        if (!many.length) { toast('חסר שם למשימה'); return T.focus(); }
+      const ok = async () => { grab(dlg); const many = lines(), note = st.note.trim(), topic = st.topic.trim();
+        if (!many.length) { toast('צריך לכתוב מה צריך לעשות'); return T.focus(); }
         if (many.length > 30) return toast('אפשר להוסיף עד 30 משימות בפעם אחת');
         if (!isPersonal(st.space) && !st.doer) { toast('צריך לבחור מי מבצע את המשימה'); const d = $('#sx_ds', dlg); if (d) d.focus(); return; }
         if (st.due && st.due < today()) return toast(PAST);
         closeDialog(); S.adding = false; let n = 0;
-        try { for (const title of many) { const id = await api.rpc('create_task', { p_space: st.space, p_title: title, p_doer: st.doer || null, p_due: st.due || null, p_request: uid() });
+        // שם נושא + שורה אחת, או כמה שורות "בזו אחר זו": משימה אחת בשם הנושא; השורה הראשונה היא הפעולה הפעילה, והשאר פעולות מתוכננות
+        if (topic && (many.length === 1 || st.mode === 'seq')) {
+          try { const id = await api.rpc('create_task', { p_space: st.space, p_title: topic, p_step_title: many[0], p_doer: st.doer || null, p_due: st.due || null, p_request: uid() });
+            for (const ln of many.slice(1)) await api.rpc('add_step', { p_task: id, p_title: ln, p_doer: st.doer || null, p_due: null, p_kind: 'action', p_waiting_on: null, p_request: uid() });
+            if (note && id) await api.rpc('add_comment', { p_task: id, p_body: note, p_request: uid() });
+            if (st.prio && id) await api.rpc('set_task_priority', { p_task: id, p_priority: st.prio });
+            await refresh(); const at = st.doer && P(st.doer).user_id !== S.me ? ', אצל ' + P(st.doer).name : ''; toast((many.length > 1 ? 'המשימה נוספה, עם ' + many.length + ' פעולות' : 'המשימה נוספה') + at); }
+          catch (e) { await refresh().catch(() => {}); toast(errMsg(e)); }
+          return; }
+        // שם נושא + כמה שורות "במקביל": משימה לכל שורה, וכולן תחת פרויקט בשם הנושא (קיים או חדש)
+        let proj = null;
+        if (topic) { try { const ex = S.projects.find(x => x.space_id === st.space && x.state !== 'closed' && x.name.trim() === topic); proj = ex ? ex.id : await api.rpc('create_project', { p_space: st.space, p_name: topic }); } catch (e) { return toast(errMsg(e)); } }
+        try { for (const title of many) { const id = await api.rpc('create_task', { p_space: st.space, p_title: title, p_doer: st.doer || null, p_due: st.due || null, p_project: proj, p_request: uid() });
             if (note && id) await api.rpc('add_comment', { p_task: id, p_body: note, p_request: uid() });
             if (st.prio && id) await api.rpc('set_task_priority', { p_task: id, p_priority: st.prio }); n++; }
           await refresh(); const at = st.doer && P(st.doer).user_id !== S.me ? ', אצל ' + P(st.doer).name : ''; toast(n > 1 ? 'נוספו ' + n + ' משימות' + at : 'המשימה נוספה' + at); }
@@ -1075,7 +1095,7 @@ function newTaskDialog(o) {
     <div id="nt_f"></div>
     <div class="f" id="nt_nw"><label>הערה (רשות)</label><textarea id="nt_n" rows="2" placeholder="פירוט, רקע, מספר תיק…"></textarea></div>
     <div class="btns"><button class="pri" id="ok">הוספה</button><button id="no">ביטול</button></div>`, dlg => {
-    const keep = {};
+    const keep = { nt_st: o.step || '' };
     dlg.classList.add('wd'); { const pr = $('#nt_pr', dlg); pr.onchange = () => { st.prio = Number(pr.value); pr.classList.toggle('on', pr.value !== '0'); }; }
     // שדה אחד: שורה אחת היא משימה אחת, כמה שורות הן כמה משימות. אין מצב נפרד שצריך למצוא.
     const syncT = () => { const el = $('#nt_t', dlg), n = taskLines(el.value).length, m = n > 1; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, 300) + 'px';
