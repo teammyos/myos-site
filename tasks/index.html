@@ -377,13 +377,35 @@ async function call(fn, args, okMsg) {
   catch (e) { toast(errMsg(e)); await refresh().catch(() => {}); throw e; }
 }
 async function refresh() {
-  Object.assign(S, await api.load());
+  Object.assign(S, await api.load()); AUTO.at = Date.now();
   if (S.view === 'rep' && S.rep.data) await loadRep();
   if (S.feedDays > 14) { try { S.feed = await api.rpc('feed', { p_days: S.feedDays }); } catch (e) {} }
   if (S.space && !S.spaces.some(s => s.id === S.space)) S.space = null;
   if (S.sel) { const t = S.board.find(x => x.id === S.sel); if (!t) { S.sel = null; S.det = null; } else { try { S.det = await api.task(S.sel); } catch (e) { S.sel = null; S.det = null; } } }
   render();
 }
+// רענון שקט (17.12.2026): דף שנשאר פתוח כל היום מתעדכן לבד כל 5 דקות, וגם כשחוזרים ללשונית.
+// לא מפריע לעבודה: לא רץ כשחלון פתוח או בזמן הקלדה (מנסה שוב אחרי 20 שניות). משימה חדשה שהגיעה אליי מקבלת הודעה.
+const AUTO = { ms: 5 * 60 * 1000, at: Date.now(), key: 0, run: false, t: 0 };
+['keydown', 'input', 'pointerdown'].forEach(ev => document.addEventListener(ev, e => { if (ev !== 'pointerdown' || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) AUTO.key = Date.now(); }, true));
+const autoBusy = () => { const a = document.activeElement; return !!$('#modal').innerHTML || Date.now() - AUTO.key < 60000 || !!(a && a.tagName === 'TEXTAREA' && a.value.trim()); };
+async function autoRefresh() {
+  if (AUTO.run || !S.me || document.hidden) return;
+  clearTimeout(AUTO.t); if (autoBusy()) { AUTO.t = setTimeout(autoRefresh, 20000); return; }
+  AUTO.run = true;
+  try { const mineOpen = t => t.state === 'open' && !t.deleted_at && inView(t, 'mine'), had = new Set(S.board.filter(mineOpen).map(t => t.id));
+    const data = await api.load(); if (autoBusy()) { AUTO.t = setTimeout(autoRefresh, 20000); return; }
+    Object.assign(S, data); AUTO.at = Date.now();
+    if (S.space && !S.spaces.some(s => s.id === S.space)) S.space = null;
+    if (S.sel) { const t = S.board.find(x => x.id === S.sel); if (!t) { S.sel = null; S.det = null; } else { try { S.det = await api.task(S.sel); } catch (e) {} } }
+    if (autoBusy()) return; render();
+    const fresh = S.board.filter(t => mineOpen(t) && !had.has(t.id));
+    if (fresh.length) toast(fresh.length === 1 ? 'משימה חדשה אצלך: ' + fresh[0].title : fresh.length + ' משימות חדשות אצלך', [['הצג', () => { if (fresh.length === 1) return openTask(fresh[0].id); S.view = 'list'; S.space = null; S.f.whose = 'me'; S.f.st = ''; S.q = ''; render(); }]]);
+  } catch (e) {} finally { AUTO.run = false; }
+}
+setInterval(() => { if (Date.now() - AUTO.at >= AUTO.ms) autoRefresh(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - AUTO.at > 60000) autoRefresh(); });
+window.addEventListener('focus', () => { if (Date.now() - AUTO.at > 60000) autoRefresh(); });
 function toast(msg, actions) {
   const el = $('#toast'); el.innerHTML = `<span>${esc(msg)}</span>` + (actions || []).map((a, i) => `<button data-i="${i}">${esc(a[0])}</button>`).join('');
   el.classList.remove('hid'); el.onclick = e => { const i = e.target.dataset.i; if (i != null) { el.classList.add('hid'); actions[i][1](); } };
