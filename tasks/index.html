@@ -86,6 +86,8 @@ select.chip{width:auto;padding:3px 8px}
 .cmb{white-space:pre-wrap;overflow-wrap:anywhere}
 .cmw{padding:10px 0 2px}
 .cmw textarea{width:100%;resize:none;overflow:auto;min-height:36px}
+.cmf{display:flex;align-items:center;gap:8px;background:#f3f5f9;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:13px}.cmf a{cursor:pointer;color:var(--acc)}.cmf a[data-fo]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmf .fic{font-size:17px}.cmf img{width:56px;height:42px;object-fit:cover;border-radius:6px;background:#e4e8ef;cursor:pointer;flex:none}
+.cmpf{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cmpf .chip{font-size:12px;cursor:default}.cmpf a{cursor:pointer;margin-inline-start:4px}.cmw.drag{outline:2px dashed var(--acc);outline-offset:3px;border-radius:8px}
 .cmbar{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
 .cmq{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--mut);border-inline-start:2px solid var(--acc);padding-inline-start:8px;margin-bottom:6px}
 .cmq span{flex:1;min-width:0}
@@ -267,7 +269,7 @@ const fmtD = s => { if (!s) return ''; if (s === today()) return 'היום'; if 
   return new Date(s + 'T12:00').toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const fmtT = s => new Date(s).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-const ERR = { move_limit: 'כבר הזזת את התאריך של הפעולה הזו. הזזה נוספת עושים הבעלים של המשימה או מנהל המרחב', bad_value: 'ערך לא תקין', bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', owns_tasks: 'אתה הבעלים של משימות פתוחות במרחב. העבר אותן או סיים אותן, ואז תוכל לעזוב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_not_waiting: 'הפנייה כבר לא ממתינה להבהרה', feedback_closed: 'הפנייה כבר סגורה', bad_image: 'התמונה לא תקינה או גדולה מדי', too_many_images: 'יש כבר 6 צילומי מסך בפנייה הזו', bad_status: 'מצב לא תקין', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
+const ERR = { files_off: 'צירוף קבצים כבוי במרחב הזה', too_many_files: 'אפשר לצרף עד 5 קבצים להערה', file_too_big: 'הקובץ גדול מ-10MB', file_missing: 'הקובץ לא עלה. נסה שוב', move_limit: 'כבר הזזת את התאריך של הפעולה הזו. הזזה נוספת עושים הבעלים של המשימה או מנהל המרחב', bad_value: 'ערך לא תקין', bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', owns_tasks: 'אתה הבעלים של משימות פתוחות במרחב. העבר אותן או סיים אותן, ואז תוכל לעזוב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_not_waiting: 'הפנייה כבר לא ממתינה להבהרה', feedback_closed: 'הפנייה כבר סגורה', bad_image: 'התמונה לא תקינה או גדולה מדי', too_many_images: 'יש כבר 6 צילומי מסך בפנייה הזו', bad_status: 'מצב לא תקין', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
   stale_version: 'מישהו עדכן את המשימה בינתיים. רענן ונסה שוב', user_not_found: 'אין משתמש רשום עם המייל הזה. הוא צריך להירשם קודם',
   not_approved: 'החשבון ממתין לאישור מנהל', managers_only: 'רק מנהל המרחב יכול לעשות את זה', step_not_active: 'הפעולה כבר לא פעילה. רענן',
   later_step_done: 'אי אפשר לבטל: כבר בוצעה פעולה מאוחרת יותר', not_found: 'המשימה לא נמצאה או שאין לך גישה אליה', admins_only: 'רק מנהל מערכת',
@@ -308,11 +310,15 @@ function realApi() {
       const feed = await q(sb.rpc('feed', {})).catch(() => ({ seen_at: null, rows: [] }));
       return { spaces, members, people, projects, board, profiles, invites, recs, feedback, delreqs, feed: feed || { seen_at: null, rows: [] } };
     },
+    async fileUp(path, blob, type) { const { error } = await sb.storage.from('task-files').upload(path, blob, { contentType: type || 'application/octet-stream', upsert: false }); if (error) throw error; },
+    async fileUrl(path, name) { const { data, error } = await sb.storage.from('task-files').createSignedUrl(path, 3600, name ? { download: name } : undefined); if (error) throw error; return data.signedUrl; },
+    async fileRm(paths) { const { error } = await sb.storage.from('task-files').remove(paths); if (error) throw error; },
     async task(id) {
+      const files = await q(sb.from('comment_files').select('*').eq('task_id', id).order('created_at')).catch(() => []);
       const [steps, followups, events, comments] = await Promise.all([
         q(sb.from('steps').select('*').eq('task_id', id).order('position')), q(sb.from('followups').select('*').eq('task_id', id).order('noted_at')),
         q(sb.from('events').select('*').eq('task_id', id).order('id')), q(sb.from('comments').select('*').eq('task_id', id).order('created_at'))]);
-      return { steps, followups, events, comments };
+      return { steps, followups, events, comments, files };
     }
   };
 }
@@ -872,7 +878,41 @@ const EV = { task_created: () => 'המשימה נוצרה', step_started: e => '
 // "ממתין לך": הערה שנכתבה אליי, בשרשור שלא טופל, ולא כתבתי בו אחריה.
 const cmKids = (all, id) => all.filter(c => c.parent_id === id);
 const cmWaits = (all, r) => { if (r.done_at) return false; const th = [r].concat(cmKids(all, r.id)); return th.some(c => c.to_user === S.me && !th.some(m => m.author_id === S.me && m.created_at > c.created_at)); };
+// צירוף קבצים להערות (17.12.2026): PDF, תמונה, Word, Excel; עד 10MB; עד 5 להערה. נשמרים ב-Storage (הדלי task-files), לפי סקריפט 125.
+const FILE_MAX = 10485760, FILE_N = 5, FILE_OK = /\.(pdf|jpe?g|png|webp|gif|docx?|xlsx?)$/i;
+const FILE_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+const fext = n => ((n || '').match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+const fsize = b => b < 1024 ? b + 'B' : b < 1048576 ? Math.round(b / 1024) + 'KB' : (b / 1048576).toFixed(1) + 'MB';
+const fimg = f => /^(jpe?g|png|webp|gif)$/.test(fext(f.name));
+const fico = f => fimg(f) ? '🖼' : fext(f.name) === 'pdf' ? '📄' : /^xls/.test(fext(f.name)) ? '📊' : '📝';
+const filesOn = sp => (spaceOf(sp) || {}).allow_files !== false;
+// תמונה גדולה מוקטנת לפני ההעלאה (עד 2200 פיקסלים, JPEG); כל קובץ אחר עולה כמו שהוא
+async function fileSlim(f) {
+  const ext = fext(f.name), type = FILE_MIME[ext] || f.type || 'application/octet-stream';
+  if (!fimg(f) || ext === 'gif' || f.size < 1048576) return { blob: f, name: f.name, type };
+  try { const bm = await createImageBitmap(f), k = Math.min(1, 2200 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); if (blob && blob.size < f.size) return { blob, name: f.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg', type: 'image/jpeg' }; } catch (e) {}
+  return { blob: f, name: f.name, type };
+}
+function cmAddFiles(list) {
+  const cm = S.cm; cm.files = cm.files || [];
+  for (const f of list) {
+    if (cm.files.length >= FILE_N) { toast('אפשר לצרף עד 5 קבצים להערה'); break; }
+    if (!FILE_OK.test(f.name || '')) { toast('אפשר לצרף PDF, תמונה, Word או Excel'); continue; }
+    if (f.size > FILE_MAX && !(fimg(f) && fext(f.name) !== 'gif')) { toast('הקובץ גדול מ-10MB: ' + f.name); continue; }
+    if (!f.size) { toast('הקובץ ריק: ' + f.name); continue; }
+    cm.files.push(f);
+  }
+  cm.open = true; renderDet(); const i = $('#cm_t'); if (i) i.focus();
+}
+async function fileOpen(f, dl) {
+  const w = dl ? null : window.open('', '_blank');
+  try { const u = await api.fileUrl(f.path, dl ? f.name : null); if (w) w.location = u; else { const a = document.createElement('a'); a.href = u; a.download = f.name; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); } }
+  catch (e) { if (w) w.close(); toast('לא הצלחתי לפתוח את הקובץ'); }
+}
 function cmSection(t, d) {
+  const files = d.files || [], fOf = id => files.filter(f => f.comment_id === id);
   const all = d.comments || [], roots = all.filter(c => !c.parent_id), openR = roots.filter(r => !r.done_at), doneR = roots.filter(r => r.done_at);
   const live = !t.deleted_at, solo = isPersonal(t.space_id), mgr = iManage(t.space_id), cm = S.cm, show = cm.open == null ? openR.length > 0 : cm.open;
   const acts = (c, root) => { const a = [];
@@ -881,7 +921,8 @@ function cmSection(t, d) {
     if (live && (c.author_id === S.me || mgr)) a.push(`<a data-cx="${c.id}" ${cm.del === c.id ? 'style="color:var(--red)"' : ''}>${cm.del === c.id ? 'למחוק? לחץ שוב' : 'מחק'}</a>`);
     return a.length ? `<div class="cma">${a.join(' · ')}</div>` : ''; };
   const one = (c, root) => `<div class="${root ? 'cmi' : 'cmr'}"><div><b>${esc(c.author_name || '')}</b> <span class="cmm">${c.to_name ? 'אל ' + esc(c.to_name) + ' · ' : ''}${fmtT(c.created_at)}</span>${root && cmWaits(all, c) ? ' <span class="chip plain amb" style="font-size:11px;cursor:default">ממתין לך</span>' : ''}</div>
-      <div class="cmb">${esc(c.body)}</div>${root && c.done_at ? `<div class="cmm">טופל: ${esc(c.done_by_name || '')} · ${fmtT(c.done_at)}</div>` : ''}${acts(c, root)}${root ? cmKids(all, c.id).map(k => one(k, false)).join('') : ''}</div>`;
+      <div class="cmb">${esc(c.body)}</div>${fOf(c.id).map(f => f.deleted_at ? `<div class="cmm">🗑 הקובץ "${esc(f.name)}" נמחק${f.deleted_by_name ? ' על ידי ' + esc(f.deleted_by_name) : ''}</div>`
+        : `<div class="cmf">${fimg(f) ? `<img data-fth="${f.id}" data-fo="${f.id}" alt="" title="פתיחה בלשונית חדשה">` : `<span class="fic">${fico(f)}</span>`}<a data-fo="${f.id}" title="פתיחה בלשונית חדשה">${esc(f.name)}</a><span class="cmm">${fsize(f.size)}</span><span class="sp"></span><a data-fdl="${f.id}" title="הורדה למחשב">⬇</a>${live && (f.created_by === S.me || mgr) ? `<a data-fx="${f.id}" title="מחיקת הקובץ" ${cm.fdel === f.id ? 'style="color:var(--red)"' : ''}>${cm.fdel === f.id ? 'למחוק? לחץ שוב' : '✕'}</a>` : ''}</div>`).join('')}${root && c.done_at ? `<div class="cmm">טופל: ${esc(c.done_by_name || '')} · ${fmtT(c.done_at)}</div>` : ''}${acts(c, root)}${root ? cmKids(all, c.id).map(k => one(k, false)).join('') : ''}</div>`;
   const rep = cm.reply && roots.find(r => r.id === cm.reply && !r.done_at), ppl = S.people.filter(p => p.space_id === t.space_id && p.active && p.user_id && p.user_id !== S.me);
   const other = P(t.doer_id).user_id === S.me ? t.owner_id : (P(t.doer_id).user_id ? t.doer_id : t.owner_id);
   const defTo = cm.to !== undefined ? cm.to : rep ? ((ppl.find(p => p.user_id === rep.author_id) || ppl.find(p => p.user_id === rep.to_user) || {}).id || '') : ((ppl.find(p => p.id === other) || {}).id || '');
@@ -889,8 +930,9 @@ function cmSection(t, d) {
     ${show ? `${openR.map(r => one(r, true)).join('')}
       ${live ? `<div class="cmw">${rep ? `<div class="cmq"><span>תגובה ל${esc(rep.author_name || '')}: ${esc(rep.body.length > 70 ? rep.body.slice(0, 70) + '…' : rep.body)}</span><a data-cq title="ביטול התגובה">✕</a></div>` : ''}
         <textarea id="cm_t" rows="1" title="Enter יורד שורה. Ctrl+Enter שולח" placeholder="${rep ? 'כתוב תגובה…' : 'כתוב הערה…'}">${esc(cm.text || '')}</textarea>
-        <div class="cmbar">${solo || !ppl.length ? '' : `<select id="cm_to" class="chip" title="אל מי ההערה. הוא יקבל מייל, והמשימה תסומן אצלו"><option value="">בלי נמען</option>${ppl.map(p => `<option value="${p.id}" ${p.id === defTo ? 'selected' : ''}>אל ${esc(p.name)}</option>`).join('')}</select>`}<span class="sp"></span>
-          ${rep ? `<button class="out sm" id="cm_okd" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${cm.text && cm.text.trim() ? '' : 'disabled'}>הוספת הערה</button>`}</div></div>` : ''}
+        ${(cm.files || []).length ? `<div class="cmpf">${cm.files.map((f, i) => `<span class="chip plain">${fico(f)} ${esc(f.name)} · ${fsize(f.size)}<a data-fpx="${i}" title="הסרה">✕</a></span>`).join('')}</div>` : ''}
+        <div class="cmbar">${solo || !ppl.length ? '' : `<select id="cm_to" class="chip" title="אל מי ההערה. הוא יקבל מייל, והמשימה תסומן אצלו"><option value="">בלי נמען</option>${ppl.map(p => `<option value="${p.id}" ${p.id === defTo ? 'selected' : ''}>אל ${esc(p.name)}</option>`).join('')}</select>`}${filesOn(t.space_id) ? '<button class="soft sm" id="cm_file" title="PDF, תמונה, Word או Excel, עד 10MB לקובץ ועד 5 קבצים. אפשר גם לגרור קובץ לכאן או להדביק צילום מסך">📎 צרף קובץ</button>' : ''}<span class="sp"></span>
+          ${rep ? `<button class="out sm" id="cm_okd" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הוספת הערה</button>`}</div></div>` : ''}
       ${doneR.length ? `<div class="grp" id="cm_dn" style="padding:10px 0 2px;font-size:12.5px">${cm.doneOpen ? '▾' : '◂'} טופלו (${doneR.length})</div>${cm.doneOpen ? doneR.map(r => one(r, true)).join('') : ''}` : ''}` : ''}`;
 }
 function cmBind(t, d, el) {
@@ -900,13 +942,33 @@ function cmBind(t, d, el) {
   on('[data-cr]', x => { cm.reply = x.dataset.cr; cm.to = undefined; cm.del = null; renderDet(); const i = $('#cm_t', el); if (i) i.focus(); });
   on('[data-cq]', () => { cm.reply = null; cm.to = undefined; renderDet(); });
   on('[data-cd]', x => { cm.del = null; if (cm.reply === x.dataset.cd) cm.reply = null; call('set_comment_done', { p_comment: x.dataset.cd, p_done: x.dataset.on === '1' }, x.dataset.on === '1' ? 'סומן כטופל' : 'הוחזר לפתוחות').catch(() => {}); });
-  on('[data-cx]', x => { if (cm.del !== x.dataset.cx) { cm.del = x.dataset.cx; return renderDet(); } cm.del = null; if (cm.reply === x.dataset.cx) cm.reply = null; call('delete_comment', { p_comment: x.dataset.cx }, 'ההערה נמחקה').catch(() => {}); });
+  on('[data-cx]', x => { if (cm.del !== x.dataset.cx) { cm.del = x.dataset.cx; return renderDet(); } cm.del = null; if (cm.reply === x.dataset.cx) cm.reply = null; { const ids = [x.dataset.cx].concat((d.comments || []).filter(c => c.parent_id === x.dataset.cx).map(c => c.id)), ps = (d.files || []).filter(f => !f.deleted_at && ids.includes(f.comment_id)).map(f => f.path); if (ps.length) api.fileRm(ps).catch(() => {}); } call('delete_comment', { p_comment: x.dataset.cx }, 'ההערה נמחקה').catch(() => {}); });
+  const fById = id => (d.files || []).find(f => f.id === id);
+  on('[data-fo]', x => { const f = fById(x.dataset.fo); if (f) fileOpen(f, false); });
+  on('[data-fdl]', x => { const f = fById(x.dataset.fdl); if (f) fileOpen(f, true); });
+  on('[data-fx]', async x => { const f = fById(x.dataset.fx); if (!f) return; if (cm.fdel !== f.id) { cm.fdel = f.id; return renderDet(); } cm.fdel = null;
+    try { await api.rpc('delete_comment_file', { p_file: f.id }); api.fileRm([f.path]).catch(() => {}); await refresh(); toast('הקובץ נמחק'); } catch (e) { toast(errMsg(e)); await refresh().catch(() => {}); } });
+  S.furl = S.furl || {}; el.querySelectorAll('img[data-fth]').forEach(im => { const f = fById(im.dataset.fth); if (!f) return; if (S.furl[f.id]) im.src = S.furl[f.id]; else api.fileUrl(f.path).then(u => { S.furl[f.id] = u; im.src = u; }).catch(() => {}); });
+  on('[data-fpx]', x => { cm.files.splice(Number(x.dataset.fpx), 1); renderDet(); });
+  on('#cm_file', () => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx'; i.onchange = () => cmAddFiles([...i.files]); i.click(); });
   const ta = $('#cm_t', el); if (!ta) return;
+  if (filesOn(t.space_id)) { const box = ta.closest('.cmw');
+    ta.onpaste = e => { const fs = [...((e.clipboardData || {}).files || [])]; if (fs.length) { e.preventDefault(); cm.text = ta.value; cmAddFiles(fs.map(f => f.name && f.name !== 'image.png' ? f : new File([f], 'צילום מסך.' + (fext('x.' + (f.type || '').split('/')[1]) || 'png'), { type: f.type }))); } };
+    box.ondragover = e => { if ([...(e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); box.classList.add('drag'); } }; box.ondragleave = () => box.classList.remove('drag');
+    box.ondrop = e => { const fs = [...(e.dataTransfer.files || [])]; if (fs.length) { e.preventDefault(); box.classList.remove('drag'); cm.text = ta.value; cmAddFiles(fs); } }; }
   const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 160) + 'px'; }, sel = $('#cm_to', el);
-  const send = async done => { const v = ta.value.trim(); if (!v) return; const a = { p_task: t.id, p_body: v, p_to: sel && sel.value ? sel.value : null, p_parent: cm.reply || null, p_done: !!done, p_request: uid() };
-    cm.text = ''; cm.reply = null; cm.to = undefined; cm.del = null; cm.open = true;
+  const send = async done => { const fl = (cm.files || []).slice(), typed = ta.value.trim(), v = typed || (fl.length ? (fl.length === 1 ? 'מצורף קובץ' : 'מצורפים ' + fl.length + ' קבצים') : ''); if (!v) return; const a = { p_task: t.id, p_body: v, p_to: sel && sel.value ? sel.value : null, p_parent: cm.reply || null, p_done: !!done, p_request: uid() };
+    cm.text = ''; cm.files = []; cm.reply = null; cm.to = undefined; cm.del = null; cm.open = true;
+    if (fl.length) { let cid;
+      try { cid = await api.rpc('add_comment', a); } catch (e) { toast(errMsg(e)); cm.text = typed; cm.files = fl; return renderDet(); }
+      toast('מעלה ' + (fl.length === 1 ? 'קובץ' : fl.length + ' קבצים') + '…'); const bad = [];
+      for (const f of fl) { try { const s = await fileSlim(f); if (s.blob.size > FILE_MAX) throw new Error('file_too_big');
+          const path = [t.space_id, t.id, cid, uid() + '.' + fext(s.name)].join('/'); await api.fileUp(path, s.blob, s.type);
+          await api.rpc('add_comment_file', { p_comment: cid, p_path: path, p_name: s.name, p_mime: s.type, p_size: s.blob.size }); } catch (e) { bad.push(f.name); } }
+      await refresh().catch(() => {});
+      return toast(bad.length ? 'ההערה נוספה, אבל לא הצלחתי לצרף: ' + bad.join(', ') : (a.p_to ? 'נשלח אל ' + P(a.p_to).name : 'ההערה נוספה') + ', עם ' + (fl.length === 1 ? 'קובץ מצורף' : fl.length + ' קבצים מצורפים')); }
     try { await call('add_comment', a, a.p_to ? 'נשלח אל ' + P(a.p_to).name : 'ההערה נוספה'); } catch (e) { cm.text = v; renderDet(); } };
-  ta.oninput = () => { cm.text = ta.value; fit(); const off = !ta.value.trim(); el.querySelectorAll('#cm_ok,#cm_okd').forEach(b => b.disabled = off); };
+  ta.oninput = () => { cm.text = ta.value; fit(); const off = !ta.value.trim() && !(cm.files || []).length; el.querySelectorAll('#cm_ok,#cm_okd').forEach(b => b.disabled = off); };
   ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(false); } };
   if (sel) sel.onchange = () => { cm.to = sel.value; };
   on('#cm_ok', () => send(false)); on('#cm_okd', () => send(true)); fit();
@@ -1312,6 +1374,7 @@ function spaceDialog(id) {
     ${mgr ? `<div class="f"><button class="soft" id="sm_open" title="הוספת חבר אחד או כמה, לפי כתובת המייל. יישלח אליהם מייל">＋ הוספת חבר</button></div>` : ''}
     <div class="f"><label>הוספת גורם בלי חשבון (ספק, רשות, יועץ)</label><div style="display:flex;gap:6px"><input type="text" id="sp_n"><button class="out sm" id="sp_ok">הוסף</button></div></div>
     ${mgr ? `<div class="f"><label>שם המרחב</label><div style="display:flex;gap:6px"><input type="text" id="sn_n" value="${esc(spaceOf(id).name)}" maxlength="80"><button class="out sm" id="sn_ok">שמור שם</button></div></div>` : ''}
+    ${mgr && spaceOf(id).kind !== 'personal' ? `<div class="f"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="sf_on" ${spaceOf(id).allow_files !== false ? 'checked' : ''} style="width:auto;margin:0"> צירוף קבצים להערות במרחב הזה</label><small style="display:block;margin-top:4px;color:var(--mut);font-size:12px">כשהאפשרות כבויה, אי אפשר לצרף קבצים חדשים במרחב. קבצים שכבר צורפו נשארים.</small></div>` : ''}
     ${mgr && spaceOf(id).kind !== 'personal' ? `<div class="f"><label>כמה פעמים עובד יכול להזיז בעצמו תאריך של פעולה</label><select id="mv_n">${[[1, 'פעם אחת (ברירת מחדל)'], [2, 'פעמיים'], [3, 'שלוש פעמים'], ['', 'בלי הגבלה']].map(x => `<option value="${x[0]}" ${String(maxMoves(id) == null ? '' : maxMoves(id)) === String(x[0]) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select><small style="display:block;margin-top:4px;color:var(--mut);font-size:12px">חל על מי שאינו הבעלים של המשימה ואינו מנהל המרחב. בכל הזזה הוא כותב סיבה, והיא נשלחת לבעלים. מעבר למספר הזה – הוא שולח בקשה, והבעלים או המנהל מזיזים.</small></div>` : ''}
     ${mgr && S.delreqs.some(r => r.space_id === id) ? `<div class="warn"><span>נשלחה בקשה למחוק את המרחב. היא מחכה לאישור של מנהל המערכת.</span><span class="sp"></span><button class="sm" id="sd_c">בטל בקשה</button></div>` : ''}
     <div class="btns"><button id="no">סגור</button>${spaceOf(id).kind !== 'personal' ? '<button class="soft" id="sl" title="להסיר את עצמי מהמרחב. מנהל המרחב יקבל הודעה">עזיבת המרחב</button>' : ''}${mgr ? `<button class="out" id="sv">${spaceOf(id).visibility === 'open' ? 'הפוך למוגבל' : 'הפוך לפתוח'}</button>` : ''}${mgr && SPACE_DELETE_READY && !S.delreqs.some(r => r.space_id === id) ? `<button class="out danger" id="sd" style="margin-inline-end:auto">מחיקת המרחב</button>` : ''}</div>`, dlg => {
@@ -1323,6 +1386,7 @@ function spaceDialog(id) {
     on('#sp_ok', () => { const n = $('#sp_n', dlg).value.trim(); if (n) go('add_person', { p_space: id, p_name: n }); });
     on('#sv', () => go('update_space', { p_space: id, p_visibility: spaceOf(id).visibility === 'open' ? 'restricted' : 'open' }));
     on('#sn_ok', () => { const n = $('#sn_n', dlg).value.trim(); if (n && n !== spaceOf(id).name) go('update_space', { p_space: id, p_name: n }); });
+    { const sf = $('#sf_on', dlg); if (sf) sf.onchange = async () => { try { await call('set_space_files', { p_space: id, p_on: sf.checked }, sf.checked ? 'צירוף קבצים הופעל במרחב' : 'צירוף קבצים כובה במרחב'); } catch (e) {} draw(); }; }
     { const mv = $('#mv_n', dlg); if (mv) mv.onchange = async () => { try { await call('set_space_moves', { p_space: id, p_max: mv.value ? Number(mv.value) : null }, 'נשמר'); } catch (e) {} draw(); }; }
     on('#sd_c', () => go('cancel_space_delete', { p_space: id }));
     on('#sd', () => deleteSpaceDialog(id));
