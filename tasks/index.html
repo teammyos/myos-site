@@ -923,14 +923,14 @@ function renderDet() {
         <div style="margin-top:10px"><button class="pri sm" id="s_done">${act.kind === 'waiting' ? 'התקבל ✓' : 'בוצע ✓'}</button></div></div>`}` : ''}
     ${open ? '<div style="font-size:12px;color:var(--mut);margin-top:6px">כל שינוי נשמר מיד. לחזרה לרשימה: "סגור" למעלה, או Esc.</div>' : ''}
     ${open && !act ? `<div class="lbl">לבירור</div><div class="box wt">אין פעולה פעילה. ${own ? 'מה הצעד הבא?' : 'מחכה להחלטה של ' + esc(pname(t.owner_id))}</div>` : ''}
-    ${open ? `<div class="lbl">בהמשך</div>${planned.map(s => `<div class="stp"><span>○</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}${s.due_date ? (solo ? '' : ' · ') + fmtD(s.due_date) : ''}</small><button class="x" data-drop="${s.id}" title="הסר">✕</button></div>`).join('')}
+    ${cmSection(t, d)}
+    ${open ? `<div class="lbl"${(d.comments || []).length ? ' style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px"' : ''}>בהמשך</div>${planned.map(s => `<div class="stp"><span>○</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}${s.due_date ? (solo ? '' : ' · ') + fmtD(s.due_date) : ''}</small><button class="x" data-drop="${s.id}" title="הסר">✕</button></div>`).join('')}
       <button class="sm" id="d_add" style="color:var(--acc);margin-inline-start:-8px">＋ ${act ? 'פעולה בהמשך' : 'קבע צעד הבא'}</button>` : ''}
     ${past.length ? `<div class="lbl">בוצעו</div>${past.map(s => `<div class="stp done"><span>✓</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}</small></div>`).join('')}` : ''}
     <div class="lbl" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">פרטים נוספים</div>
     <div class="sxrow">${solo ? '' : `<div class="f"><label>בעלים</label><select id="d_owner" ${own && open ? '' : 'disabled'}>${peopleOpts(sp, t.owner_id)}</select></div>`}
       <div class="f"><label>יעד סופי למשימה כולה</label><input type="date" id="d_final" value="${t.final_due || ''}" min="${today()}" ${open ? '' : 'disabled'}></div>
       ${projs.length || t.project_id ? `<div class="f"><label>פרויקט</label><select id="d_proj" ${open ? '' : 'disabled'}><option value="">ללא</option>${projs.map(p => `<option value="${p.id}" ${p.id === t.project_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : ''}</div>
-    ${cmSection(t, d)}
     <div class="grp" id="d_tl" style="padding:12px 0 2px">${S.showTl ? '▾' : '◂'} היסטוריה (${d.events.filter(e => e.kind !== 'note').length})</div>
     ${S.showTl ? `<div class="tl">${d.events.filter(e => e.kind !== 'note').reverse().map(e => `<div><time>${fmtT(e.created_at)}</time><b>${esc(e.actor_name || 'מערכת')}</b> · ${esc(EV[e.kind] ? EV[e.kind](e) : e.kind)}</div>`).join('')}</div>` : ''}
     <div class="acts">${t.deleted_at ? (own ? '<button class="out sm" id="a_restore">שחזר</button>' : '') : own ? `${open ? '<button class="out sm" id="a_finish">סיים משימה</button><button class="sm" id="a_cancel">בטל משימה</button>' : '<button class="out sm" id="a_reopen">פתח מחדש</button>'}<button class="sm danger" id="a_trash">מחק</button>` : '<small style="color:var(--mut)">סגירה ומחיקה – רק הבעלים של המשימה או מנהל המרחב</small>'}</div>`;
