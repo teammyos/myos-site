@@ -932,9 +932,10 @@ function cmSection(t, d) {
         <textarea id="cm_t" rows="1" title="Enter יורד שורה. Ctrl+Enter שולח" placeholder="${rep ? 'כתוב תגובה…' : 'כתוב הערה…'}">${esc(cm.text || '')}</textarea>
         ${(cm.files || []).length ? `<div class="cmpf">${cm.files.map((f, i) => `<span class="chip plain">${fico(f)} ${esc(f.name)} · ${fsize(f.size)}<a data-fpx="${i}" title="הסרה">✕</a></span>`).join('')}</div>` : ''}
         <div class="cmbar">${solo || !ppl.length ? '' : `<select id="cm_to" class="chip" title="אל מי ההערה. הוא יקבל מייל, והמשימה תסומן אצלו"><option value="">בלי נמען</option>${ppl.map(p => `<option value="${p.id}" ${p.id === defTo ? 'selected' : ''}>אל ${esc(p.name)}</option>`).join('')}</select>`}${filesOn(t.space_id) ? '<button class="soft sm" id="cm_file" title="PDF, תמונה, Word או Excel, עד 10MB לקובץ ועד 5 קבצים. אפשר גם לגרור קובץ לכאן או להדביק צילום מסך">📎 צרף קובץ</button>' : ''}<span class="sp"></span>
-          ${rep ? `<button class="out sm" id="cm_okd" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הוספת הערה</button>`}</div></div>` : ''}
+          ${rep ? `<button class="out sm" id="cm_okd" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>${cmOkLbl(cm.text, cm.files)}</button>`}</div></div>` : ''}
       ${doneR.length ? `<div class="grp" id="cm_dn" style="padding:10px 0 2px;font-size:12.5px">${cm.doneOpen ? '▾' : '◂'} טופלו (${doneR.length})</div>${cm.doneOpen ? doneR.map(r => one(r, true)).join('') : ''}` : ''}` : ''}`;
 }
+function cmOkLbl(txt, fs) { const n = (fs || []).length; return !n ? 'הוספת הערה' : (txt && txt.trim()) ? 'שלח' : n === 1 ? '📎 שלח קובץ' : '📎 שלח ' + n + ' קבצים'; }
 function cmBind(t, d, el) {
   const cm = S.cm, on = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.onclick = e => { e.preventDefault(); fn(x); });
   on('#cm_tg', () => { const openR = (d.comments || []).filter(c => !c.parent_id && !c.done_at); cm.open = !(cm.open == null ? openR.length > 0 : cm.open); renderDet(); if (cm.open) { const i = $('#cm_t', el); if (i) i.focus(); } });
@@ -966,9 +967,10 @@ function cmBind(t, d, el) {
           const path = [t.space_id, t.id, cid, uid() + '.' + fext(s.name)].join('/'); await api.fileUp(path, s.blob, s.type);
           await api.rpc('add_comment_file', { p_comment: cid, p_path: path, p_name: s.name, p_mime: s.type, p_size: s.blob.size }); } catch (e) { bad.push(f.name); } }
       await refresh().catch(() => {});
-      return toast(bad.length ? 'ההערה נוספה, אבל לא הצלחתי לצרף: ' + bad.join(', ') : (a.p_to ? 'נשלח אל ' + P(a.p_to).name : 'ההערה נוספה') + ', עם ' + (fl.length === 1 ? 'קובץ מצורף' : fl.length + ' קבצים מצורפים')); }
+      const ok = fl.length - bad.length, what = ok === 1 ? 'הקובץ' : ok + ' קבצים';
+      return toast(bad.length ? (typed ? 'ההערה נשלחה, אבל ' : '') + 'לא הצלחתי לצרף: ' + bad.join(', ') : what + (a.p_to ? (ok === 1 ? ' נשלח אל ' : ' נשלחו אל ') + P(a.p_to).name : (ok === 1 ? ' צורף' : ' צורפו'))); }
     try { await call('add_comment', a, a.p_to ? 'נשלח אל ' + P(a.p_to).name : 'ההערה נוספה'); } catch (e) { cm.text = v; renderDet(); } };
-  ta.oninput = () => { cm.text = ta.value; fit(); const off = !ta.value.trim() && !(cm.files || []).length; el.querySelectorAll('#cm_ok,#cm_okd').forEach(b => b.disabled = off); };
+  ta.oninput = () => { cm.text = ta.value; fit(); const off = !ta.value.trim() && !(cm.files || []).length; el.querySelectorAll('#cm_ok,#cm_okd').forEach(b => b.disabled = off); const ob = $('#cm_ok', el); if (ob && !cm.reply) ob.textContent = cmOkLbl(ta.value, cm.files); };
   ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(false); } };
   if (sel) sel.onchange = () => { cm.to = sel.value; };
   on('#cm_ok', () => send(false)); on('#cm_okd', () => send(true)); fit();
