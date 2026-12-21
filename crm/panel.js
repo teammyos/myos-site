@@ -124,4 +124,84 @@ function cpDoPendPdf(){
     } else if(tries>50){ clearInterval(iv); tipOff(); alert('לא נמצא כפתור ה-PDF בדף אחרי הסנכרון. אפשר להוריד ידנית.'); }
   },300);
 }
-var __cpT=window.__cpTrigger;window.__cpTrigger=undefined;if(!(__cpT==='manual')&&/module=moked-page/.test(location.search)){cpDoPendPdf();}if(__cpT==='manual'){cpGate(function(){if(/module=moked-page/.test(location.search)){runPanel();}else if(/module=moked-list/.test(location.search)||document.querySelector('tr[id^="itemTr"]')){runClassify();}else{runPanel();}},cpShowBlocked);}else{if(/module=moked-page/.test(location.search)){var __sk=sessionStorage.getItem('cp_skipOpen');if(__sk){sessionStorage.removeItem('cp_skipOpen');if(Date.now()-(+__sk)>=30000){cpGate(runPanel,cpShowBlocked);}}else{cpGate(runPanel,cpShowBlocked);}}}})();
+/* ===== פתיחת בוקר: סיווג "ללא מטפל" ו"ללא מטפל טרום מכר" (21/12/2026) =====
+   CRM.exe פותח בבוקר את רשימת הפניות הפתוחות עם &cp_morning=1. משם, באותה לשונית:
+   1 → "ללא מטפל" (2) → סיווג → "ללא מטפל טרום מכר" (3) → סיווג → חזרה לפניות הפתוחות (4, סיכום).
+   הסיווג זהה לכלי "סיווג מטפל" → "חלוקה לפי גוש", "ללא פניות מהיום": גוש < 6190 מיכאל, אחרת מירי, בלי גוש — לא נוגעים. */
+function cpMorning(){
+  var m = location.search.match(/[?&]cp_morning=(\d)/); if(!m) return;
+  var step = +m[1];
+  var clean = location.href.replace(/[?&]cp_morning=\d/, '');
+  try{ history.replaceState(null, '', clean); }catch(e){}   /* רענון לא יריץ שוב */
+  var ss = window.sessionStorage;
+  function go(url, n){ location.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'cp_morning=' + n; }
+  function link(name){
+    var as = Array.from(document.querySelectorAll('a[href]'));
+    for(var i = 0; i < as.length; i++){ if(as[i].textContent.replace(/\s+/g, ' ').trim() === name) return as[i].href; }
+    return null;
+  }
+  function banner(html, color){
+    var b = document.getElementById('cp-morning'); if(!b){ b = document.createElement('div'); b.id = 'cp-morning'; document.body.appendChild(b); }
+    b.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483647;background:#0d1a30;color:' + (color || '#2ff0e6') + ';border:2px solid ' + (color || '#2ff0e6') + ';border-radius:10px;padding:12px 16px;font:700 14px Arial,sans-serif;direction:rtl;line-height:1.6;box-shadow:0 4px 18px rgba(0,0,0,.45);max-width:420px';
+    b.innerHTML = html; return b;
+  }
+  function results(){ try{ return JSON.parse(ss.getItem('cp_mRes') || '[]'); }catch(e){ return []; } }
+  function nextStep(after){
+    if(step === 2){ var u = link('ללא מטפל טרום מכר'); if(u){ go(u, 3); return; } }
+    go(ss.getItem('cp_mHome') || location.href, 4);
+  }
+  function split(name, done){
+    banner('🌅 פתיחת בוקר — ' + name + '<br>⏳ טוען את כל הפניות…');
+    function cnt(){ return document.querySelectorAll('tr[id^="itemTr"]').length; }
+    var prev = -1, tries = 0;
+    (function load(){
+      var now = cnt();
+      if(typeof loadItems === 'function' && now !== prev && tries < 40){ prev = now; tries++; try{ loadItems(); }catch(e){ tries = 99; } setTimeout(load, 900); return; }
+      var ths = Array.from(document.querySelectorAll('#list-table thead th'));
+      function col(n, d){ for(var k = 0; k < ths.length; k++){ if(ths[k].textContent.replace(/\s+/g, ' ').trim() === n) return k; } return d; }
+      var gi = col('גוש', 22), di = col('תאריך ושעת פתיחה', 3);
+      var D = new Date(); function p(n){ return String(n).padStart(2, '0'); }
+      var today = p(D.getDate()) + '/' + p(D.getMonth() + 1) + '/' + String(D.getFullYear()).slice(-2);
+      var mi = [], me = [], skip = 0, todayN = 0;
+      Array.from(document.querySelectorAll('tr[id^="itemTr"]')).forEach(function(r){
+        var dm = ((r.cells[di] || {}).textContent || '').match(/(\d{2}\/\d{2}\/\d{2})/);
+        if(dm && dm[1] === today){ todayN++; return; }
+        var g = parseInt(((r.cells[gi] || {}).textContent || '').trim()), id = r.id.replace('itemTr', '');
+        if(isNaN(g)) skip++; else if(g < 6190) me.push(id); else mi.push(id);
+      });
+      function post(id, uid){ try{ var x = new XMLHttpRequest(); x.open('POST', '../customs/ajax/metapel.change.ajax.php?id=' + id, false); x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); x.send('userId%5B%5D=' + uid); return x.status === 200; }catch(e){ return false; } }
+      banner('🌅 פתיחת בוקר — ' + name + '<br>⏳ מסווג ' + (me.length + mi.length) + ' פניות…');
+      setTimeout(function(){
+        var okMe = 0, okMi = 0;
+        me.forEach(function(id){ if(post(id, 4082)) okMe++; });
+        mi.forEach(function(id){ if(post(id, 4081)) okMi++; });
+        var r = results(); r.push({ n: name, me: okMe, mi: okMi, fail: (me.length - okMe) + (mi.length - okMi), skip: skip, today: todayN });
+        ss.setItem('cp_mRes', JSON.stringify(r));
+        done();
+      }, 50);
+    })();
+  }
+  if(step === 1){
+    ss.setItem('cp_mHome', clean); ss.removeItem('cp_mRes');
+    var u = link('ללא מטפל');
+    if(u){ banner('🌅 פתיחת בוקר — עובר ל"ללא מטפל"…'); go(u, 2); }
+    else banner('🌅 פתיחת בוקר: לא נמצא הקישור "ללא מטפל" בתפריט — הסיווג לא בוצע', '#ffab40');
+    return;
+  }
+  if(step === 2){ split('ללא מטפל', nextStep); return; }
+  if(step === 3){ split('ללא מטפל טרום מכר', function(){ go(ss.getItem('cp_mHome') || location.href, 4); }); return; }
+  if(step === 4){
+    var r = results(); ss.removeItem('cp_mRes'); ss.removeItem('cp_mHome');
+    var h = '🌅 פתיחת בוקר — סיווג הושלם';
+    r.forEach(function(x){
+      h += '<br><span style="color:#eff3fa">' + x.n + ':</span> מיכאל ' + x.me + ' · מירי ' + x.mi;
+      if(x.skip) h += ' <span style="color:#ffab40">· ללא גוש ' + x.skip + ' (לא סווגו)</span>';
+      if(x.fail) h += ' <span style="color:#ef5350">· נכשלו ' + x.fail + '</span>';
+      if(x.today) h += ' <span style="color:#93a1bd">· מהיום ' + x.today + ' (נשארו)</span>';
+    });
+    if(!r.length) h += '<br>לא בוצע סיווג';
+    var b = banner(h, '#69f0ae'); b.style.cursor = 'pointer'; b.title = 'לחיצה לסגירה'; b.onclick = function(){ b.remove(); };
+    setTimeout(function(){ if(b.parentNode) b.remove(); }, 20000);
+  }
+}
+var __cpT=window.__cpTrigger;window.__cpTrigger=undefined;if(!(__cpT==='manual')&&/module=moked-list/.test(location.search)&&/[?&]cp_morning=\d/.test(location.search)){cpGate(cpMorning,cpShowBlocked);}if(!(__cpT==='manual')&&/module=moked-page/.test(location.search)){cpDoPendPdf();}if(__cpT==='manual'){cpGate(function(){if(/module=moked-page/.test(location.search)){runPanel();}else if(/module=moked-list/.test(location.search)||document.querySelector('tr[id^="itemTr"]')){runClassify();}else{runPanel();}},cpShowBlocked);}else{if(/module=moked-page/.test(location.search)){var __sk=sessionStorage.getItem('cp_skipOpen');if(__sk){sessionStorage.removeItem('cp_skipOpen');if(Date.now()-(+__sk)>=30000){cpGate(runPanel,cpShowBlocked);}}else{cpGate(runPanel,cpShowBlocked);}}}})();
