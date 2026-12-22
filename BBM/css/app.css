@@ -512,3 +512,13 @@ details.fb-notes[open] > summary .fb-notes-close { display: inline; }
 .fb-col textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 40px; overflow: hidden; }
 .fb-col.internal textarea { background: #f6f7f9; border-style: dashed; }
 @media (max-width: 700px) { .fb-col { padding: 0; } .fb-col + .fb-col { border-inline-start: 0; border-top: 1px solid #e3d5ad; margin-top: 12px; padding-top: 12px; } }
+
+/* מחזיק בכרטיס הנכס: שם המחזיק, ומתחתיו איש הקשר מודגש (אליו מתקשרים) */
+ul.links li.holding { display: grid; gap: 6px; padding: 10px 0; }
+.holding-lbl { display: inline-block; min-width: 62px; font-size: 12.5px; color: var(--muted); }
+.holding-top { font-size: 16px; }
+.holding-contact { font-size: 16px; }
+.holding-contact strong { font-weight: 700; }
+.holding-meta { font-size: 13px; color: var(--muted); padding-inline-start: 66px; }
+.contact-org { color: var(--muted); font-weight: 400; }
+.contact-sub { color: var(--ink, #1c2733); font-size: 15px; text-align: start; }

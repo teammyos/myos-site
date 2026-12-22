@@ -49,16 +49,21 @@
     const money = v => v == null ? '' : `${ui.fmtNum(v)} ₪`;
     const holdingItem = (h, isCurrent) => {
       const cs = isCurrent && !a.contracts.length ? CS[a.contract_status] : null;
-      return `<li>
-        <strong>${h.holder ? `<a href="../contacts.html?id=${encodeURIComponent(h.holder.id)}" title="לכרטיס איש הקשר">${esc(h.holder.name)}</a>` : ''}</strong> ${h.holder && h.holder.holder_type ? `<span class="tag">${esc(L('holder_type', h.holder.holder_type))}</span>` : ''}
-        ${cs ? `<span class="pill ${cs[1]}">חוזה: ${cs[0]}</span>` : ''}<br>
-        ${[esc(L('holding_method', h.holding_method)),
+      const hd = h.holder || {}, telHref = hd.phone ? 'tel:' + String(hd.phone).replace(/[^\d+]/g, '') : '';
+      // איש הקשר מודגש בשורה משלו – לרוב אליו מתקשרים; פרטי ההחזקה בשורה אפורה מתחת
+      const contact = [hd.contact_name ? `<strong>${esc(hd.contact_name)}</strong>` : '',
+        hd.phone ? `<a href="${esc(telHref)}" dir="ltr">${esc(hd.phone)}</a> <button type="button" class="copy-btn" data-copy="${esc(hd.phone)}" title="העתקת הטלפון" aria-label="העתקת הטלפון">⧉</button>` : '',
+        hd.email ? `<a href="mailto:${esc(hd.email)}" dir="ltr">${esc(hd.email)}</a>` : ''].filter(Boolean).join(' · ');
+      return `<li class="holding">
+        <div class="holding-top"><span class="holding-lbl">מחזיק</span> <strong>${h.holder ? `<a href="../contacts.html?id=${encodeURIComponent(hd.id)}" title="לכרטיס איש הקשר">${esc(hd.name)}</a>` : ''}</strong> ${hd.holder_type ? `<span class="tag">${esc(L('holder_type', hd.holder_type))}</span>` : ''}
+          ${cs ? `<span class="pill ${cs[1]}">חוזה: ${cs[0]}</span>` : ''}</div>
+        ${h.holder ? `<div class="holding-contact"><span class="holding-lbl">איש קשר</span> ${contact || `<span class="muted">לא נרשם – <a href="../contacts.html?id=${encodeURIComponent(hd.id)}">להוספה בכרטיס איש הקשר</a></span>`}</div>` : ''}
+        <div class="holding-meta">${[esc(L('holding_method', h.holding_method)),
            !a.contracts.length && h.agreement_status ? 'הסכם: ' + esc(L('agreement_status', h.agreement_status)) : '',
-           h.start_date || h.end_date ? `תקופה: ${h.start_date ? ui.fmtDate(h.start_date) : '?'} – ${h.end_date ? ui.fmtDate(h.end_date) : 'היום'}` : ''].filter(Boolean).join(' · ')}
-        ${h.balance_snapshot != null ? `<br>${h.balance_snapshot > 0 ? `<span class="pill bad">יתרת חוב ${money(h.balance_snapshot)}</span>` : h.balance_snapshot < 0 ? `<span class="pill ok">יתרת זכות ${money(-h.balance_snapshot)}</span>` : '<span class="pill ok">אין חוב</span>'}
-          <span class="hint">נכון ל-${ui.fmtDate(h.balance_snapshot_date)}, לפי קובץ חברת הניהול</span>` : ''}
-        ${h.holder && (h.holder.contact_name || h.holder.phone || h.holder.email) ? `<br><span class="hint">איש קשר: ${esc([h.holder.contact_name, h.holder.phone, h.holder.email].filter(Boolean).join(' · '))}</span>` : ''}
-        ${h.notes ? `<br><span class="hint">${esc(h.notes)}</span>` : ''}
+           h.start_date || h.end_date ? `תקופה: ${h.start_date ? ui.fmtDate(h.start_date) : '?'} – ${h.end_date ? ui.fmtDate(h.end_date) : 'היום'}` : ''].filter(Boolean).join(' · ')}</div>
+        ${h.balance_snapshot != null ? `<div>${h.balance_snapshot > 0 ? `<span class="pill bad">יתרת חוב ${money(h.balance_snapshot)}</span>` : h.balance_snapshot < 0 ? `<span class="pill ok">יתרת זכות ${money(-h.balance_snapshot)}</span>` : '<span class="pill ok">אין חוב</span>'}
+          <span class="hint">נכון ל-${ui.fmtDate(h.balance_snapshot_date)}, לפי קובץ חברת הניהול</span></div>` : ''}
+        ${h.notes ? `<div class="hint">${esc(h.notes)}</div>` : ''}
       </li>`;
     };
     // חוזים: לשונית משלהם (contracts.js). מוצגת לנכס שיש לו חוזה או שהוא מושכר; בנכס אחר – כפתור "הוספת חוזה" בלשונית המחזיקים
@@ -282,18 +287,22 @@
 
       <div class="tabpanel" role="tabpanel" id="panel-holders" aria-labelledby="tab-holders" hidden>
         <section class="card"><h2>מחזיקים${a.is_commercial ? ' · נכס מניב' : ''}</h2>${E ? `<dl class="fields">
-            ${row('מחזיק', `<select name="h_holder_id"><option value="">— ללא / מחזיק חדש —</option>${data.holders().map(h => `<option value="${esc(h.id)}"${h.id === holding.holder_id ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}</select>`)}
-            ${row('או מחזיק חדש – שם', '<input name="h_new_name">')}
-            ${row('סוג (למחזיק חדש)', ui.selectHtml('h_new_type', 'holder_type', ''))}
-            ${row('איש קשר (למחזיק חדש)', '<input name="h_new_contact">')}
-            ${row('טלפון (למחזיק חדש)', '<input name="h_new_phone" inputmode="tel">')}
+            ${row('מחזיק', `<select name="h_holder_id" id="holderSel">
+              ${holding.holder_id ? '' : '<option value="" selected>— בחרו: מאנשי הקשר, מחזיק חדש, או ללא מחזיק —</option>'}
+              <option value="__none">ללא מחזיק</option>
+              <option value="__new">＋ מחזיק חדש (יתווסף גם לאנשי הקשר)</option>
+              ${data.holders().map(h => `<option value="${esc(h.id)}"${h.id === holding.holder_id ? ' selected' : ''}>${esc(h.name)}${h.contact_name && h.contact_name !== h.name ? ' · ' + esc(h.contact_name) : ''}</option>`).join('')}</select>`)}
+            <dt data-newh hidden>שם המחזיק החדש</dt><dd data-newh hidden><input name="h_new_name" placeholder="אדם, עמותה, חברה…" maxlength="200"></dd>
+            <dt data-newh hidden>תיאור / תפקיד</dt><dd data-newh hidden><input name="h_new_type" placeholder="למשל: עמותה, חברה" maxlength="80"></dd>
+            <dt data-newh hidden>איש קשר</dt><dd data-newh hidden><input name="h_new_contact" placeholder="עם מי מדברים" maxlength="200"></dd>
+            <dt data-newh hidden>טלפון</dt><dd data-newh hidden><input name="h_new_phone" inputmode="tel" dir="ltr" maxlength="60"></dd>
             ${row('אופן ההחזקה', ui.selectHtml('h_holding_method', 'holding_method', holding.holding_method))}
             ${row('מצב הסכם', ui.selectHtml('h_agreement_status', 'agreement_status', holding.agreement_status))}
             ${row('תחילת ההחזקה', `<input type="date" name="h_start_date" value="${hval('start_date')}">`)}
             ${row('סיום ההחזקה (עזיבה)', `<input type="date" name="h_end_date" value="${hval('end_date')}">`)}
             ${row('הנכס מנוהל בידי', inp('managed_by'))}
           </dl>
-          <p class="hint">החלפת המחזיק או ניקוי השדה לא מוחקים את המחזיק הקודם: ההחזקה שלו נסגרת בתאריך של היום ונשמרת בהיסטוריה. פרטי איש הקשר (טלפון, מייל) נערכים בדף "אנשי קשר".</p>` : holdingsHtml}</section>
+          <p class="hint">החלפת המחזיק או ניקוי השדה לא מוחקים את המחזיק הקודם: ההחזקה שלו נסגרת בתאריך של היום ונשמרת בהיסטוריה. מחזיק חדש נשמר גם בדף "אנשי קשר", ושם מעדכנים אחר כך את הטלפון והמייל שלו.</p>` : holdingsHtml}</section>
         ${E ? '' : contractHtml}
         ${a.contacts.length || (edit && !E) ? `<section class="card"><h2>אנשי קשר של הנכס</h2>
           ${a.contacts.length ? `<ul class="links">${a.contacts.map(x => `<li><strong><a href="../contacts.html?id=${encodeURIComponent(x.holder.id)}">${esc(x.holder.name)}</a></strong>
@@ -435,6 +444,7 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(name).then(done, fallback); else fallback();
     };
     if (E) wireEdit(a, holding);
+    main.querySelectorAll('.holding [data-copy]').forEach(b => { b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => ui.toast('הועתק'), () => ui.toast('ההעתקה נכשלה', 'err')); });
 
     const lf = document.getElementById('linkForm');
     if (lf) {   // טופס השיוך מוסתר עד שלוחצים "＋ שיוך איש קשר"
@@ -465,6 +475,9 @@
   // ---------- מצב עריכה: שדות תלויים, חלקות ושמירה ----------
   function wireEdit(a, holding) {
     const q = name => main.querySelector(`[name="${name}"]`);
+    // שדות "מחזיק חדש" מוצגים רק כשבוחרים "＋ מחזיק חדש"
+    const hs = document.getElementById('holderSel');
+    if (hs) { const sync = () => main.querySelectorAll('[data-newh]').forEach(el => { el.hidden = hs.value !== '__new'; }); hs.addEventListener('change', sync); sync(); }
     // שימוש מפורט תלוי בתחום השימוש
     function renderUseDetail() {
       const domain = q('use_domain').value, cur = q('use_detail') ? q('use_detail').value : a.use_detail;
@@ -513,12 +526,13 @@
         if (el.name.startsWith('h_')) hf[el.name.slice(2)] = v; else row[el.name] = v; });
       if (q('use_detail') && q('use_detail').disabled) row.use_detail = null;
       const parcelList = [...box.querySelectorAll('.parcel-row')].map(r => Object.fromEntries([...r.querySelectorAll('input')].map(i => [i.dataset.k, i.value.trim()])));
+      if (hf.holder_id === '__new' && !hf.new_name) { ui.toast('בחרתם "מחזיק חדש" – חסר שם המחזיק (בלשונית מחזיקים).', 'err'); return; }
       saveBtn.disabled = true;
       try {
         await data.saveAsset(row, parcelList);
         // מחזיק: החלפה או הסרה סוגרות את ההחזקה הקודמת (נשארת בהיסטוריה)
-        let holderId = hf.holder_id;
-        if (!holderId && hf.new_name) holderId = (await data.saveHolder({ name: hf.new_name, holder_type: hf.new_type || null, contact_name: hf.new_contact || null, phone: hf.new_phone || null })).id;
+        let holderId = hf.holder_id === '__none' || hf.holder_id === '__new' ? '' : hf.holder_id;
+        if (hf.holder_id === '__new') holderId = (await data.saveHolder({ name: hf.new_name, holder_type: hf.new_type || null, contact_name: hf.new_contact || null, phone: hf.new_phone || null })).id;
         const today = new Date().toISOString().slice(0, 10);
         const same = holding.id && holderId === holding.holder_id;
         if (holding.id && !same) await data.saveHolding({ id: holding.id, asset_id: holding.asset_id, holder_id: holding.holder_id, end_date: holding.end_date && holding.end_date <= today ? holding.end_date : today });

@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>אנשי קשר · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261214a">
+<link rel="stylesheet" href="css/app.css?v=20261222a">
 </head>
 <body>
 <div class="band">
@@ -44,12 +44,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261214a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261214a"></script>
-<script src="js/lookups.js?v=20261214a"></script>
-<script src="js/demo-data.js?v=20261214a"></script>
-<script src="js/data.js?v=20261214a"></script>
-<script src="js/ui.js?v=20261214a"></script>
+<script src="js/config.js?v=20261222a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261222a"></script>
+<script src="js/lookups.js?v=20261222a"></script>
+<script src="js/demo-data.js?v=20261222a"></script>
+<script src="js/data.js?v=20261222a"></script>
+<script src="js/ui.js?v=20261222a"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc, L = data.label;
@@ -59,6 +59,8 @@
   let openId = ui.param('id') || '', shown = [];
 
   // איש קשר = רשומת "מחזיק". לכל אחד: הנכסים שהוא מחזיק היום, ונכסים שהחזיק בעבר
+  const person = c => (c.contact_name || '').trim() || c.name;
+  const org = c => (c.contact_name || '').trim() && c.contact_name.trim() !== c.name ? c.name : '';
   function build() {
     const by = new Map(data.holders().map(h => [h.id, { ...h, current: [], past: [], linked: [] }]));
     data.listAssets().forEach(a => a.holdings.forEach(h => {
@@ -68,7 +70,8 @@
     }));
     const assets = new Map(data.listAssets().map(a => [a.id, a]));
     data.contactLinks().forEach(l => { const c = by.get(l.holder_id), a = assets.get(l.asset_id); if (c && a) c.linked.push({ a, l }); });
-    return [...by.values()].sort((x, y) => x.name.localeCompare(y.name, 'he'));
+    // בראש הכרטיס מוצג האדם שאיתו מדברים (איש הקשר); הגוף שמטעמו הוא פועל מופיע לידו. הרשימה ממוינת לפי השם שמוצג ראשון.
+    return [...by.values()].sort((x, y) => person(x).localeCompare(person(y), 'he'));
   }
   const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳\-]/g, '');
   const tel = p => p ? `<a href="tel:${esc(String(p).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(p)}</a>` : '';
@@ -121,8 +124,8 @@
       const open = c.id === openId;
       return `<article class="contact${open ? ' open' : ''}" data-id="${esc(c.id)}">
         <button type="button" class="contact-head" aria-expanded="${open}">
-          <span class="contact-name"><strong>${esc(c.name)}</strong>${c.holder_type ? ` <span class="tag">${esc(L('holder_type', c.holder_type))}</span>` : ''}</span>
-          <span class="contact-sub">${esc([c.contact_name && c.contact_name !== c.name ? c.contact_name : '', c.phone].filter(Boolean).join(' · '))}</span>
+          <span class="contact-name"><strong>${esc(person(c))}</strong>${org(c) ? ` <span class="contact-org">· ${esc(org(c))}</span>` : ''}${c.holder_type ? ` <span class="tag">${esc(L('holder_type', c.holder_type))}</span>` : ''}</span>
+          <span class="contact-sub" dir="ltr">${esc(c.phone || '')}</span>
           <span class="pill ${nAssets(c) ? 'info' : ''}">${nAssets(c) === 1 ? 'נכס אחד' : nAssets(c) + ' נכסים'}</span>
         </button>
         ${open ? `<div class="contact-body">
