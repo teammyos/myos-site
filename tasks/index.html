@@ -70,7 +70,7 @@ select.chip{width:auto;padding:3px 8px}
 .addbox{margin:6px 16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:2px 0}
 .addbox .add{padding:8px 14px}.addbox .addx{padding:0 14px 10px}
 .newf{margin:-4px 12px 10px;display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 16px;font-size:13.5px;width:calc(100% - 24px)}.rail .newf{margin:-2px 6px 8px;padding:6px 0;width:calc(100% - 12px)}
-.nav.sub{padding:5px 12px;margin-inline-start:26px;font-size:13px;gap:7px}.nav.sub .ic{font-size:13px}.rail .nav.sub{display:none}
+.nav.sub{padding:5px 12px;margin-inline-start:6px;font-size:13px;gap:7px}.nav.sub .ic{font-size:13px}.rail .nav.sub{display:none}
 .newt{margin:2px 12px 10px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;font-weight:600;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .rail .newt{margin:2px 6px 8px;padding:8px 0}
 .newt2{margin-top:-4px;padding:7px 16px;font-weight:500;font-size:13px;box-shadow:none;background:#fff}
@@ -225,12 +225,49 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .ce.red{background:var(--red-bg);color:var(--red)}.ce.amb{background:var(--amb-bg);color:var(--amb)}
 .cm{font-size:11px;color:var(--mut);margin-top:2px}
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
+/* 22.12.2026: מרחב פעיל אחד. פס עליון עם בורר מרחבים, וצבע לכל מרחב (--sp, --sp-bg, --sp-ink נקבעים ב-renderTop) */
+#app{grid-template-rows:auto auto minmax(0,1fr);--sp:#5b6472;--sp-bg:#ebecee;--sp-ink:#424852}
+.demo{grid-row:1}aside,main{grid-row:3}
+#topbar{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--card);border-bottom:4px solid var(--sp);position:relative;z-index:20;min-width:0}
+#topbar .brand{padding:0 2px;font-size:18px}
+.spw{position:relative;min-width:0}
+.spbtn{display:flex;align-items:center;gap:9px;background:var(--sp-bg);border:1.5px solid var(--sp);border-radius:12px;padding:4px 8px 4px 10px;min-height:42px;max-width:100%;color:var(--sp-ink);text-align:start}
+.spbtn:hover{background:var(--sp-bg);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.spav{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;color:#fff;font-weight:700;font-size:14px;background:var(--c,var(--sp))}
+.spav.xs{width:18px;height:18px;border-radius:5px;font-size:11px}
+.spbtn .nm{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.spbtn .nm small{font-size:11px}.spbtn .nm b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+.spbtn .car{font-size:12px}
+.spoth{display:flex;align-items:center;gap:6px;background:var(--amb-bg);color:#7a4a05;border-radius:10px;padding:6px 10px;font-size:12.5px;white-space:nowrap}
+.spoth:hover{background:#fdefc3}.spoth i{width:8px;height:8px;border-radius:50%;background:var(--amb)}
+#spmenu{position:absolute;top:calc(100% + 8px);inset-inline-start:0;width:350px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 24px rgba(20,30,50,.18);z-index:40;max-height:74vh;overflow:auto}
+#spmenu .hd{font-size:12px;color:var(--mut);padding:4px 8px 6px}
+.sprow{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;cursor:pointer;min-height:50px;user-select:none}
+.sprow:hover,.sprow:focus-visible{background:var(--hover);outline:0}.sprow.on{background:var(--cb)}
+.sprow .spav{width:32px;height:32px;border-radius:9px;font-size:15px}
+.sprow .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.sprow .tx b{font-weight:500;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sprow.on .tx b{font-weight:700;color:var(--ci)}
+.sprow .tx small{font-size:12px;color:var(--mut)}
+.spn{font-size:12px;color:var(--mut);white-space:nowrap}.spn.has{background:var(--cb);color:var(--ci);border-radius:10px;padding:2px 8px;font-weight:500}
+.sprow .gear{font-size:16px;padding:4px 6px;border-radius:8px;opacity:.7}.sprow .gear:hover{background:var(--line);opacity:1}
+.sprow .ck{color:var(--c);font-weight:700}
+#spmenu hr{border:0;border-top:1px solid var(--line);margin:6px 6px}
+#spmenu #sp_new{width:100%;margin-top:4px;border-radius:12px;padding:9px}
+aside .nav.on{background:var(--sp-bg);color:var(--sp-ink)}
+.spchip{display:inline-flex;align-items:center;gap:6px;background:var(--cb);color:var(--ci);border-radius:10px;padding:3px 10px;font-size:13px;font-weight:400}
+.chip.spc{background:var(--cb);border-color:transparent;color:var(--ci)}.chip.spc::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-inline-end:5px}
+.spmore{margin:0 20px 10px;padding:7px 12px;border-radius:10px;background:var(--amb-bg);color:#7a4a05;font-size:13px}.spmore a{color:#7a4a05;font-weight:600;cursor:pointer;text-decoration:underline}
+@media (max-width:700px){
+ #topbar .brand{display:none}#topbar{gap:6px;padding:5px 6px}
+ .spoth .lg{display:none}.spbtn .nm b{max-width:44vw}
+ #spmenu{position:fixed;top:58px;inset-inline:8px;width:auto;max-width:none}
+}
 #shade{display:none}
 @media (max-width:700px){
  #app,#app.rail{grid-template-columns:56px 1fr}
  #app:not(.rail) aside{position:fixed;inset:0 0 0 auto;width:272px;background:var(--bg);z-index:30;box-shadow:0 0 20px rgba(0,0,0,.25)}
  #shade{display:block;position:fixed;inset:0;background:rgba(32,33,36,.35);z-index:29}
- main{padding:8px 8px 8px 4px;display:block;grid-column:2}
+ main{padding:8px 8px 8px 4px;display:block;grid-column:2;grid-row:3}
  #det{position:fixed;inset:0;width:auto;max-width:none;max-height:none;border-radius:0;z-index:35}
  #rz{display:none}
  .cd{min-height:60px;padding:2px}.ce{font-size:10px;padding:0 3px}.cn span{font-size:10px}
@@ -242,6 +279,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 <div id="app" class="hid">
   <div id="demo" class="demo hid"></div>
   <div id="shade" class="hid" onclick="toggleSide(false)"></div>
+  <header id="topbar"></header>
   <aside id="side"></aside>
   <main><section class="card" id="list"></section><section class="card hid" id="nod"></section><div id="rz" class="hid" title="גרירה משנה את הרוחב. לחיצה כפולה מחזירה לרוחב הרגיל"></div><div id="detshade" class="hid"></div><section id="det" class="hid"></section></main>
 </div>
@@ -344,6 +382,20 @@ const peopleOpts = (sp, sel) => S.people.filter(p => p.space_id === sp && (p.act
   .map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.user_id === S.me ? p.name + ' (אני)' : p.name)}${p.user_id ? '' : ' · חיצוני'}</option>`).join('');
 
 // בצד: רק "איפה אני" (מרחב) ומסכים נפרדים. כל הסינון ("אצל מי" ו"מצב") בסרגל שמעל הרשימה.
+// צבעי המרחבים (22.12.2026): [צבע, רקע בהיר, כיתוב כהה]. 0 = אישי (אפור), 1 עד 8 = מדרג הצבעים למרחבי צוות. הצבע עצמו נשמר בשרת (spaces.color).
+const SPC = [['#5b6472', '#ebecee', '#424852'], ['#0e7c6b', '#e2efed', '#0a594d'], ['#6d3fc4', '#ede8f8', '#4e2d8d'], ['#b0307a', '#f6e6ef', '#7f2358'], ['#b45309', '#f6eae1', '#823c06'],
+  ['#1565c0', '#e3edf7', '#0f498a'], ['#5b7a12', '#ebefe3', '#42580d'], ['#7a5548', '#efebe9', '#583d34'], ['#3d4db3', '#e8eaf6', '#2c3781']], SPC_ALL = ['#3d4756', '#e8e9eb', '#2c333e'];
+const spCol = id => { if (!id) return SPC_ALL; const s = spaceOf(id); if (s.kind === 'personal') return SPC[0]; if (SPC[s.color]) return SPC[s.color];
+  const i = S.spaces.filter(x => x.kind !== 'personal').findIndex(x => x.id === id); return SPC[1 + (Math.max(i, 0) % 8)]; };
+const spVars = id => { const c = spCol(id); return `--c:${c[0]};--cb:${c[1]};--ci:${c[2]}`; };
+const spLabel = id => isPersonal(id) ? 'במרחב האישי' : 'במרחב ' + (spaceOf(id).name || '');
+// המרחב הפעיל: נשמר בדפדפן ("all" = כל המרחבים יחד). בכניסה ראשונה, או אם המרחב כבר לא קיים: מרחב ברירת המחדל.
+function fixSpace() {
+  if (!S.spInit) { S.spInit = true; let v = null; try { v = S.demo ? null : localStorage.getItem('myos_space'); } catch (e) {}
+    S.space = v === 'all' && S.spaces.length > 1 ? null : v && S.spaces.some(s => s.id === v) ? v : defSpace() || null; }
+  else if (S.space && !S.spaces.some(s => s.id === S.space)) S.space = defSpace() || null; }
+function setSpace(id) { S.space = id || null; S.spOpen = false; if (S.view === 'fb') S.view = 'list'; if (S.f.whose && S.f.whose !== 'me') S.f.whose = 'me'; S.f.project = ''; S.f.owner = '';
+  if (S.sel && S.space) { const t = S.board.find(x => x.id === S.sel); if (t && t.space_id !== S.space) { S.sel = null; S.det = null; } } render(); }
 const VIEWS = [['list', 'משימות', '📋'], ['feed', 'מה חדש', '🔔'], ['rep', 'דוח ביצוע', '📊'], ['cal', 'לוח שנה', '📅'], ['rec', 'חוזרות', '🔁'], ['trash', 'סל מחזור', '🗑']];
 const STS = [['', 'פתוחות', 'כל המשימות הפתוחות'], ['day', '★ להיום', 'משימות שסימנת בכוכב כדי לעבוד עליהן היום'], ['waiting', 'ממתינות', 'משימות שמחכות למישהו אחר'], ['undecided', 'לבירור', 'משימות בלי צעד הבא'], ['overdue', 'באיחור', 'התאריך שלהן כבר עבר'], ['cm', 'הערות אליי', 'משימות שנכתבה בהן הערה אליך, ועוד לא ענית עליה'], ['done', 'הסתיימו', 'משימות שהסתיימו או בוטלו']];
 const PAST = 'אי אפשר לקבוע תאריך שכבר עבר';
@@ -399,7 +451,7 @@ async function refresh() {
   Object.assign(S, await api.load()); AUTO.at = Date.now();
   if (S.view === 'rep' && S.rep.data) await loadRep();
   if (S.feedDays > 14) { try { S.feed = await api.rpc('feed', { p_days: S.feedDays }); } catch (e) {} }
-  if (S.space && !S.spaces.some(s => s.id === S.space)) S.space = null;
+  fixSpace();
   if (S.sel) { const t = S.board.find(x => x.id === S.sel); if (!t) { S.sel = null; S.det = null; } else { try { S.det = await api.task(S.sel); } catch (e) { S.sel = null; S.det = null; } } }
   render();
 }
@@ -415,7 +467,7 @@ async function autoRefresh() {
   try { const mineOpen = t => t.state === 'open' && !t.deleted_at && inView(t, 'mine'), had = new Set(S.board.filter(mineOpen).map(t => t.id));
     const data = await api.load(); if (autoBusy()) { AUTO.t = setTimeout(autoRefresh, 20000); return; }
     Object.assign(S, data); AUTO.at = Date.now();
-    if (S.space && !S.spaces.some(s => s.id === S.space)) S.space = null;
+    fixSpace();
     if (S.sel) { const t = S.board.find(x => x.id === S.sel); if (!t) { S.sel = null; S.det = null; } else { try { S.det = await api.task(S.sel); } catch (e) {} } }
     if (autoBusy()) return; render();
     const fresh = S.board.filter(t => mineOpen(t) && !had.has(t.id));
@@ -489,22 +541,48 @@ const narrow = () => window.matchMedia('(max-width:700px)').matches;
 const detPop = () => { try { return localStorage.getItem('myos_detpop') !== '0'; } catch (e) { return true; } };
 const fitMain = () => { const mn = $('main'), pop = detPop() && !narrow(); document.body.classList.toggle('detpop', pop); if (mn) mn.classList.toggle('tight', !pop && mn.clientWidth < 700); };
 function toggleSide(on) { S.rail = on === undefined ? !S.rail : !on; try { localStorage.setItem('myos_rail', S.rail ? '1' : '0'); } catch (e) {} renderSide(); }
+function renderTop() {
+  const A = $('#app'), c = spCol(S.space), sp = S.space ? spaceOf(S.space) : null, el = $('#topbar');
+  A.style.setProperty('--sp', c[0]); A.style.setProperty('--sp-bg', c[1]); A.style.setProperty('--sp-ink', c[2]);
+  try { const v = S.space || 'all'; if (!S.demo && S.spInit && S.spSaved !== v) { localStorage.setItem('myos_space', v); S.spSaved = v; } } catch (e) {}
+  const mineIn = id => S.board.filter(t => !t.deleted_at && t.space_id === id && inView(t, 'mine')).length;
+  const tot = S.spaces.reduce((n, s) => n + mineIn(s.id), 0), oth = sp ? tot - mineIn(sp.id) : 0;
+  const sub = s => { if (s.kind === 'personal') return 'רק אתה רואה'; const n = S.members.filter(m => m.space_id === s.id).length; return (iManage(s.id) ? 'מנהל' : 'חבר') + (n > 1 ? ' · ' + n + ' חברים' : ''); };
+  const row = s => { const id = s ? s.id : '', n = s ? mineIn(id) : tot, on = (S.space || '') === id;
+    return `<div class="sprow ${on ? 'on' : ''}" data-s="${id}" role="button" tabindex="0" style="${spVars(id)}"><span class="spav">${s ? esc(s.name.trim().charAt(0)) : '∗'}</span>
+      <span class="tx"><b>${s ? esc(s.name) + (s.visibility === 'restricted' ? ' 🔒' : '') : 'כל המרחבים יחד'}</b><small>${s ? sub(s) : 'כל המשימות, עם שם המרחב ליד כל אחת'}</small></span>
+      <span class="spn ${n ? 'has' : ''}">${n ? n + ' אצלך' : 'אין אצלך'}</span>${s && s.kind !== 'personal' ? `<span class="gear" data-m="${id}" title="${iManage(id) ? 'ניהול המרחב: הוספת עובדים והגדרות' : 'פרטי המרחב'}">⚙</span>` : ''}${on ? '<span class="ck" title="המרחב הפעיל">✓</span>' : ''}</div>`; };
+  const list = S.spaces.filter(s => s.kind !== 'personal').concat(S.spaces.filter(s => s.kind === 'personal'));
+  el.innerHTML = `<button class="menu" id="menu" title="${S.rail ? 'פתיחת התפריט' : 'צמצום התפריט'}">☰</button><span class="brand"><span style="color:var(--acc)">✓</span> <b>MyOS</b> משימות</span>
+    <div class="spw"><button class="spbtn" id="spbtn" aria-haspopup="true" aria-expanded="${S.spOpen ? 'true' : 'false'}" title="החלפת מרחב. כל המסך מציג את המרחב הפעיל"><span class="spav">${sp ? esc(sp.name.trim().charAt(0)) : '∗'}</span>
+      <span class="nm"><small>${sp ? 'המרחב הפעיל' : 'מוצגים'}</small><b>${sp ? esc(sp.name) : 'כל המרחבים יחד'}</b></span><span class="car">${S.spOpen ? '▴' : '▾'}</span></button>
+      ${S.spOpen ? `<div id="spmenu"><div class="hd">המרחבים שלך</div>${list.map(row).join('')}${S.spaces.length > 1 ? '<hr>' + row(null) : ''}<button class="soft" id="sp_new">＋ מרחב חדש</button></div>` : ''}</div>
+    ${oth ? `<button class="spoth" id="spoth" title="משימות שמחכות לך במרחבים שלא מוצגים עכשיו. לחיצה פותחת את רשימת המרחבים"><i></i><b>${oth}</b><span class="lg">${oth === 1 ? 'משימה מחכה לך במרחב אחר' : 'משימות מחכות לך במרחבים אחרים'}</span></button>` : ''}`;
+  el.onclick = e => {
+    if (e.target.closest('#menu')) return toggleSide();
+    const m = e.target.closest('[data-m]'); if (m) { S.spOpen = false; renderTop(); return spaceDialog(m.dataset.m); }
+    const s = e.target.closest('[data-s]'); if (s) { if (narrow()) S.rail = true; return setSpace(s.dataset.s); }
+    if (e.target.closest('#sp_new')) { S.spOpen = false; renderTop(); return newSpaceDialog(); }
+    if (e.target.closest('#spbtn') || e.target.closest('#spoth')) { S.spOpen = !S.spOpen; renderTop(); if (S.spOpen) { const f = $('#spmenu .sprow.on') || $('#spmenu .sprow'); if (f) f.focus(); } }
+  };
+  el.onkeydown = e => { const r = e.target.closest && e.target.closest('.sprow'); if (!r) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return setSpace(r.dataset.s); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const a = [...el.querySelectorAll('.sprow')], i = a.indexOf(r) + (e.key === 'ArrowDown' ? 1 : -1); if (a[i]) a[i].focus(); } };
+}
+document.addEventListener('pointerdown', e => { if (S.spOpen && !(e.target.closest && e.target.closest('.spw,#spoth'))) { S.spOpen = false; renderTop(); } });
 function renderSide() {
+  renderTop();
   const open = S.board.filter(t => !t.deleted_at && inSpace(t));
   const cnt = v => S.board.filter(t => inView(t, v) && inSpace(t)).length;
   $('#app').classList.toggle('rail', S.rail);
   $('#shade').classList.toggle('hid', S.rail); fitMain();
-  $('#side').innerHTML = `<div class="brand"><button class="menu" id="menu" title="${S.rail ? 'פתיחת התפריט' : 'צמצום התפריט'}">☰</button><span class="lb"><span style="color:var(--acc)">✓</span> <b>MyOS</b> משימות</span></div>
-    <button class="pri newt" id="newTask" title="משימה חדשה"><span>＋</span><span class="lb">משימה חדשה</span></button>
+  const pjs = S.spaces.filter(s => !S.space || s.id === S.space).flatMap(s => folders(s.id));
+  $('#side').innerHTML = `<button class="pri newt" id="newTask" title="משימה חדשה"><span>＋</span><span class="lb">משימה חדשה</span></button>
     <button class="soft newf" id="newFolder" title="פרויקט חדש: כמה משימות תחת שם אחד, לכל אחת מבצע משלה"><span>📁</span><span class="lb">פרויקט חדש</span></button>
     ${VIEWS.filter(v => v[0] !== 'rep' || canRep()).map(v => { const mine = v[0] === 'list' ? open.filter(t => inView(t, 'mine')) : [], n = v[0] === 'feed' ? feedNew() : mine.length, bad = mine.some(t => t.overdue);
       return `<div class="nav ${S.view === v[0] ? 'on' : ''}" data-v="${v[0]}" title="${v[0] === 'list' ? 'רשימת המשימות. המספר: כמה משימות אצלי עכשיו' : v[0] === 'feed' ? 'מה שאחרים עשו במשימות שלך. המספר: עדכונים שעוד לא ראית' : v[0] === 'rep' ? 'דוח ביצוע לפי עובד, במרחבים שאתה מנהל' : v[1]}"><span class="ic">${v[2]}</span><span class="lb">${v[1]}</span><span class="n ${bad ? 'bad' : ''}">${n || ''}</span></div>`; }).join('')}
-    <div class="sec">מרחבים <button id="newSpace" title="מרחב חדש">+</button></div>
-    <div class="nav ${!S.space ? 'on' : ''}" data-s="" title="כל המרחבים"><span class="ic"><span class="av">∗</span></span><span class="lb">כל המרחבים</span></div>
-    ${S.spaces.map(s => `<div class="nav ${S.space === s.id && !(S.view === 'list' && S.f.project) ? 'on' : ''}" data-s="${s.id}" title="${esc(s.name)}${s.visibility === 'restricted' ? ' (מרחב מוגבל)' : ''}"><span class="ic"><span class="av">${esc(s.name.trim().charAt(0))}</span></span>
-      <span class="lb">${esc(s.name)}${s.visibility === 'restricted' ? ' <span title="מרחב מוגבל">🔒</span>' : ''}</span>
-      ${s.kind !== 'personal' ? `<span class="n gear" data-m="${s.id}" title="ניהול המרחב: הוספת עובדים והגדרות">⚙</span>` : ''}</div>${folders(s.id).map(p => { const n = S.board.filter(t => t.project_id === p.id && t.state === 'open' && !t.deleted_at).length;
-        return `<div class="nav sub ${S.view === 'list' && S.space === s.id && S.f.project === p.id ? 'on' : ''}" data-pj="${p.id}" data-ps="${s.id}" title="פרויקט: ${esc(p.name)}"><span class="ic">📁</span><span class="lb">${esc(p.name)}</span><span class="n">${n || ''}</span></div>`; }).join('')}`).join('')}
+    ${pjs.length ? `<div class="sec">פרויקטים${S.space ? '' : ' בכל המרחבים'}</div>` : ''}${pjs.map(p => { const n = S.board.filter(t => t.project_id === p.id && t.state === 'open' && !t.deleted_at).length;
+        return `<div class="nav sub ${S.view === 'list' && S.space === p.space_id && S.f.project === p.id ? 'on' : ''}" data-pj="${p.id}" data-ps="${p.space_id}" title="פרויקט: ${esc(p.name)}${S.space ? '' : ' (' + esc(spaceOf(p.space_id).name) + ')'}"><span class="ic">📁</span><span class="lb">${esc(p.name)}</span><span class="n">${n || ''}</span></div>`; }).join('')}
     <div class="sec">${esc(S.profile.full_name || S.profile.email || '')}</div>
     ${S.profile.is_admin ? `<div class="nav" id="users" title="משתמשים ובקשות שמחכות לאישור"><span class="ic">👤</span><span class="lb">משתמשים ואישורים</span><span class="n bad">${(S.profiles.filter(u => !u.approved).length + S.delreqs.length) || ''}</span></div>` : ''}
     <div class="nav ${S.view === 'fb' ? 'on' : ''}" id="fb" title="פנייה למנהל המערכת: תקלה, שיפור או בקשה"><span class="ic">✉</span><span class="lb">${S.profile.is_admin ? 'פניות למנהל המערכת' : 'פנייה למנהל המערכת'}</span><span class="n">${((S.profile.is_admin ? S.feedback.filter(f => f.status === 'new' || f.status === 'in_progress').length : 0) + S.feedback.filter(f => f.status === 'clarify' && f.user_id === S.me).length) || ''}</span></div>
@@ -539,7 +617,7 @@ function rowHtml(t) {
   if (t.state === 'cancelled') chips.push('<span class="chip plain">בוטלה</span>');
   if (!fin && t.doer_id && P(t.doer_id).user_id !== S.me && t.status !== 'waiting') chips.push(`<span class="chip plain" title="מי מבצע את הפעולה עכשיו">אצל ${esc(P(t.doer_id).name)}</span>`);
   if (!fin && P(t.owner_id).user_id !== S.me) chips.push(`<span class="chip plain" title="הבעלים של המשימה – מי שמחזיק אותה עד הסוף">בעלים: ${esc(P(t.owner_id).name)}</span>`);
-  if (!S.space && sp.kind !== 'personal') chips.push(`<span class="chip plain" title="המרחב שהמשימה שייכת אליו">${esc(sp.name)}</span>`);
+  if (!S.space && sp.kind !== 'personal') chips.push(`<span class="chip plain spc" style="${spVars(sp.id)}" title="המרחב שהמשימה שייכת אליו">${esc(sp.name)}</span>`);
   if (t.project_id) chips.push(`<span class="chip plain" title="הפרויקט שהמשימה שייכת אליו">📁 ${esc((S.projects.find(p => p.id === t.project_id) || {}).name || '')}</span>`);
   if (t.planned_steps) chips.push(`<span class="chip plain" title="פעולות שכבר תוכננו לאחר הפעולה הנוכחית">+${t.planned_steps} בהמשך</span>`);
   return `<div class="row ${fin ? 'fin' : t.priority === 1 ? 'p-hi' : t.priority === -1 ? 'p-lo' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
@@ -585,7 +663,7 @@ function renderList() {
   const cn = s => { if (!['day', 'waiting', 'undecided', 'overdue', 'cm'].includes(s)) return ''; const n = base.filter(t => pick(t, s)).length; return n ? ` <b${s === 'overdue' && st !== s ? ' style="color:var(--red)"' : ''}>${n}</b>` : ''; };
   const others = !searching && !trash && !solo && f.whose === 'me' && !rows.length ? base.filter(t => stOk(t, st) && passF(t)).length : 0;
   const fp = !searching && !trash && sp && f.project ? S.projects.find(p => p.id === f.project && p.space_id === sp.id) : null;
-  $('#list').innerHTML = `<h1>${searching ? 'תוצאות חיפוש' : trash ? 'סל מחזור' : fp ? '📁 ' + esc(fp.name) : sp ? esc(sp.name) : 'כל המרחבים'} <small>${searching || trash || fp ? (sp ? esc(sp.name) : 'כל המרחבים') : ''}</small><span class="sp"></span>${fp ? '<button class="out sm" id="pj_close" title="הפרויקט יירד מהתפריט. המשימות שבו נשארות במרחב">סגירת הפרויקט</button>' : ''}${sp && sp.kind === 'team' && !searching ? `<button class="out sm" id="sp_mng" title="חברים, הזמנות והגדרות המרחב">⚙ ${iManage(sp.id) ? 'ניהול המרחב והוספת עובדים' : 'פרטי המרחב'}</button>` : ''}<button class="out sm" id="tg_tbl" title="${S.table ? 'חזרה לרשימה הרגילה' : 'טבלה: שורה אחת לכל משימה, לפי דחיפות'}">${S.table ? '☰ רשימה' : '▦ טבלה'}</button><input type="text" id="s_q" placeholder="🔍 חיפוש" value="${esc(S.q)}" style="width:150px;font-size:13px;padding:5px 10px;border-radius:16px" autocomplete="off"><small>${rows.length || ''}</small></h1>
+  $('#list').innerHTML = `<h1>${searching ? 'תוצאות חיפוש' : trash ? 'סל מחזור' : fp ? '📁 ' + esc(fp.name) : 'משימות'} <small style="color:var(--sp-ink);font-weight:500;font-size:13px">${sp ? esc(sp.name) : 'כל המרחבים'}</small><span class="sp"></span>${fp ? '<button class="out sm" id="pj_close" title="הפרויקט יירד מהתפריט. המשימות שבו נשארות במרחב">סגירת הפרויקט</button>' : ''}${sp && sp.kind === 'team' && !searching ? `<button class="out sm" id="sp_mng" title="חברים, הזמנות והגדרות המרחב">⚙ ${iManage(sp.id) ? 'ניהול המרחב והוספת עובדים' : 'פרטי המרחב'}</button>` : ''}<button class="out sm" id="tg_tbl" title="${S.table ? 'חזרה לרשימה הרגילה' : 'טבלה: שורה אחת לכל משימה, לפי דחיפות'}">${S.table ? '☰ רשימה' : '▦ טבלה'}</button><input type="text" id="s_q" placeholder="🔍 חיפוש" value="${esc(S.q)}" style="width:150px;font-size:13px;padding:5px 10px;border-radius:16px" autocomplete="off"><small>${rows.length || ''}</small></h1>
     ${trash && !searching ? '' : `<div class="filters">
       ${solo ? '' : `<select class="chip on" id="f_whose" title="אצל מי המשימות: אצלי, אצל כולם, או אצל עובד מסוים"><option value="me" ${f.whose === 'me' ? 'selected' : ''}>אצלי</option><option value="" ${f.whose === '' ? 'selected' : ''}>כל העובדים</option>${whoList.map(p => `<option value="${p.id}" ${f.whose === p.id ? 'selected' : ''}>אצל ${esc(p.name)}</option>`).join('')}</select>`}
       ${STS.map(s => s[0] === 'cm' && st !== 'cm' && !cnN('cm') ? '' : `<span class="chip ${st === s[0] ? 'on' : ''}" data-st="${s[0]}" title="${s[2]}">${s[1]}${cn(s[0])}</span>`).join('')}
@@ -600,7 +678,7 @@ function renderList() {
       <label style="font-size:12.5px;color:var(--mut)">עד <input type="date" id="f_to" value="${f.to}" style="width:auto;padding:2px 6px;font-size:12.5px"></label>
       ${advOn ? '<span class="chip" id="f_clear">נקה</span>' : ''}
     </div>` : ''}`}
-    ${canAdd && !searching ? `<div class="addbox"><label class="add"><span class="plus">＋</span><input type="text" id="q" placeholder="הוספת משימה${sp ? '' : isPersonal(addSp) ? ' (למרחב האישי)' : ' (למרחב ' + esc(spaceOf(addSp).name) + ')'}" autocomplete="off"></label>
+    ${canAdd && !searching ? `<div class="addbox"><label class="add"><span class="plus">＋</span><input type="text" id="q" placeholder="הוספת משימה ${isPersonal(addSp) ? 'למרחב האישי' : 'למרחב ' + esc(spaceOf(addSp).name)}" autocomplete="off"></label>
       <div class="addx ${S.adding ? '' : 'hid'}" id="qx">${quick('q_due', '')}${isPersonal(addSp) ? '' : `<select class="chip" id="q_doer" title="מבצע">${doerOpts(addSp, f.whose && f.whose !== 'me' && P(f.whose).space_id === addSp ? f.whose : null)}</select>`}<button class="pri sm" id="q_ok">הוספה</button><button class="sm" id="q_more" style="color:var(--acc)" title="פירוט המשימה כבר בפתיחה: מבצע, המתנה, פרויקט, הערה">עוד פרטים…</button></div></div>` : ''}
     ${nod.length && !twoCol && dated.length ? '<div class="grp" style="cursor:default">עם תאריך (' + dated.length + ')</div>' : ''}${dated.length ? (tableOn ? tHead() + dated.map(trowHtml).join('') : dated.map(rowHtml).join('')) : nod.length ? (twoCol ? '<div class="empty">אין משימות עם תאריך</div>' : '') : `<div class="empty">${searching ? 'לא נמצאו משימות שמתאימות לחיפוש' : trash ? 'סל המחזור ריק' : st === 'day' ? 'סמן ☆ ליד משימות שתרצה לעבוד עליהן היום' : st === '' && !advOn && (solo || f.whose === 'me') ? 'אין אצלך כלום כרגע 🎉' : 'אין משימות שמתאימות לסינון'}${others ? `<div style="margin-top:10px;font-size:13.5px">${st === '' ? 'במרחב' : 'בסינון הזה'} יש ${others} ${others === 1 ? 'משימה' : 'משימות'} אצל אחרים. <a href="#" id="f_all">הצג את כל העובדים</a></div>` : ''}</div>`}
     ${nod.length && !twoCol ? `<div class="grp" id="tgNod">${S.showNod ? '▾' : '◂'} בלי תאריך (${nod.length})</div>${S.showNod ? nod.map(rowHtml).join('') : ''}` : ''}`;
@@ -772,7 +850,8 @@ function renderFeed() {
   const rows = all.filter(r => (!f.kind || FKIND[f.kind].includes(r.kind)) && (!f.who || r.actor_id === f.who));
   let day = '';
   L.classList.remove('wide');
-  L.innerHTML = `<h1>מה חדש <small>${S.space ? esc(spaceOf(S.space).name) : 'כל המרחבים'}</small></h1>
+  L.innerHTML = `<h1>מה חדש <small style="color:var(--sp-ink);font-weight:500;font-size:13px">${S.space ? esc(spaceOf(S.space).name) : 'כל המרחבים'}</small></h1>
+    ${S.space && ((S.feed || {}).rows || []).some(r => r.space_id !== S.space && (!old || r.at > old)) ? '<div class="spmore">יש עדכונים חדשים גם במרחבים אחרים. <a id="fd_all">הצג את כל המרחבים</a></div>' : ''}
     <div style="padding:0 20px 8px;color:var(--mut);font-size:12.5px">מה שאחרים עשו במשימות שאתה הבעלים שלהן ובמרחבים שאתה מנהל, והערות שנכתבו אליך. לחיצה על שורה פותחת את המשימה.</div>
     <div class="fbar" style="padding:0 20px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[['', 'הכול'], ['done', 'בוצעו'], ['cm', 'הערות'], ['due', 'תאריכים']].map(k => `<span class="chip ${f.kind === k[0] ? 'on' : ''}" data-fk="${k[0]}">${k[1]}</span>`).join('')}
       ${who.length > 1 ? `<select id="fd_who" style="width:auto;margin-inline-start:6px"><option value="">כל העובדים</option>${who.map(w => `<option value="${w[0]}" ${f.who === w[0] ? 'selected' : ''}>${esc(w[1])}</option>`).join('')}</select>` : ''}</div>
@@ -782,6 +861,7 @@ function renderFeed() {
       : `<div class="empty">${all.length ? 'אין עדכונים שמתאימים לסינון' : 'אין עדכונים ב-' + (S.feedDays || 14) + ' הימים האחרונים'}</div>`}
     ${(S.feedDays || 14) < 60 ? '<div style="padding:10px 20px"><button class="sm" id="fd_more" style="color:var(--acc)">הצג גם עדכונים ישנים יותר (60 יום)</button></div>' : ''}`;
   L.onclick = async e => {
+    if (e.target.closest('#fd_all')) { S.space = null; return render(); }
     const k = e.target.closest('[data-fk]'); if (k) { f.kind = k.dataset.fk; return renderFeed(); }
     if (e.target.id === 'fd_more') { S.feedDays = 60; return refresh(); }
     const row = e.target.closest('.row[data-id]'); if (!row) return;
@@ -862,7 +942,7 @@ function recDialog() {
         first <= today() ? 'נשמר. המשימה הראשונה כבר נפתחה' : 'נשמר. המשימה הראשונה תיפתח: ' + fmtD(first)); };
   });
 }
-async function openTask(id) { S.sel = id; S.showTl = false; S.cm = { open: null, doneOpen: false, reply: null, to: undefined, del: null, text: '' };
+async function openTask(id) { S.sel = id; S.showTl = false; { const t0 = S.board.find(x => x.id === id); if (t0 && S.space && t0.space_id !== S.space) S.space = t0.space_id; } S.cm = { open: null, doneOpen: false, reply: null, to: undefined, del: null, text: '' };
   try { S.det = await api.task(id); } catch (e) { toast(errMsg(e)); S.sel = null; } render();
   if (S.sel === id) api.rpc('mark_comments_seen', { p_task: id }).catch(() => {}); }
 
@@ -1103,13 +1183,13 @@ function simpleTaskDialog(o) {
   const draw = focusId => { const sp = st.space, solo = isPersonal(sp), ppl = S.people.filter(p => p.space_id === sp && p.active);
     if (st.doer && !ppl.some(p => p.id === st.doer)) st.doer = ''; if (!solo && !st.doer && ppl.length === 1) st.doer = ppl[0].id;
     const custom = !!st.due && st.due !== def;
-    dialog(`<h2>משימה חדשה</h2>
+    dialog(`<h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">משימה חדשה <span class="spchip" style="${spVars(sp)}"><span class="spav xs">${esc((spaceOf(sp).name || '').trim().charAt(0))}</span>${esc(spLabel(sp))}</span>${S.spaces.length > 1 && !st.chg ? '<a id="sx_chg" href="#" style="font-size:13px;font-weight:400;color:var(--acc)" title="לפתוח את המשימה הזו במרחב אחר, בלי לעבור אליו">החלף</a>' : ''}</h2>
     <div class="f sxtop"><label>שם הנושא <span class="tag0">רשות</span></label><input type="text" id="sx_top" maxlength="200" placeholder="למשל: רחוב 600 – גן ילדים"><small>לנושא מתמשך, שיהיו בו כמה פעולות. במשימה חד-פעמית משאירים ריק.</small></div>
     <div class="f sxdo"><label><span id="sx_tl">מה צריך לעשות?</span> <span class="tag1">חובה</span></label><textarea id="sx_t" rows="1" style="resize:vertical;overflow:auto;min-height:42px;font-size:16px" placeholder="למשל: לפתוח נכס"></textarea><small id="sx_hint" style="display:block;margin-top:4px;color:var(--mut);font-size:12px"></small>
       <div class="seg hid" id="sx_mode" style="margin-top:8px"><span class="chip" data-xm="seq" title="משימה אחת בשם הנושא. הפעולה הראשונה נפתחת עכשיו, והשאר מחכות לתורן">בזו אחר זו – משימה אחת</span><span class="chip" data-xm="par" title="כל שורה היא משימה נפרדת, וכולן נכנסות לפרויקט בשם הנושא">במקביל – משימה לכל שורה</span></div></div>
     <div class="f"><label>פירוט (רשות)</label><textarea id="sx_n" rows="2" placeholder="רקע, פרטים, מספר תיק… (נכנס כהערה ראשונה)"></textarea></div>
     <div class="sxrow">
-      <div class="f"><label>מרחב${sp !== defSpace() ? ' · <a id="sx_def" style="cursor:pointer;color:var(--acc)" title="משימה חדשה תיפתח מעכשיו במרחב הזה, כשלא עומדים בתוך מרחב אחר">קבע כברירת מחדל</a>' : ''}</label><select id="sx_s" class="sxb on">${S.spaces.map(x => `<option value="${x.id}" ${x.id === sp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+      ${!st.chg ? '' : `<div class="f"><label>מרחב${sp !== defSpace() ? ' · <a id="sx_def" style="cursor:pointer;color:var(--acc)" title="משימה חדשה תיפתח מעכשיו במרחב הזה, כשלא עומדים בתוך מרחב אחר">קבע כברירת מחדל</a>' : ''}</label><select id="sx_s" class="sxb on">${S.spaces.map(x => `<option value="${x.id}" ${x.id === sp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`}
       ${solo ? '' : `<div class="f"><label>${st.waiting ? 'מי עוקב' : 'מי מבצע'}</label><select id="sx_ds" class="sxb ${st.doer ? 'on' : 'need'}">${doerOpts(sp, st.doer)}</select></div>`}
       <div class="f"><label>דחיפות</label><select id="sx_pr" class="sxb ${st.prio ? 'on' : ''}">${[[1, '⚑ גבוהה'], [0, 'רגילה'], [-1, '⚐ נמוכה']].map(x => `<option value="${x[0]}" ${st.prio === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div>
     </div>
@@ -1130,7 +1210,9 @@ function simpleTaskDialog(o) {
         $('#sx_mode', dlg).classList.toggle('hid', !(m && tp)); dlg.querySelectorAll('[data-xm]').forEach(c => c.classList.toggle('on', c.dataset.xm === st.mode));
         $('#ok', dlg).textContent = m && !seq ? 'שמור ' + n + ' משימות' : 'שמור משימה'; };
       T.oninput = sync; TP.oninput = sync; dlg.querySelectorAll('[data-xm]').forEach(c => c.onclick = () => { st.mode = c.dataset.xm; sync(); }); sync();
-      $('#sx_s', dlg).onchange = e => { grab(dlg); st.space = e.target.value; st.doer = ''; draw('sx_ds'); };
+      dlg.style.borderTop = '6px solid ' + spCol(sp)[0];
+      const ss = $('#sx_s', dlg); if (ss) ss.onchange = e => { grab(dlg); st.space = e.target.value; st.doer = ''; draw('sx_ds'); };
+      const sc = $('#sx_chg', dlg); if (sc) sc.onclick = e => { e.preventDefault(); grab(dlg); st.chg = true; draw('sx_s'); };
       const sd = $('#sx_def', dlg); if (sd) sd.onclick = async e => { e.preventDefault(); grab(dlg); try { await api.rpc('set_default_space', { p_space: st.space }); S.profile.default_space = st.space; toast('משימות חדשות ייפתחו מעכשיו במרחב ' + spaceOf(st.space).name); draw('sx_t'); if (S.view === 'list') renderList(); } catch (x) { toast(errMsg(x)); } };
       const ds = $('#sx_ds', dlg); if (ds) ds.onchange = () => { ds.classList.toggle('on', !!ds.value); ds.classList.toggle('need', !ds.value); };
       const pr = $('#sx_pr', dlg); pr.onchange = () => pr.classList.toggle('on', pr.value !== '0');
@@ -1575,7 +1657,7 @@ async function start() {
   $('#login').classList.add('hid'); $('#app').classList.remove('hid');
   if (S.demo) { const d = $('#demo'); d.classList.remove('hid');
     d.innerHTML = `<b>הדגמה</b> נתוני דוגמה בלבד, שום דבר לא נשמר. צפייה בתור: <select id="as">${api.users.map(x => `<option value="${x.user_id}" ${x.user_id === S.me ? 'selected' : ''}>${esc(x.full_name)}${x.user_id === 'u1' ? ' (מנהל)' : ' (עובד)'}</option>`).join('')}</select>`;
-    $('#as').onchange = e => { api.as(e.target.value); S.sel = null; S.det = null; S.space = null; start(); }; }
+    $('#as').onchange = e => { api.as(e.target.value); S.sel = null; S.det = null; S.space = null; S.spInit = false; start(); }; }
   await refresh();
   // קישור ישיר למשימה (מהמיילים): ?t=מזהה
   try { if (new URLSearchParams(location.search).get('fb')) { history.replaceState(null, '', location.pathname); S.view = 'fb'; render(); } } catch (e) {}
@@ -1585,7 +1667,7 @@ async function start() {
 document.addEventListener('focusin', e => { const el = e.target, sp = el && el.dataset ? el.dataset.wo : null; if (!sp) return;
   $('#wo_dl').innerHTML = S.people.filter(p => p.space_id === sp && p.active && p.user_id !== S.me).map(p => `<option value="${esc(p.name)}">${p.user_id ? 'עובד במרחב – יקבל מייל' : 'גורם חיצוני'}</option>`).join(''); });
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { const a = document.activeElement; if (S.spaces.length && !$('#modal').innerHTML && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderList(); }, 200); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (narrow() && !S.rail) toggleSide(false); else if ($('#modal').innerHTML) closeDialog(); else if (S.sel && !(document.activeElement && document.activeElement.id === 'q')) { S.sel = null; S.det = null; render(); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.spOpen) { S.spOpen = false; renderTop(); } else if (narrow() && !S.rail) toggleSide(false); else if ($('#modal').innerHTML) closeDialog(); else if (S.sel && !(document.activeElement && document.activeElement.id === 'q')) { S.sel = null; S.det = null; render(); } } });
 (function boot() {
   // חלון צר (אין מקום לרשימה ולכרטיס זה לצד זה): הכרטיס הפתוח תופס את כל האזור, ו"סגור" מחזיר לרשימה
   fitMain(); window.addEventListener('resize', fitMain); try { new ResizeObserver(fitMain).observe($('main')); } catch (e) {}
