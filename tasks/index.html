@@ -232,6 +232,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .ckr{display:flex;align-items:center;gap:10px;padding:5px 4px;font-size:14px;cursor:pointer;border-radius:8px}.ckr:hover{background:var(--hover)}
 .ckr input{width:18px;height:18px;flex:none;accent-color:var(--acc);margin:0}.ckr .tt{flex:1;min-width:0;overflow-wrap:anywhere}.ckr.dn .tt{color:var(--mut);text-decoration:line-through}
 .ckr .x{visibility:hidden;border:0;background:none;color:var(--mut);padding:2px 6px;border-radius:6px}.ckr:hover .x,.ckr .x:focus{visibility:visible}.ckr .x:hover{background:var(--line)}
+#ck_ed{flex:1;min-width:0;padding:4px 8px;font-size:14px}
 #ck_new{width:100%;margin-top:6px;border:1px dashed var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;background:#fff}
 .chip.ckc{display:inline-flex;align-items:center;gap:6px}.chip.ckc .ckbar{flex:none;width:44px;min-width:0}
 /* 22.12.2026: מרחב פעיל אחד. פס עליון עם בורר מרחבים, וצבע לכל מרחב (--sp, --sp-bg, --sp-ink נקבעים ב-renderTop) */
@@ -1003,13 +1004,16 @@ async function fileOpen(f, dl) {
   catch (e) { if (w) w.close(); toast('לא הצלחתי לפתוח את הקובץ'); }
 }
 // רשימת סימון (23.12.2026): שורות עם תיבה, בלי מבצע ובלי תאריך. הנתונים ב-S.checks (נטענים עם הלוח).
-const ckOf = id => (S.checks || []).filter(c => c.task_id === id).sort((a, b) => a.pos - b.pos);
+// הסדר: מה שעוד לא סומן למעלה (לפי סדר הכתיבה), ומה שסומן יורד למטה (לפי זמן הסימון)
+const ckOf = id => (S.checks || []).filter(c => c.task_id === id).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.done ? String(a.done_at || '').localeCompare(String(b.done_at || '')) : 0) || a.pos - b.pos);
 const ckStat = id => { const a = ckOf(id), n = a.filter(c => c.done).length; return { t: a.length, n, pc: a.length ? Math.round(n * 100 / a.length) : 0 }; };
 function ckSection(t, open, own) {
   const a = ckOf(t.id), k = ckStat(t.id);
   if (!a.length && !(open && S.ckOpen === t.id)) return '';
   return `<div class="ckw"><div class="ckh"><b>רשימת סימון</b>${a.length ? `<span class="ckbar"><i style="width:${k.pc}%"></i></span><span class="ckn">${k.pc}% · ${k.n} מתוך ${k.t}</span>` : ''}</div>
-    ${a.map(c => `<label class="ckr ${c.done ? 'dn' : ''}"><input type="checkbox" data-ck="${c.id}" ${c.done ? 'checked' : ''} ${open ? '' : 'disabled'}><span class="tt" title="${c.done ? 'סומן' + (c.done_by_name ? ' על ידי ' + esc(c.done_by_name) : '') + (c.done_at ? ', ' + fmtT(c.done_at) : '') : ''}">${esc(c.title)}</span>${open && (own || c.created_by === S.me || iManage(t.space_id)) ? `<button class="x" data-ckx="${c.id}" title="מחיקת השורה מהרשימה">✕</button>` : ''}</label>`).join('')}
+    ${a.map(c => { const can = open && (own || c.created_by === S.me || iManage(t.space_id));
+      if (can && S.ckEdit === c.id) return `<div class="ckr"><input type="checkbox" disabled ${c.done ? 'checked' : ''}><input type="text" id="ck_ed" data-id="${c.id}" maxlength="300" value="${esc(c.title)}" title="Enter שומר, Esc מבטל"></div>`;
+      return `<label class="ckr ${c.done ? 'dn' : ''}"><input type="checkbox" data-ck="${c.id}" ${c.done ? 'checked' : ''} ${open ? '' : 'disabled'}><span class="tt" title="${c.done ? 'סומן' + (c.done_by_name ? ' על ידי ' + esc(c.done_by_name) : '') + (c.done_at ? ', ' + fmtT(c.done_at) : '') : ''}">${esc(c.title)}</span>${can ? `<button class="x" data-cke="${c.id}" title="תיקון הנוסח של השורה">✎</button><button class="x" data-ckx="${c.id}" title="מחיקת השורה מהרשימה">✕</button>` : ''}</label>`; }).join('')}
     ${open ? '<input type="text" id="ck_new" maxlength="300" placeholder="＋ שורה נוספת (Enter)">' : ''}</div>`; }
 async function ckSet(t, id, done) {
   const c = (S.checks || []).find(x => x.id === id); if (!c) return;
@@ -1147,6 +1151,11 @@ function renderDet() {
   on('#ck_start', 'onclick', () => { S.ckOpen = t.id; renderDet(); const i = $('#ck_new'); if (i) i.focus(); });
   el.querySelectorAll('[data-ck]').forEach(b => b.onchange = () => ckSet(t, b.dataset.ck, b.checked));
   el.querySelectorAll('[data-ckx]').forEach(b => b.onclick = async e => { e.preventDefault(); e.stopPropagation(); try { await call('delete_check', { p_check: b.dataset.ckx }); } catch (x) {} });
+  el.querySelectorAll('[data-cke]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); S.ckEdit = b.dataset.cke; renderDet(); const i = $('#ck_ed'); if (i) { i.focus(); i.select(); } });
+  const ckSave = async i => { const id = i.dataset.id, v = i.value.trim(), c = (S.checks || []).find(x => x.id === id); if (S.ckEdit !== id) return; S.ckEdit = null;
+    if (!v || !c || v === c.title) return renderDet(); try { await call('edit_check', { p_check: id, p_title: v }); } catch (x) {} };
+  on('#ck_ed', 'onkeydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); S.ckEdit = null; return renderDet(); } if (e.key === 'Enter') { e.preventDefault(); ckSave(e.target); } });
+  on('#ck_ed', 'onblur', e => ckSave(e.target));
   on('#ck_new', 'onkeydown', async e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = e.target.value.trim(); if (!v) return; S.ckOpen = t.id;
     try { await call('add_checks', { p_task: t.id, p_titles: [v] }); } catch (x) {} const i = $('#ck_new'); if (i) i.focus(); });
   el.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => call('drop_step', { p_step: b.dataset.drop }));
