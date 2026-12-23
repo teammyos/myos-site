@@ -225,6 +225,15 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .ce.red{background:var(--red-bg);color:var(--red)}.ce.amb{background:var(--amb-bg);color:var(--amb)}
 .cm{font-size:11px;color:var(--mut);margin-top:2px}
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
+/* 23.12.2026: רשימת סימון בתוך משימה */
+.ckw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ckh{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:4px}.ckh .ckn{color:var(--mut);white-space:nowrap}
+.ckbar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:inline-block;min-width:40px}.ckbar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.ckr{display:flex;align-items:center;gap:10px;padding:5px 4px;font-size:14px;cursor:pointer;border-radius:8px}.ckr:hover{background:var(--hover)}
+.ckr input{width:18px;height:18px;flex:none;accent-color:var(--acc);margin:0}.ckr .tt{flex:1;min-width:0;overflow-wrap:anywhere}.ckr.dn .tt{color:var(--mut);text-decoration:line-through}
+.ckr .x{visibility:hidden;border:0;background:none;color:var(--mut);padding:2px 6px;border-radius:6px}.ckr:hover .x,.ckr .x:focus{visibility:visible}.ckr .x:hover{background:var(--line)}
+#ck_new{width:100%;margin-top:6px;border:1px dashed var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;background:#fff}
+.chip.ckc{display:inline-flex;align-items:center;gap:6px}.chip.ckc .ckbar{flex:none;width:44px;min-width:0}
 /* 22.12.2026: מרחב פעיל אחד. פס עליון עם בורר מרחבים, וצבע לכל מרחב (--sp, --sp-bg, --sp-ink נקבעים ב-renderTop) */
 #app{grid-template-rows:auto auto minmax(0,1fr);--sp:#5b6472;--sp-bg:#ebecee;--sp-ink:#424852}
 .demo{grid-row:1}aside,main{grid-row:3}
@@ -307,7 +316,7 @@ const fmtD = s => { if (!s) return ''; if (s === today()) return 'היום'; if 
   return new Date(s + 'T12:00').toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const fmtT = s => new Date(s).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-const ERR = { files_off: 'צירוף קבצים כבוי במרחב הזה', too_many_files: 'אפשר לצרף עד 5 קבצים להערה', file_too_big: 'הקובץ גדול מ-10MB', file_missing: 'הקובץ לא עלה. נסה שוב', move_limit: 'כבר הזזת את התאריך של הפעולה הזו. הזזה נוספת עושים הבעלים של המשימה או מנהל המרחב', bad_value: 'ערך לא תקין', bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', owns_tasks: 'אתה הבעלים של משימות פתוחות במרחב. העבר אותן או סיים אותן, ואז תוכל לעזוב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_not_waiting: 'הפנייה כבר לא ממתינה להבהרה', feedback_closed: 'הפנייה כבר סגורה', bad_image: 'התמונה לא תקינה או גדולה מדי', too_many_images: 'יש כבר 6 צילומי מסך בפנייה הזו', bad_status: 'מצב לא תקין', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
+const ERR = { too_many_checks: 'אפשר עד 50 שורות ברשימת סימון', not_allowed: 'רק מי שהוסיף את השורה, בעל המשימה או מנהל המרחב יכולים למחוק אותה', files_off: 'צירוף קבצים כבוי במרחב הזה', too_many_files: 'אפשר לצרף עד 5 קבצים להערה', file_too_big: 'הקובץ גדול מ-10MB', file_missing: 'הקובץ לא עלה. נסה שוב', move_limit: 'כבר הזזת את התאריך של הפעולה הזו. הזזה נוספת עושים הבעלים של המשימה או מנהל המרחב', bad_value: 'ערך לא תקין', bad_addressee: 'אי אפשר לכתוב אליו: אין לו חשבון במרחב הזה', note_too_long: 'ההערה ארוכה מדי', author_only: 'רק מי שכתב את ההערה או מנהל המרחב יכולים למחוק אותה', empty_note: 'ההערה ריקה', last_manager: 'חייב להישאר לפחות מנהל אחד במרחב', owns_tasks: 'אתה הבעלים של משימות פתוחות במרחב. העבר אותן או סיים אותן, ואז תוכל לעזוב', not_a_member: 'הוא כבר לא חבר במרחב', user_has_activity: 'למשתמש הזה כבר יש פעילות במערכת, ולכן אפשר רק להשבית אותו', deactivate_first: 'קודם משביתים את המשתמש, ורק אז אפשר למחוק', cannot_delete_self: 'אי אפשר למחוק את עצמך', cannot_delete_admin: 'אי אפשר למחוק מנהל מערכת', user_not_found: 'המשתמש כבר לא קיים', reason_required: 'צריך לכתוב סיבה לשינוי התאריך', personal_space: 'אי אפשר למחוק את המרחב האישי', too_many_invites: 'נשלחו הרבה הזמנות היום. אפשר להמשיך מחר', feedback_empty: 'חסר נושא או פירוט', feedback_not_waiting: 'הפנייה כבר לא ממתינה להבהרה', feedback_closed: 'הפנייה כבר סגורה', bad_image: 'התמונה לא תקינה או גדולה מדי', too_many_images: 'יש כבר 6 צילומי מסך בפנייה הזו', bad_status: 'מצב לא תקין', feedback_too_many: 'נשלחו הרבה פניות היום. אפשר לנסות שוב מחר', admins_only: 'רק מנהל מערכת יכול לעשות את זה', owner_only: 'רק הבעלים של המשימה או מנהל המרחב יכולים לעשות את זה', waiting_needs_followup_date: 'להמתנה חייבים לקבוע תאריך מעקב',
   stale_version: 'מישהו עדכן את המשימה בינתיים. רענן ונסה שוב', user_not_found: 'אין משתמש רשום עם המייל הזה. הוא צריך להירשם קודם',
   not_approved: 'החשבון ממתין לאישור מנהל', managers_only: 'רק מנהל המרחב יכול לעשות את זה', step_not_active: 'הפעולה כבר לא פעילה. רענן',
   later_step_done: 'אי אפשר לבטל: כבר בוצעה פעולה מאוחרת יותר', not_found: 'המשימה לא נמצאה או שאין לך גישה אליה', admins_only: 'רק מנהל מערכת',
@@ -337,7 +346,8 @@ function realApi() {
     signOut: () => sb.auth.signOut(),
     rpc: (fn, args) => q(sb.rpc(fn, args || {})),
     async load() {
-      const [delreqs, feedback, recs, invites, spaces, members, people, projects, board, profiles] = await Promise.all([
+      const [checks, delreqs, feedback, recs, invites, spaces, members, people, projects, board, profiles] = await Promise.all([
+        q(sb.from('task_checks').select('*').order('pos')).catch(() => []),
         q(sb.from('space_delete_requests').select('*').eq('status', 'pending').order('requested_at')).catch(() => []),
         q(sb.from('feedback').select('*').order('created_at', { ascending: false })).catch(() => []),
         q(sb.from('recurrences').select('*').order('created_at')).catch(() => []),
@@ -346,7 +356,7 @@ function realApi() {
         q(sb.from('people').select('*').order('name')), q(sb.from('projects').select('*').order('created_at')),
         q(sb.from('board').select('*')), q(sb.from('profiles').select('*'))]);
       const feed = await q(sb.rpc('feed', {})).catch(() => ({ seen_at: null, rows: [] }));
-      return { spaces, members, people, projects, board, profiles, invites, recs, feedback, delreqs, feed: feed || { seen_at: null, rows: [] } };
+      return { checks, spaces, members, people, projects, board, profiles, invites, recs, feedback, delreqs, feed: feed || { seen_at: null, rows: [] } };
     },
     async fileUp(path, blob, type) { const { error } = await sb.storage.from('task-files').upload(path, blob, { contentType: type || 'application/octet-stream', upsert: false }); if (error) throw error; },
     async fileUrl(path, name) { const { data, error } = await sb.storage.from('task-files').createSignedUrl(path, 3600, name ? { download: name } : undefined); if (error) throw error; return data.signedUrl; },
@@ -619,6 +629,7 @@ function rowHtml(t) {
   if (!fin && P(t.owner_id).user_id !== S.me) chips.push(`<span class="chip plain" title="הבעלים של המשימה – מי שמחזיק אותה עד הסוף">בעלים: ${esc(P(t.owner_id).name)}</span>`);
   if (!S.space && sp.kind !== 'personal') chips.push(`<span class="chip plain spc" style="${spVars(sp.id)}" title="המרחב שהמשימה שייכת אליו">${esc(sp.name)}</span>`);
   if (t.project_id) chips.push(`<span class="chip plain" title="הפרויקט שהמשימה שייכת אליו">📁 ${esc((S.projects.find(p => p.id === t.project_id) || {}).name || '')}</span>`);
+  { const k = ckStat(t.id); if (k.t) chips.push(`<span class="chip plain ckc" title="רשימת סימון: ${k.pc}% בוצע"><span class="ckbar"><i style="width:${k.pc}%"></i></span>${k.n} מתוך ${k.t}</span>`); }
   if (t.planned_steps) chips.push(`<span class="chip plain" title="פעולות שכבר תוכננו לאחר הפעולה הנוכחית">+${t.planned_steps} בהמשך</span>`);
   return `<div class="row ${fin ? 'fin' : t.priority === 1 ? 'p-hi' : t.priority === -1 ? 'p-lo' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
     <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? (iOwn(t) ? 'סמן שהמשימה הסתיימה' : 'קבע צעד הבא') : 'סמן כבוצע'}">✓</button>
@@ -991,6 +1002,20 @@ async function fileOpen(f, dl) {
   try { const u = await api.fileUrl(f.path, dl ? f.name : null); if (w) w.location = u; else { const a = document.createElement('a'); a.href = u; a.download = f.name; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); } }
   catch (e) { if (w) w.close(); toast('לא הצלחתי לפתוח את הקובץ'); }
 }
+// רשימת סימון (23.12.2026): שורות עם תיבה, בלי מבצע ובלי תאריך. הנתונים ב-S.checks (נטענים עם הלוח).
+const ckOf = id => (S.checks || []).filter(c => c.task_id === id).sort((a, b) => a.pos - b.pos);
+const ckStat = id => { const a = ckOf(id), n = a.filter(c => c.done).length; return { t: a.length, n, pc: a.length ? Math.round(n * 100 / a.length) : 0 }; };
+function ckSection(t, open, own) {
+  const a = ckOf(t.id), k = ckStat(t.id);
+  if (!a.length && !(open && S.ckOpen === t.id)) return '';
+  return `<div class="ckw"><div class="ckh"><b>רשימת סימון</b>${a.length ? `<span class="ckbar"><i style="width:${k.pc}%"></i></span><span class="ckn">${k.pc}% · ${k.n} מתוך ${k.t}</span>` : ''}</div>
+    ${a.map(c => `<label class="ckr ${c.done ? 'dn' : ''}"><input type="checkbox" data-ck="${c.id}" ${c.done ? 'checked' : ''} ${open ? '' : 'disabled'}><span class="tt" title="${c.done ? 'סומן' + (c.done_by_name ? ' על ידי ' + esc(c.done_by_name) : '') + (c.done_at ? ', ' + fmtT(c.done_at) : '') : ''}">${esc(c.title)}</span>${open && (own || c.created_by === S.me || iManage(t.space_id)) ? `<button class="x" data-ckx="${c.id}" title="מחיקת השורה מהרשימה">✕</button>` : ''}</label>`).join('')}
+    ${open ? '<input type="text" id="ck_new" maxlength="300" placeholder="＋ שורה נוספת (Enter)">' : ''}</div>`; }
+async function ckSet(t, id, done) {
+  const c = (S.checks || []).find(x => x.id === id); if (!c) return;
+  c.done = done; c.done_by_name = done ? (S.profile.full_name || '') : null; c.done_at = done ? new Date().toISOString() : null; renderList(); renderDet();
+  try { await api.rpc('set_check', { p_check: id, p_done: done }); } catch (e) { toast(errMsg(e)); return refresh().catch(() => {}); }
+  const k = ckStat(t.id); if (done && k.t && k.n === k.t) { const b = $('#det #s_done'); toast('הכול סומן ברשימה.' + (b ? ' לסיים את המשימה?' : ''), b ? [['בוצע ✓', () => { const x = $('#det #s_done'); if (x) x.click(); }]] : undefined); } }
 function cmSection(t, d) {
   const files = d.files || [], fOf = id => files.filter(f => f.comment_id === id);
   const all = d.comments || [], roots = all.filter(c => !c.parent_id), openR = roots.filter(r => !r.done_at), doneR = roots.filter(r => r.done_at);
@@ -1084,9 +1109,10 @@ function renderDet() {
         <div style="margin-top:10px"><button class="pri sm" id="s_done">${act.kind === 'waiting' ? 'התקבל ✓' : 'בוצע ✓'}</button></div></div>`}` : ''}
     ${open ? '<div style="font-size:12px;color:var(--mut);margin-top:6px">כל שינוי נשמר מיד. לחזרה לרשימה: "סגור" למעלה, או Esc.</div>' : ''}
     ${open && !act ? `<div class="lbl">לבירור</div><div class="box wt">אין פעולה פעילה. ${own ? 'מה הצעד הבא?' : 'מחכה להחלטה של ' + esc(pname(t.owner_id))}</div>` : ''}
+    ${ckSection(t, open, own)}
     ${cmSection(t, d)}
     ${open ? `<div class="lbl"${(d.comments || []).length ? ' style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px"' : ''}>בהמשך</div>${planned.map(s => `<div class="stp"><span>○</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}${s.due_date ? (solo ? '' : ' · ') + fmtD(s.due_date) : ''}</small><button class="x" data-drop="${s.id}" title="הסר">✕</button></div>`).join('')}
-      <button class="sm" id="d_add" style="color:var(--acc);margin-inline-start:-8px">＋ ${act ? 'פעולה בהמשך' : 'קבע צעד הבא'}</button>` : ''}
+      <button class="sm" id="d_add" style="color:var(--acc);margin-inline-start:-8px">＋ ${act ? 'פעולה בהמשך' : 'קבע צעד הבא'}</button>${ckOf(t.id).length || S.ckOpen === t.id ? '' : '<button class="sm" id="ck_start" style="color:var(--acc)" title="שורות עם תיבת סימון בתוך המשימה, למשל חלקים של אותה עבודה">＋ רשימת סימון</button>'}` : ''}
     ${past.length ? `<div class="lbl">בוצעו</div>${past.map(s => `<div class="stp done"><span>✓</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}</small></div>`).join('')}` : ''}
     <div class="lbl" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">פרטים נוספים</div>
     <div class="sxrow">${solo ? '' : `<div class="f"><label>בעלים</label><select id="d_owner" ${own && open ? '' : 'disabled'}>${peopleOpts(sp, t.owner_id)}</select></div>`}
@@ -1118,6 +1144,11 @@ function renderDet() {
     on('#s_fu', 'onclick', () => followupDialog(t, act));
   }
   on('#d_add', 'onclick', () => addStepDialog(t));
+  on('#ck_start', 'onclick', () => { S.ckOpen = t.id; renderDet(); const i = $('#ck_new'); if (i) i.focus(); });
+  el.querySelectorAll('[data-ck]').forEach(b => b.onchange = () => ckSet(t, b.dataset.ck, b.checked));
+  el.querySelectorAll('[data-ckx]').forEach(b => b.onclick = async e => { e.preventDefault(); e.stopPropagation(); try { await call('delete_check', { p_check: b.dataset.ckx }); } catch (x) {} });
+  on('#ck_new', 'onkeydown', async e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = e.target.value.trim(); if (!v) return; S.ckOpen = t.id;
+    try { await call('add_checks', { p_task: t.id, p_titles: [v] }); } catch (x) {} const i = $('#ck_new'); if (i) i.focus(); });
   el.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => call('drop_step', { p_step: b.dataset.drop }));
   cmBind(t, d, el);
   on('#d_tl', 'onclick', () => { S.showTl = !S.showTl; renderDet(); });
@@ -1186,7 +1217,7 @@ function simpleTaskDialog(o) {
     dialog(`<h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">משימה חדשה <span class="spchip" style="${spVars(sp)}"><span class="spav xs">${esc((spaceOf(sp).name || '').trim().charAt(0))}</span>${esc(spLabel(sp))}</span>${S.spaces.length > 1 && !st.chg ? '<a id="sx_chg" href="#" style="font-size:13px;font-weight:400;color:var(--acc)" title="לפתוח את המשימה הזו במרחב אחר, בלי לעבור אליו">החלף</a>' : ''}</h2>
     <div class="f sxtop"><label>שם הנושא <span class="tag0">רשות</span></label><input type="text" id="sx_top" maxlength="200" placeholder="למשל: רחוב 600 – גן ילדים"><small>לנושא מתמשך, שיהיו בו כמה פעולות. במשימה חד-פעמית משאירים ריק.</small></div>
     <div class="f sxdo"><label><span id="sx_tl">מה צריך לעשות?</span> <span class="tag1">חובה</span></label><textarea id="sx_t" rows="1" style="resize:vertical;overflow:auto;min-height:42px;font-size:16px" placeholder="למשל: לפתוח נכס"></textarea><small id="sx_hint" style="display:block;margin-top:4px;color:var(--mut);font-size:12px"></small>
-      <div class="seg hid" id="sx_mode" style="margin-top:8px"><span class="chip" data-xm="seq" title="משימה אחת בשם הנושא. הפעולה הראשונה נפתחת עכשיו, והשאר מחכות לתורן">בזו אחר זו – משימה אחת</span><span class="chip" data-xm="par" title="כל שורה היא משימה נפרדת, וכולן נכנסות לפרויקט בשם הנושא">במקביל – משימה לכל שורה</span></div></div>
+      <div class="seg hid" id="sx_mode" style="margin-top:8px"><span class="chip" data-xm="seq" title="משימה אחת בשם הנושא. הפעולה הראשונה נפתחת עכשיו, והשאר מחכות לתורן">בזו אחר זו – משימה אחת</span><span class="chip" data-xm="par" title="כל שורה היא משימה נפרדת, וכולן נכנסות לפרויקט בשם הנושא">במקביל – משימה לכל שורה</span><span class="chip" data-xm="chk" title="משימה אחת בשם הנושא. כל שורה היא תיבת סימון שהמבצע מסמן כשסיים, בכל סדר">☑ רשימת סימון – משימה אחת עם תיבות</span></div></div>
     <div class="f"><label>פירוט (רשות)</label><textarea id="sx_n" rows="2" placeholder="רקע, פרטים, מספר תיק… (נכנס כהערה ראשונה)"></textarea></div>
     <div class="sxrow">
       ${!st.chg ? '' : `<div class="f"><label>מרחב${sp !== defSpace() ? ' · <a id="sx_def" style="cursor:pointer;color:var(--acc)" title="משימה חדשה תיפתח מעכשיו במרחב הזה, כשלא עומדים בתוך מרחב אחר">קבע כברירת מחדל</a>' : ''}</label><select id="sx_s" class="sxb on">${S.spaces.map(x => `<option value="${x.id}" ${x.id === sp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`}
@@ -1204,11 +1235,11 @@ function simpleTaskDialog(o) {
       dlg.classList.add('wd'); const T = $('#sx_t', dlg), TP = $('#sx_top', dlg); T.value = st.title; TP.value = st.topic; $('#sx_n', dlg).value = st.note;
       const lines = () => taskLines(T.value);
       const sync = () => { const n = lines().length, m = n > 1; T.style.height = 'auto'; T.style.height = Math.min(T.scrollHeight + 2, 260) + 'px';
-        const tp = !!TP.value.trim(), seq = m && tp && st.mode === 'seq';
-        $('#sx_tl', dlg).textContent = !m ? (st.waiting ? 'למה מחכים?' : 'מה צריך לעשות?') : seq ? n + ' פעולות, בזו אחר זו' : n + ' משימות – כל שורה היא משימה נפרדת';
-        $('#sx_hint', dlg).textContent = !m ? 'Enter פותח שורה נוספת. Ctrl+Enter שומר.' : seq ? 'תיפתח משימה אחת בשם הנושא. הפעולה הראשונה נפתחת עכשיו, והבאות מחכות לתורן.' : tp ? 'כל שורה תהיה משימה נפרדת, וכולן ייכנסו לפרויקט בשם הנושא. לכולן אותו מרחב, מבצע, דחיפות, תאריך ופירוט.' : 'כל המשימות יקבלו את אותו מרחב, מבצע, דחיפות, תאריך ופירוט.';
+        const tp = !!TP.value.trim(), seq = m && tp && st.mode === 'seq', chk = m && tp && st.mode === 'chk';
+        $('#sx_tl', dlg).textContent = !m ? (st.waiting ? 'למה מחכים?' : 'מה צריך לעשות?') : seq ? n + ' פעולות, בזו אחר זו' : chk ? n + ' שורות ברשימת סימון' : n + ' משימות – כל שורה היא משימה נפרדת';
+        $('#sx_hint', dlg).textContent = !m ? 'Enter פותח שורה נוספת. Ctrl+Enter שומר.' : seq ? 'תיפתח משימה אחת בשם הנושא. הפעולה הראשונה נפתחת עכשיו, והבאות מחכות לתורן.' : chk ? 'תיפתח משימה אחת בשם הנושא, עם רשימת סימון. המבצע מסמן כל שורה כשסיים אותה, בכל סדר, ורואים כמה כבר בוצע.' : tp ? 'כל שורה תהיה משימה נפרדת, וכולן ייכנסו לפרויקט בשם הנושא. לכולן אותו מרחב, מבצע, דחיפות, תאריך ופירוט.' : 'כל המשימות יקבלו את אותו מרחב, מבצע, דחיפות, תאריך ופירוט.';
         $('#sx_mode', dlg).classList.toggle('hid', !(m && tp)); dlg.querySelectorAll('[data-xm]').forEach(c => c.classList.toggle('on', c.dataset.xm === st.mode));
-        $('#ok', dlg).textContent = m && !seq ? 'שמור ' + n + ' משימות' : 'שמור משימה'; };
+        $('#ok', dlg).textContent = m && !seq && !chk ? 'שמור ' + n + ' משימות' : 'שמור משימה'; };
       T.oninput = sync; TP.oninput = sync; dlg.querySelectorAll('[data-xm]').forEach(c => c.onclick = () => { st.mode = c.dataset.xm; sync(); }); sync();
       dlg.style.borderTop = '6px solid ' + spCol(sp)[0];
       const ss = $('#sx_s', dlg); if (ss) ss.onchange = e => { grab(dlg); st.space = e.target.value; st.doer = ''; draw('sx_ds'); };
@@ -1232,12 +1263,13 @@ function simpleTaskDialog(o) {
         const X = { p_kind: st.waiting ? 'waiting' : 'action', p_waiting_on: st.waiting ? st.won.trim() || null : null, p_final_due: st.fin || null };
         closeDialog(); S.adding = false; let n = 0;
         // שם נושא + שורה אחת, או כמה שורות "בזו אחר זו": משימה אחת בשם הנושא; השורה הראשונה היא הפעולה הפעילה, והשאר פעולות מתוכננות
-        if (topic && (many.length === 1 || st.mode === 'seq')) {
-          try { const id = await api.rpc('create_task', Object.assign({ p_space: st.space, p_title: topic, p_step_title: many[0], p_doer: st.doer || null, p_due: st.due || null, p_project: inF, p_request: uid() }, X));
-            for (const ln of many.slice(1)) await api.rpc('add_step', { p_task: id, p_title: ln, p_doer: st.doer || null, p_due: null, p_kind: 'action', p_waiting_on: null, p_request: uid() });
+        if (topic && (many.length === 1 || st.mode === 'seq' || st.mode === 'chk')) { const chk = st.mode === 'chk' && many.length > 1;
+          try { const id = await api.rpc('create_task', Object.assign({ p_space: st.space, p_title: topic, p_step_title: chk ? null : many[0], p_doer: st.doer || null, p_due: st.due || null, p_project: inF, p_request: uid() }, X));
+            if (chk) await api.rpc('add_checks', { p_task: id, p_titles: many });
+            else for (const ln of many.slice(1)) await api.rpc('add_step', { p_task: id, p_title: ln, p_doer: st.doer || null, p_due: null, p_kind: 'action', p_waiting_on: null, p_request: uid() });
             if (note && id) await api.rpc('add_comment', { p_task: id, p_body: note, p_request: uid() });
             if (st.prio && id) await api.rpc('set_task_priority', { p_task: id, p_priority: st.prio });
-            await refresh(); const at = st.doer && P(st.doer).user_id !== S.me ? ', אצל ' + P(st.doer).name : ''; toast((many.length > 1 ? 'המשימה נוספה, עם ' + many.length + ' פעולות' : 'המשימה נוספה') + at); }
+            await refresh(); const at = st.doer && P(st.doer).user_id !== S.me ? ', אצל ' + P(st.doer).name : ''; toast((chk ? 'המשימה נוספה, עם רשימת סימון של ' + many.length + ' שורות' : many.length > 1 ? 'המשימה נוספה, עם ' + many.length + ' פעולות' : 'המשימה נוספה') + at); }
           catch (e) { await refresh().catch(() => {}); toast(errMsg(e)); }
           return; }
         // שם נושא + כמה שורות "במקביל": משימה לכל שורה, וכולן תחת פרויקט בשם הנושא (קיים או חדש)
