@@ -223,7 +223,10 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .cn span{color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden}
 .ce{font-size:11.5px;background:var(--acc-bg);color:#0842a0;border-radius:5px;padding:1px 5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ce.red{background:var(--red-bg);color:var(--red)}.ce.amb{background:var(--amb-bg);color:var(--amb)}
-.cm{font-size:11px;color:var(--mut);margin-top:2px}
+.cm{font-size:11px;color:var(--acc);margin-top:2px;font-weight:500}
+.calod{margin:8px 0 2px;padding:8px 14px;border-radius:10px;background:var(--red-bg);color:var(--red);font-weight:500;cursor:pointer;border:1px solid #f3c2bd;font-size:13.5px}.calod:hover{filter:brightness(.98)}.calod.on{outline:2px solid var(--red);outline-offset:-1px}
+.cdp{margin:14px 14px 18px;border-radius:14px;background:var(--acc-bg);border:1.5px solid #b9cdf6;padding:2px 0 6px;scroll-margin:12px}.cdp.od{background:var(--red-bg);border-color:#f3c2bd}
+.cdh{padding:11px 16px 5px;font-size:14.5px;font-weight:600;color:var(--acc);display:flex;align-items:center;gap:8px}.cdp.od .cdh{color:var(--red)}.cdh .sp{flex:1}.cdh a{font-weight:400;font-size:12.5px;color:var(--mut);cursor:pointer}
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
 /* 23.12.2026: רשימת סימון בתוך משימה */
 .ckw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -785,6 +788,7 @@ function calWho(list) { let all = {}; try { all = JSON.parse(localStorage.getIte
 function calWhoSet(w) { try { const all = JSON.parse(localStorage.getItem('myos_calwho') || '{}') || {}; if (w) all[S.space || 'all'] = w; else delete all[S.space || 'all']; localStorage.setItem('myos_calwho', JSON.stringify(all)); } catch (x) {} }
 function calAt(t, ids) { const hit = id => !!id && ids.some(w => id === w || (!!P(w).user_id && P(id).user_id === P(w).user_id));
   return t.status === 'undecided' ? hit(t.owner_id) : hit(t.doer_id) || hit(t.waiting_person_id); }
+function calShow() { const p = $('#c_dp'); if (p) requestAnimationFrame(() => p.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); }
 function renderCal() {
   const c = S.cal, first = new Date(c.y, c.m, 1, 12), days = new Date(c.y, c.m + 1, 0).getDate(), lead = first.getDay(), sp = S.space ? spaceOf(S.space) : null;
   const cp = calPeople(), who = cp.length > 1 ? calWho(cp) : (c.mine ? 'me' : null);
@@ -797,13 +801,17 @@ function renderCal() {
     cells += `<div class="cd ${ds === today() ? 'tod' : ''} ${dt.getDay() === 6 || (hl && hl[1]) ? 'sat' : ''} ${c.day === ds ? 'sel' : ''}" data-day="${ds}"><div class="cn"><b>${d}</b><span>${gem(hp.d)}${hp.d === 1 ? ' ' + esc(hp.m) : ''}</span></div>${hl ? `<div class="ch" title="${esc(hl[0])}">${esc(hl[0])}</div>` : ''}
       ${list.slice(0, 4).map(t => `<div class="ce ${t.overdue ? 'red' : t.status === 'waiting' ? 'amb' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.title)}${t.step_title && t.step_title !== t.title ? ' ▸ ' + esc(t.step_title) : ''}">${esc(t.title)}</div>`).join('')}${list.length > 4 ? `<div class="cm">ועוד ${list.length - 4}</div>` : ''}</div>`; }
   const tail = (7 - ((lead + days) % 7)) % 7; for (let i = 0; i < tail; i++) cells += '<div class="cd x' + (i === tail - 1 ? ' sat' : '') + '"></div>';
-  const dayList = c.day ? (by[c.day] || []) : [];
+  const od = scope.filter(t => t.overdue).sort(sortT), isOd = c.day === 'od';
+  if (isOd && !od.length) c.day = null;
+  const dayList = c.day === 'od' ? od : c.day ? (by[c.day] || []) : [];
   $('#list').innerHTML = `<h1>${esc(first.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }))} <small>${esc(heb)}</small><span class="sp"></span><button class="sm" id="c_next" title="החודש הקודם">›</button><button class="out sm" id="c_today">היום</button><button class="sm" id="c_prev" title="החודש הבא">‹</button></h1>
     <div class="filters"><span class="chip plain">${sp ? esc(sp.name) : 'כל המרחבים'}</span>${cp.length > 1 ? `<span class="cww"><span class="chip ${who ? 'on' : ''}" id="c_who" title="אילו עובדים להציג בלוח: לפי מי שהמשימה נמצאת אצלו עכשיו">${who === 'me' ? 'רק אצלי' : who ? (who.length > 3 ? who.length + ' עובדים' : 'עובדים: ' + who.map(id => esc(P(id).name)).join(', ')) : 'כל העובדים'} ▾</span>${c.whoOpen ? `<div class="cwp"><label><input type="checkbox" data-cw="" ${who ? '' : 'checked'}> כל העובדים</label><label><input type="checkbox" data-cw="me" ${who === 'me' ? 'checked' : ''}> רק אצלי</label><hr>${cp.map(p => `<label><input type="checkbox" data-cw="${p.id}" ${Array.isArray(who) && who.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>` : ''}</span>` : `<span class="chip ${c.mine ? 'on' : ''}" id="c_mine" title="רק משימות שהפעולה הנוכחית שלהן אצלי">רק אצלי</span>`}${noDate ? `<span class="chip plain" title="משימות בלי תאריך לא מופיעות בלוח">${noDate} בלי תאריך</span>` : ''}</div>
+    ${od.length ? `<div class="calod ${c.day === 'od' ? 'on' : ''}" id="c_od" title="לפי מי שהמשימה אצלו כרגע, כמו בלוח">⚠ ${od.length === 1 ? 'משימה אחת באיחור' : od.length + ' משימות באיחור'} · ${c.day === 'od' ? 'מוצגות למטה' : 'לחיצה מציגה אותן'}</div>` : ''}
     <div class="cal">${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'].map((x, i) => `<div class="cw ${i === 6 ? 'sat' : ''}">${x}</div>`).join('')}${cells}</div>
-    ${c.day ? `<div class="grp" style="cursor:default">${esc(new Date(c.day + 'T12:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${gem(hebParts(new Date(c.day + 'T12:00')).d)} ב${esc(hebParts(new Date(c.day + 'T12:00')).m)}${holiday(new Date(c.day + 'T12:00')) ? ' · ' + esc(holiday(new Date(c.day + 'T12:00'))[0]) : ''}</div>
-      ${dayList.length ? dayList.map(rowHtml).join('') : '<div class="empty" style="padding:14px 20px">אין משימות ביום הזה</div>'}
-      <div style="padding:4px 14px 12px"><button class="sm" id="c_add" style="color:var(--acc)">＋ משימה ליום הזה</button></div>` : '<div style="padding:10px 20px 14px;color:var(--mut);font-size:12.5px">לחיצה על יום מציגה את המשימות שלו ומאפשרת להוסיף משימה לאותו יום. אפשר לגרור משימה מיום ליום.</div>'}`;
+    ${c.day === 'od' ? `<div class="cdp od" id="c_dp"><div class="cdh">⚠ משימות באיחור (${od.length})<span class="sp"></span><a id="c_x">סגירה ✕</a></div>
+      ${od.map(rowHtml).join('')}</div>` : c.day ? `<div class="cdp" id="c_dp"><div class="cdh">${esc(new Date(c.day + 'T12:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${gem(hebParts(new Date(c.day + 'T12:00')).d)} ב${esc(hebParts(new Date(c.day + 'T12:00')).m)}${holiday(new Date(c.day + 'T12:00')) ? ' · ' + esc(holiday(new Date(c.day + 'T12:00'))[0]) : ''} · ${dayList.length ? (dayList.length === 1 ? 'משימה אחת' : dayList.length + ' משימות') : 'אין משימות'}<span class="sp"></span><a id="c_x">סגירה ✕</a></div>
+      ${dayList.length ? dayList.map(rowHtml).join('') : '<div class="empty" style="padding:8px 20px 6px">אין משימות ביום הזה</div>'}
+      <div style="padding:4px 14px 12px"><button class="sm" id="c_add" style="color:var(--acc)">＋ משימה ליום הזה</button></div></div>` : '<div style="padding:10px 20px 14px;color:var(--mut);font-size:12.5px">לחיצה על יום מציגה את המשימות שלו ומאפשרת להוסיף משימה לאותו יום. אפשר לגרור משימה מיום ליום.</div>'}`;
   const L = $('#list'), move = n => { const d = new Date(c.y, c.m + n, 1); c.y = d.getFullYear(); c.m = d.getMonth(); c.day = null; renderCal(); };
   // גרירת משימה מיום ליום: משנה את התאריך של הפעולה הנוכחית
   const undrop = () => L.querySelectorAll('.cd.drop').forEach(x => x.classList.remove('drop'));
@@ -823,10 +831,12 @@ function renderCal() {
       calWhoSet(w); return renderCal(); }
     if (e.target.closest('.cwp')) return;
     if (c.whoOpen) { c.whoOpen = false; return renderCal(); }
+    if (e.target.closest('#c_x')) { c.day = null; return renderCal(); }
+    if (e.target.closest('#c_od')) { c.day = c.day === 'od' ? null : 'od'; renderCal(); return calShow(); }
     if (e.target.closest('#c_add')) return simpleTaskDialog({ space: S.space || defSpace(), due: c.day });
     const ev = e.target.closest('.ce[data-id]'); if (ev) return openTask(ev.dataset.id);
     const row = e.target.closest('.row[data-id]'); if (row) return S.sel === row.dataset.id ? (S.sel = null, S.det = null, render()) : openTask(row.dataset.id);
-    const day = e.target.closest('.cd[data-day]'); if (day) { c.day = c.day === day.dataset.day ? null : day.dataset.day; renderCal(); }
+    const day = e.target.closest('.cd[data-day]'); if (day) { c.day = c.day === day.dataset.day ? null : day.dataset.day; renderCal(); calShow(); }
   };
 }
 // משימות חוזרות: כל מופע הוא משימה רגילה ונפרדת. "לוח קבוע" – לפי התאריך; "מהביצוע האחרון" – המופע הבא נספר מסגירת הקודם.
