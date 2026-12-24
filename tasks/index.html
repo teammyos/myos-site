@@ -86,7 +86,9 @@ select.chip{width:auto;padding:3px 8px}
 .cma a:hover{color:var(--acc)}
 .cmb{white-space:pre-wrap;overflow-wrap:anywhere}
 .cmw{padding:10px 0 8px;position:sticky;bottom:0;background:var(--card);z-index:2;box-shadow:0 -6px 8px -6px rgba(0,0,0,.12),0 26px 0 var(--card)}
-.cmw textarea{width:100%;resize:none;overflow:auto;min-height:40px;font-size:15px;line-height:1.5}
+.cmw textarea{width:100%;resize:none;overflow:auto;min-height:44px;font-size:15px;line-height:1.5;border:1.5px solid #8ab4f8;background:#fffaf0;border-radius:12px;padding:9px 12px}
+.cmw textarea::placeholder{color:#5f6368}
+.cmw textarea:focus{border-color:var(--acc);background:#fffdf7}
 .cmf{display:flex;align-items:center;gap:8px;background:#f3f5f9;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:13px}.cmf a{cursor:pointer;color:var(--acc)}.cmf a[data-fo]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmf .fic{font-size:17px}.cmf img{width:56px;height:42px;object-fit:cover;border-radius:6px;background:#e4e8ef;cursor:pointer;flex:none}
 .cmpf{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cmpf .chip{font-size:12px;cursor:default}.cmpf a{cursor:pointer;margin-inline-start:4px}.cmw.drag{outline:2px dashed var(--acc);outline-offset:3px;border-radius:8px}
 .cmbar{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
@@ -1090,7 +1092,7 @@ function cmSection(t, d) {
         <div class="cmbar">${solo || !ppl.length ? '' : `<select id="cm_to" class="chip" title="אל מי ההערה. הוא יקבל מייל, והמשימה תסומן אצלו"><option value="">בלי נמען</option>${ppl.map(p => `<option value="${p.id}" ${p.id === defTo ? 'selected' : ''}>אל ${esc(p.name)}</option>`).join('')}</select>`}${filesOn(t.space_id) ? '<button class="soft sm" id="cm_file" title="PDF, תמונה, Word או Excel, עד 10MB לקובץ ועד 5 קבצים. אפשר גם לגרור קובץ לכאן או להדביק צילום מסך">📎 צרף קובץ</button>' : ''}<span class="sp"></span>
           ${rep ? `<button class="out sm" id="cm_okd" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>${cmOkLbl(cm.text, cm.files)}</button>`}</div></div>` : ''}` : ''}`;
 }
-function cmOkLbl(txt, fs) { const n = (fs || []).length; return !n ? 'הוספת הערה' : (txt && txt.trim()) ? 'שלח' : n === 1 ? '📎 שלח קובץ' : '📎 שלח ' + n + ' קבצים'; }
+function cmOkLbl(txt, fs) { const n = (fs || []).length; return !n ? 'שלח' : (txt && txt.trim()) ? 'שלח' : n === 1 ? '📎 שלח קובץ' : '📎 שלח ' + n + ' קבצים'; }
 // "נקרא": הערה של מישהו אחר נרשמת כנקראה רק כשהבועה שלה באמת מופיעה על המסך (ולא כשהמשימה נפתחת)
 function cmWatch(t, d, L) {
   if (S.cmObs) { S.cmObs.disconnect(); S.cmObs = null; }
