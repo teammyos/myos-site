@@ -448,11 +448,11 @@ function inView(t, v) {
   return true;
 }
 const inSpace = t => !S.space || t.space_id === S.space;
-// "אצל מי": אני, כולם, או עובד מסוים. משימה פתוחה – לפי מי שמבצע עכשיו (או הבעלים, כשהיא "לבירור"); משימה שהסתיימה – לפי הבעלים.
+// "אצל מי": אני, כולם, או עובד מסוים. משימה פתוחה – לפי מי שמבצע עכשיו (או הבעלים, כשהיא "לבירור"); משימה שהסתיימה – לפי הבעלים, ולפי מי שביצע בה פעולה (doers, סקריפט 132; פנייה 18).
 function whoseOk(t) { const w = S.f.whose; if (!w) return true;
-  if (w === 'me') return t.state !== 'open' ? (P(t.owner_id).user_id === S.me || t.created_by === S.me) : inView(t, 'mine');
+  if (w === 'me') return t.state !== 'open' ? (P(t.owner_id).user_id === S.me || t.created_by === S.me || (t.doers || []).some(id => P(id).user_id === S.me)) : inView(t, 'mine');
   const u = P(w).user_id, same = id => !!id && (id === w || (!!u && P(id).user_id === u));
-  return t.state !== 'open' || t.status === 'undecided' ? same(t.owner_id) : same(t.doer_id) || same(t.waiting_person_id); }
+  return t.state !== 'open' ? same(t.owner_id) || (t.doers || []).some(same) : t.status === 'undecided' ? same(t.owner_id) : same(t.doer_id) || same(t.waiting_person_id); }
 function stOk(t, st) { if (t.deleted_at) return false; if (st === 'done') return t.state !== 'open'; if (t.state !== 'open') return false;
   return st === 'day' ? !!t.my_day : st === 'waiting' ? t.status === 'waiting' : st === 'undecided' ? t.status === 'undecided' : st === 'overdue' ? !!t.overdue : st === 'cm' ? !!t.cm_me : true; }
 // מבצע: בלי ברירת מחדל, חייבים לבחור. חוץ ממרחב שיש בו רק אדם אחד.
