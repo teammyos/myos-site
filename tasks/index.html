@@ -1609,7 +1609,7 @@ async function shrinkImage(file) {
 }
 function renderFb() {
   const L = $('#list'), adm = S.profile.is_admin, who = id => { const u = S.profiles.find(p => p.user_id === id) || {}; return u.full_name || u.email || ''; }, o = S.fbOpen;
-  o.notes = o.notes || {}; o.draft = o.draft || {}; o.rep = o.rep || {}; o.att = o.att || {}; o.imgs = o.imgs || {}; if (o.wait == null) o.wait = true;
+  o.notes = o.notes || {}; o.draft = o.draft || {}; o.st = o.st || {}; o.rep = o.rep || {}; o.att = o.att || {}; o.imgs = o.imgs || {}; if (o.wait == null) o.wait = true;
   const dt = s => new Date(s).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' });
   const closed = f => f.status === 'done' || f.status === 'declined', wait = S.feedback.filter(f => f.status === 'clarify').reverse(), open = S.feedback.filter(f => !closed(f) && f.status !== 'clarify').reverse(), done = S.feedback.filter(closed);
   const cut = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > 34 ? s.slice(0, 34) + '…' : s; };
@@ -1619,7 +1619,7 @@ function renderFb() {
     ${f.images > 0 ? (o.imgs[f.id] && o.imgs[f.id].n === f.images ? `<div class="fim">${o.imgs[f.id].list.map((d, i) => `<img src="${d}" data-fz="${f.id}:${i}" alt="צילום מסך ${i + 1}" title="לחיצה מגדילה">`).join('')}</div>` : `<div style="margin-top:6px"><button class="sm" data-fi="${f.id}" title="הצגת צילומי המסך שצורפו לפנייה">🖼 ${f.images === 1 ? 'צילום מסך אחד' : f.images + ' צילומי מסך'}</button></div>`) : ''}
     ${f.admin_note && (!adm || ask) ? `<div class="fnote">${f.status === 'clarify' ? 'מנהל המערכת מבקש הבהרה' : 'תשובת מנהל המערכת'}: ${esc(f.admin_note)}</div>` : ''}
     ${ask ? `<div class="fq"><textarea data-fr="${f.id}" rows="2" maxlength="3000" placeholder="כתוב כאן את ההבהרה. היא תתווסף לפנייה ותחזור למנהל המערכת">${esc(o.rep[f.id] || '')}</textarea><button class="pri sm" data-fy="${f.id}" ${(o.rep[f.id] || '').trim() ? '' : 'disabled'}>שליחת הבהרה</button></div><div class="fatt"><span data-att="${f.id}"></span><button class="out sm" data-pick="${f.id}" title="צירוף תמונה מהמחשב. אפשר גם להדביק צילום מסך עם Ctrl+V">📎 צירוף צילום מסך</button><small>או הדבקה עם Ctrl+V. עד 3.</small></div>` : ''}
-    ${adm ? `<div class="fa2"><select data-fs="${f.id}" title="מצב הפנייה">${Object.keys(FB_ST).map(k => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${FB_ST[k]}</option>`).join('')}</select><button class="pri sm" data-fv="${f.id}" title="שומר את המצב ואת ההערה. מייל נשלח לשולח רק כשהמצב עובר ל'ממתין להבהרה', 'טופלה' או 'לא יבוצע'. בשאר המצבים ההערה גלויה לו כאן, בלי מייל">שמירה</button><button class="soft sm" data-fo="${f.id}" title="הערה שהשולח רואה, ומקבל במייל כשהפנייה נסגרת או כשמבקשים הבהרה">💬 הערת מנהל${!o.notes[f.id] && nt.trim() ? ': ' + esc(cut(nt)) : ''}</button></div>
+    ${adm ? `<div class="fa2"><select data-fs="${f.id}" title="מצב הפנייה">${Object.keys(FB_ST).map(k => `<option value="${k}" ${(o.st[f.id] || f.status) === k ? 'selected' : ''}>${FB_ST[k]}</option>`).join('')}</select><button class="pri sm" data-fv="${f.id}" title="שומר את המצב ואת ההערה. מייל נשלח לשולח רק כשהמצב עובר ל'ממתין להבהרה', 'טופלה' או 'לא יבוצע'. בשאר המצבים ההערה גלויה לו כאן, בלי מייל">שמירה</button><button class="soft sm" data-fo="${f.id}" title="הערה שהשולח רואה, ומקבל במייל כשהפנייה נסגרת או כשמבקשים הבהרה">💬 הערת מנהל${!o.notes[f.id] && nt.trim() ? ': ' + esc(cut(nt)) : ''}</button></div>
       ${o.notes[f.id] ? `<textarea class="fnt" data-fn="${f.id}" rows="2" maxlength="2000" placeholder="הערה לשולח. ב'ממתין להבהרה' כותבים כאן את השאלה">${esc(nt)}</textarea>` : ''}` : ''}</div>`; };
   const group = (key, title, arr, empty) => `<details class="fbg" data-g="${key}" ${o[key] ? 'open' : ''}><summary>${title} <span class="n">${arr.length}</span></summary>${arr.length ? arr.map(item).join('') : `<div class="empty" style="padding:8px 0 12px">${empty}</div>`}</details>`;
   const form = `<div class="fbf"><div class="f"><label>סוג הפנייה</label><div class="quick">${Object.keys(FB_CAT).map(k => `<span class="chip ${S.fbCat === k ? 'on' : ''}" data-fc="${k}">${FB_CAT[k]}</span>`).join('')}</div></div>
@@ -1639,7 +1639,7 @@ function renderFb() {
   L.querySelectorAll('[data-att]').forEach(el => paintAtt(el.dataset.att));
   L.onpaste = e => { const z = e.target.closest && (e.target.closest('.fbf') ? 'new' : (e.target.dataset && e.target.dataset.fr)); if (!z) return; const fs = [...((e.clipboardData || {}).items || [])].filter(i => i.kind === 'file' && /^image\//.test(i.type)).map(i => i.getAsFile()).filter(Boolean); if (fs.length) { e.preventDefault(); addImgs(z, fs); } };
   const fitAll = () => L.querySelectorAll('textarea[data-fn],textarea[data-fr]').forEach(t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }); fitAll();
-  L.oninput = e => { const t = e.target; if (t.dataset.fn) { o.draft[t.dataset.fn] = t.value; fitAll(); } else if (t.dataset.fr) { o.rep[t.dataset.fr] = t.value; fitAll(); const b = L.querySelector(`[data-fy="${t.dataset.fr}"]`); if (b) b.disabled = !t.value.trim(); } };
+  L.oninput = e => { const t = e.target; if (t.dataset.fs) { o.st[t.dataset.fs] = t.value; return; } if (t.dataset.fn) { o.draft[t.dataset.fn] = t.value; fitAll(); } else if (t.dataset.fr) { o.rep[t.dataset.fr] = t.value; fitAll(); const b = L.querySelector(`[data-fy="${t.dataset.fr}"]`); if (b) b.disabled = !t.value.trim(); } };
   L.onkeydown = e => { if (e.key !== 'Escape') return; const t = e.target;
     if (o.form && t.closest('.fbf')) { e.stopPropagation(); o.form = false; return renderFb(); }
     if (t.dataset && t.dataset.fn) { e.stopPropagation(); o.notes[t.dataset.fn] = false; return renderFb(); } };
@@ -1662,7 +1662,7 @@ function renderFb() {
       try { await call('reply_feedback', { p_id: id, p_body: b, p_request: uid() }, bad ? 'ההבהרה נשלחה, אבל חלק מצילומי המסך לא נשמרו' : 'ההבהרה נשלחה'); delete o.rep[id]; renderFb(); } catch (x) { fy.disabled = false; } return; }
     const v = e.target.closest('[data-fv]'); if (v) { const id = v.dataset.fv, f = S.feedback.find(x => x.id === id) || {}, st = L.querySelector(`[data-fs="${id}"]`).value, nt = o.draft[id] != null ? o.draft[id] : (f.admin_note || '');
       if (st === 'clarify' && !nt.trim()) { o.notes[id] = true; renderFb(); const t = L.querySelector(`[data-fn="${id}"]`); if (t) t.focus(); return toast('כתוב בהערה מה צריך להבהיר, ואז שמור'); }
-      try { await call('admin_set_feedback', { p_id: id, p_status: st, p_note: nt }, st !== f.status && ['clarify', 'done', 'declined'].includes(st) && f.user_id !== S.me ? 'נשמר, ויישלח מייל לשולח' : 'נשמר'); delete o.draft[id]; renderFb(); } catch (x) {} } };
+      try { await call('admin_set_feedback', { p_id: id, p_status: st, p_note: nt }, st !== f.status && ['clarify', 'done', 'declined'].includes(st) && f.user_id !== S.me ? 'נשמר, ויישלח מייל לשולח' : 'נשמר'); delete o.draft[id]; delete o.st[id]; renderFb(); } catch (x) {} } };
 }
 
 /* ------------------------------------------------------------ כניסה */
