@@ -1236,8 +1236,8 @@ function simpleTaskDialog(o) {
     if (st.doer && !ppl.some(p => p.id === st.doer)) st.doer = ''; if (!solo && !st.doer && ppl.length === 1) st.doer = ppl[0].id;
     const custom = !!st.due && st.due !== def;
     dialog(`<h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">משימה חדשה <span class="spchip" style="${spVars(sp)}"><span class="spav xs">${esc((spaceOf(sp).name || '').trim().charAt(0))}</span>${esc(spLabel(sp))}</span>${S.spaces.length > 1 && !st.chg ? '<a id="sx_chg" href="#" style="font-size:13px;font-weight:400;color:var(--acc)" title="לפתוח את המשימה הזו במרחב אחר, בלי לעבור אליו">החלף</a>' : ''}</h2>
-    <div class="f sxtop"><label>שם הנושא <span class="tag0">רשות</span></label><input type="text" id="sx_top" maxlength="200" placeholder="למשל: רחוב 600 – גן ילדים"><small>לנושא מתמשך, שיהיו בו כמה פעולות. במשימה חד-פעמית משאירים ריק.</small></div>
-    <div class="f sxdo"><label><span id="sx_tl">מה צריך לעשות?</span> <span class="tag1">חובה</span></label><textarea id="sx_t" rows="1" style="resize:vertical;overflow:auto;min-height:42px;font-size:16px" placeholder="למשל: לפתוח נכס"></textarea><small id="sx_hint" style="display:block;margin-top:4px;color:var(--mut);font-size:12px"></small>
+    <div class="f sxtop"><label>שם הנושא <span class="tag0">רשות</span></label><input type="text" id="sx_top" maxlength="200" placeholder="שם לנושא שיהיו בו כמה פעולות"><small>לנושא מתמשך, שיהיו בו כמה פעולות. במשימה חד-פעמית משאירים ריק.</small></div>
+    <div class="f sxdo"><label><span id="sx_tl">מה צריך לעשות?</span> <span class="tag1">חובה</span></label><textarea id="sx_t" rows="1" style="resize:vertical;overflow:auto;min-height:42px;font-size:16px" placeholder="כתוב כאן מה צריך לעשות"></textarea><small id="sx_hint" style="display:block;margin-top:4px;color:var(--mut);font-size:12px"></small>
       <div class="seg hid" id="sx_mode" style="margin-top:8px"><span class="chip" data-xm="seq" title="משימה אחת בשם הנושא. הפעולה הראשונה נפתחת עכשיו, והשאר מחכות לתורן">בזו אחר זו – משימה אחת</span><span class="chip" data-xm="par" title="כל שורה היא משימה נפרדת, וכולן נכנסות לפרויקט בשם הנושא">במקביל – משימה לכל שורה</span><span class="chip" data-xm="chk" title="משימה אחת בשם הנושא. כל שורה היא תיבת סימון שהמבצע מסמן כשסיים, בכל סדר">☑ רשימת סימון – משימה אחת עם תיבות</span></div></div>
     <div class="f"><label>פירוט (רשות)</label><textarea id="sx_n" rows="2" placeholder="רקע, פרטים, מספר תיק… (נכנס כהערה ראשונה)"></textarea></div>
     <div class="sxrow">
@@ -1315,7 +1315,7 @@ function folderDialog(o) {
   const draw = focus => { const sp = st.space, solo = isPersonal(sp);
     dialog(`<h2>פרויקט חדש</h2>
     <div class="sxrow" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
-      <div class="f sxdo"><label>שם הפרויקט</label><input type="text" id="fd_n" maxlength="120" style="border:2px solid var(--acc);font-size:15px" placeholder="למשל: רחוב 600 – גן ילדים" value="${esc(st.name)}"></div>
+      <div class="f sxdo"><label>שם הפרויקט</label><input type="text" id="fd_n" maxlength="120" style="border:2px solid var(--acc);font-size:15px" placeholder="שם קצר לפרויקט" value="${esc(st.name)}"></div>
       <div class="f"><label>מרחב</label><select id="fd_s" class="sxb on">${S.spaces.map(x => `<option value="${x.id}" ${x.id === sp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
     </div>
     <div class="f"><label>משימות ראשונות (רשות)${solo ? '' : ' – לכל אחת מבצע משלה'}</label>
