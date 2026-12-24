@@ -203,7 +203,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .ppl{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
 .ppl .sp{margin-inline-start:auto}
 .fb{border-top:1px solid var(--line);padding:9px 0;font-size:13px}
-.fb .fh{display:flex;gap:8px;align-items:center}.fb .sp{margin-inline-start:auto}
+.fb .fh{display:flex;gap:8px;align-items:center}.fnum{display:inline-block;min-width:34px;text-align:center;font-weight:700;font-size:13px;color:var(--acc);background:var(--acc-bg);border-radius:8px;padding:1px 7px;margin-inline-end:8px}.fb .sp{margin-inline-start:auto}
 .fb small{color:var(--mut)}
 .fbody{white-space:pre-wrap;margin-top:4px;overflow-wrap:anywhere}
 .fnote{margin-top:6px;background:var(--acc-bg);border-radius:8px;padding:6px 9px;white-space:pre-wrap}
@@ -226,6 +226,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .cm{font-size:11px;color:var(--acc);margin-top:2px;font-weight:500}
 .calod{margin:8px 0 2px;padding:8px 14px;border-radius:10px;background:var(--red-bg);color:var(--red);font-weight:500;cursor:pointer;border:1px solid #f3c2bd;font-size:13.5px}.calod:hover{filter:brightness(.98)}.calod.on{outline:2px solid var(--red);outline-offset:-1px}
 .cdp{margin:14px 14px 18px;border-radius:14px;background:var(--acc-bg);border:1.5px solid #b9cdf6;padding:2px 0 6px;scroll-margin:12px}.cdp.od{background:var(--red-bg);border-color:#f3c2bd}
+.cdg{padding:10px 18px 2px;font-size:12.5px;font-weight:600;color:var(--mut)}.cdg.red{color:var(--red)}
 .cdh{padding:11px 16px 5px;font-size:14.5px;font-weight:600;color:var(--acc);display:flex;align-items:center;gap:8px}.cdp.od .cdh{color:var(--red)}.cdh .sp{flex:1}.cdh a{font-weight:400;font-size:12.5px;color:var(--mut);cursor:pointer}
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
 /* 23.12.2026: רשימת סימון בתוך משימה */
@@ -793,15 +794,16 @@ function renderCal() {
   const c = S.cal, first = new Date(c.y, c.m, 1, 12), days = new Date(c.y, c.m + 1, 0).getDate(), lead = first.getDay(), sp = S.space ? spaceOf(S.space) : null;
   const cp = calPeople(), who = cp.length > 1 ? calWho(cp) : (c.mine ? 'me' : null);
   const scope = S.board.filter(t => !t.deleted_at && t.state === 'open' && inSpace(t) && (!who || (who === 'me' ? inView(t, 'mine') : calAt(t, who))));
+  const od = scope.filter(t => t.overdue).sort(sortT), isOd = c.day === 'od', td = today();
+  const later = scope.filter(t => !t.overdue && t.due_date !== td && (!t.due_date || t.due_date > td)).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999') || sortT(a, b));
   const by = {}; scope.forEach(t => { if (t.due_date) (by[t.due_date] = by[t.due_date] || []).push(t); });
   const noDate = scope.filter(t => !t.due_date).length, h1 = hebParts(first), h2 = hebParts(new Date(c.y, c.m, days, 12));
   const heb = h1.m === h2.m ? h1.m + ' ' + gem(h1.y) : h1.m + (h1.y !== h2.y ? ' ' + gem(h1.y) : '') + ' – ' + h2.m + ' ' + gem(h2.y);
   let cells = ''; for (let i = 0; i < lead; i++) cells += '<div class="cd x' + (i === 6 ? ' sat' : '') + '"></div>';
   for (let d = 1; d <= days; d++) { const dt = new Date(c.y, c.m, d, 12), ds = iso(dt), hp = hebParts(dt), list = (by[ds] || []).sort(sortT), hl = holiday(dt);
     cells += `<div class="cd ${ds === today() ? 'tod' : ''} ${dt.getDay() === 6 || (hl && hl[1]) ? 'sat' : ''} ${c.day === ds ? 'sel' : ''}" data-day="${ds}"><div class="cn"><b>${d}</b><span>${gem(hp.d)}${hp.d === 1 ? ' ' + esc(hp.m) : ''}</span></div>${hl ? `<div class="ch" title="${esc(hl[0])}">${esc(hl[0])}</div>` : ''}
-      ${list.slice(0, 4).map(t => `<div class="ce ${t.overdue ? 'red' : t.status === 'waiting' ? 'amb' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.title)}${t.step_title && t.step_title !== t.title ? ' ▸ ' + esc(t.step_title) : ''}">${esc(t.title)}</div>`).join('')}${list.length > 4 ? `<div class="cm">ועוד ${list.length - 4}</div>` : ''}</div>`; }
+      ${list.slice(0, 4).map(t => `<div class="ce ${t.overdue ? 'red' : t.status === 'waiting' ? 'amb' : ''}" data-id="${t.id}" draggable="true" title="${esc(t.title)}${t.step_title && t.step_title !== t.title ? ' ▸ ' + esc(t.step_title) : ''}">${esc(t.title)}</div>`).join('')}${list.length > 4 ? `<div class="cm">ועוד ${list.length - 4}</div>` : ''}${ds === today() && later.length ? `<div class="cm" title="משימות פתוחות שהיעד שלהן בהמשך, או בלי תאריך">＋ ${later.length} פתוחות</div>` : ''}</div>`; }
   const tail = (7 - ((lead + days) % 7)) % 7; for (let i = 0; i < tail; i++) cells += '<div class="cd x' + (i === tail - 1 ? ' sat' : '') + '"></div>';
-  const od = scope.filter(t => t.overdue).sort(sortT), isOd = c.day === 'od';
   if (isOd && !od.length) c.day = null;
   const dayList = c.day === 'od' ? od : c.day ? (by[c.day] || []) : [];
   $('#list').innerHTML = `<h1>${esc(first.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }))} <small>${esc(heb)}</small><span class="sp"></span><button class="sm" id="c_next" title="החודש הקודם">›</button><button class="out sm" id="c_today">היום</button><button class="sm" id="c_prev" title="החודש הבא">‹</button></h1>
@@ -810,7 +812,7 @@ function renderCal() {
     <div class="cal">${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'].map((x, i) => `<div class="cw ${i === 6 ? 'sat' : ''}">${x}</div>`).join('')}${cells}</div>
     ${c.day === 'od' ? `<div class="cdp od" id="c_dp"><div class="cdh">⚠ משימות באיחור (${od.length})<span class="sp"></span><a id="c_x">סגירה ✕</a></div>
       ${od.map(rowHtml).join('')}</div>` : c.day ? `<div class="cdp" id="c_dp"><div class="cdh">${esc(new Date(c.day + 'T12:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${gem(hebParts(new Date(c.day + 'T12:00')).d)} ב${esc(hebParts(new Date(c.day + 'T12:00')).m)}${holiday(new Date(c.day + 'T12:00')) ? ' · ' + esc(holiday(new Date(c.day + 'T12:00'))[0]) : ''} · ${dayList.length ? (dayList.length === 1 ? 'משימה אחת' : dayList.length + ' משימות') : 'אין משימות'}<span class="sp"></span><a id="c_x">סגירה ✕</a></div>
-      ${dayList.length ? dayList.map(rowHtml).join('') : '<div class="empty" style="padding:8px 20px 6px">אין משימות ביום הזה</div>'}
+      ${c.day === td ? `${od.length ? `<div class="cdg red">באיחור (${od.length})</div>${od.map(rowHtml).join('')}` : ''}<div class="cdg">להיום (${dayList.length})</div>${dayList.length ? dayList.map(rowHtml).join('') : '<div class="empty" style="padding:4px 20px 6px">אין משימות שהיעד שלהן היום</div>'}${later.length ? `<div class="cdg">פתוחות, יעד בהמשך (${later.length})</div>${later.map(rowHtml).join('')}` : ''}` : dayList.length ? dayList.map(rowHtml).join('') : '<div class="empty" style="padding:8px 20px 6px">אין משימות ביום הזה</div>'}
       <div style="padding:4px 14px 12px"><button class="sm" id="c_add" style="color:var(--acc)">＋ משימה ליום הזה</button></div></div>` : '<div style="padding:10px 20px 14px;color:var(--mut);font-size:12.5px">לחיצה על יום מציגה את המשימות שלו ומאפשרת להוסיף משימה לאותו יום. אפשר לגרור משימה מיום ליום.</div>'}`;
   const L = $('#list'), move = n => { const d = new Date(c.y, c.m + n, 1); c.y = d.getFullYear(); c.m = d.getMonth(); c.day = null; renderCal(); };
   // גרירת משימה מיום ליום: משנה את התאריך של הפעולה הנוכחית
@@ -1613,7 +1615,7 @@ function renderFb() {
   const cut = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > 34 ? s.slice(0, 34) + '…' : s; };
   const item = f => { const mine = f.user_id === S.me, ask = mine && f.status === 'clarify', nt = o.draft[f.id] != null ? o.draft[f.id] : (f.admin_note || '');
     return `<div class="fb"><div class="fh"><small>${esc(FB_CAT[f.category] || '')} · ${dt(f.created_at)}${adm ? ' · ' + esc(who(f.user_id)) : ''}</small><span class="sp"></span><span class="chip plain ${f.status === 'new' ? 'on' : f.status === 'in_progress' || f.status === 'clarify' ? 'amb' : ''}">${FB_ST[f.status] || ''}</span></div>
-    <div class="fsb">${esc(f.subject)}</div><div class="fbody">${esc(f.body)}</div>
+    <div class="fsb">${f.num ? `<span class="fnum" title="מספר הפנייה">${f.num}</span>` : ''}${esc(f.subject)}</div><div class="fbody">${esc(f.body)}</div>
     ${f.images > 0 ? (o.imgs[f.id] && o.imgs[f.id].n === f.images ? `<div class="fim">${o.imgs[f.id].list.map((d, i) => `<img src="${d}" data-fz="${f.id}:${i}" alt="צילום מסך ${i + 1}" title="לחיצה מגדילה">`).join('')}</div>` : `<div style="margin-top:6px"><button class="sm" data-fi="${f.id}" title="הצגת צילומי המסך שצורפו לפנייה">🖼 ${f.images === 1 ? 'צילום מסך אחד' : f.images + ' צילומי מסך'}</button></div>`) : ''}
     ${f.admin_note && (!adm || ask) ? `<div class="fnote">${f.status === 'clarify' ? 'מנהל המערכת מבקש הבהרה' : 'תשובת מנהל המערכת'}: ${esc(f.admin_note)}</div>` : ''}
     ${ask ? `<div class="fq"><textarea data-fr="${f.id}" rows="2" maxlength="3000" placeholder="כתוב כאן את ההבהרה. היא תתווסף לפנייה ותחזור למנהל המערכת">${esc(o.rep[f.id] || '')}</textarea><button class="pri sm" data-fy="${f.id}" ${(o.rep[f.id] || '').trim() ? '' : 'disabled'}>שליחת הבהרה</button></div><div class="fatt"><span data-att="${f.id}"></span><button class="out sm" data-pick="${f.id}" title="צירוף תמונה מהמחשב. אפשר גם להדביק צילום מסך עם Ctrl+V">📎 צירוף צילום מסך</button><small>או הדבקה עם Ctrl+V. עד 3.</small></div>` : ''}
