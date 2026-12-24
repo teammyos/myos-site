@@ -248,7 +248,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .cmdown:hover{background:#0842a0}
 @keyframes cmdn{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(3px) scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.cmdown{animation:none}}
-.cmdown[hidden]{display:none}
+.cmdown[hidden]{display:none}.cml{color:var(--acc);text-decoration:underline;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
 /* 23.12.2026: רשימת סימון בתוך משימה */
 .ckw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .ckh{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:4px}.ckh .ckn{color:var(--mut);white-space:nowrap}
@@ -1064,6 +1064,10 @@ async function ckSet(t, id, done) {
   try { await api.rpc('set_check', { p_check: id, p_done: done }); } catch (e) { toast(errMsg(e)); return refresh().catch(() => {}); }
   const k = ckStat(t.id); if (done && k.t && k.n === k.t) { const b = $('#det #s_done'); toast('הכול סומן ברשימה.' + (b ? ' לסיים את המשימה?' : ''), b ? [['בוצע ✓', () => { const x = $('#det #s_done'); if (x) x.click(); }]] : undefined); } }
 // הערות בתצוגת צ'אט (24.12.2026): בועה לכל הערה, שלי בצד אחד ושל האחרים בצד השני, החדשה למטה. "נשלח"/"נקרא" על ההערות שלי.
+// 25.12.2026 (פנייה 17): כתובת אינטרנט בהערה היא קישור לחיץ, בלשונית חדשה. הטקסט עובר esc קודם; רק http/https/www.
+const linkify = s => esc(s).replace(/(^|[^\w@\/.])((?:https?:\/\/|www\.)(?:(?!&quot;|&lt;|&gt;|&#39;)[^\s<>"'])+)/gi, (m, pre, u) => { let tail = ''; const e = u.match(/[.,;:!?)\]]+$/); if (e && !(e[0] === ')' && u.includes('('))) { tail = e[0]; u = u.slice(0, -tail.length); }
+  if (!/^(https?:\/\/|www\.)[^\s.]+\.?[^\s]/i.test(u)) return m; const t = u.replace(/^https?:\/\//i, '');
+  return `${pre}<a class="cml" href="${/^www/i.test(u) ? 'https://' + u : u}" target="_blank" rel="noopener noreferrer" title="פתיחה בלשונית חדשה">${t.length > 45 ? t.slice(0, 42).replace(/&[^;]*$/, '') + '…' : t}</a>${tail}`; });
 const CMT = [['#e2efed', '#0a594d'], ['#ede8f8', '#4e2d8d'], ['#f6eae1', '#823c06'], ['#f6e6ef', '#7f2358']];
 function cmSection(t, d) {
   const files = d.files || [], fOf = id => files.filter(f => f.comment_id === id), reads = d.reads || [];
@@ -1085,7 +1089,7 @@ function cmSection(t, d) {
     const unread = !mine && c.author_id && !reads.some(x => x.comment_id === c.id && x.user_id === S.me);
     return `<div class="cmx ${mine ? 'me' : ''} ${r.done_at ? 'dn' : ''}" data-cid="${c.id}" ${unread ? 'data-ur="1"' : ''} ${k ? `style="--b:${k[0]};--i:${k[1]}"` : ''}>
       <div class="cmh"><b>${mine ? 'אני' : esc(c.author_name || '')}</b>${c.to_name ? ` <span class="cmto" title="${mine ? 'כתבתי את ההערה אל ' + esc(c.to_name) : esc(c.author_name || '') + ' כתב/ה אל ' + (c.to_user === S.me ? 'אליי' : esc(c.to_name))}">← ${c.to_user === S.me ? 'אליי' : esc(c.to_name)}</span>` : ''}${root && cmWaits(all, c) ? ' <span class="chip plain amb" style="font-size:12px;cursor:default">ממתין לך</span>' : ''}</div>
-      ${root ? '' : `<div class="cmqq">${esc(r.author_name || '')}: ${esc(r.body.length > 60 ? r.body.slice(0, 60) + '…' : r.body)}</div>`}<div class="cmb">${esc(c.body)}</div>${fOf(c.id).map(f => f.deleted_at ? `<div class="cmm">🗑 הקובץ "${esc(f.name)}" נמחק${f.deleted_by_name ? ' על ידי ' + esc(f.deleted_by_name) : ''}</div>`
+      ${root ? '' : `<div class="cmqq">${esc(r.author_name || '')}: ${esc(r.body.length > 60 ? r.body.slice(0, 60) + '…' : r.body)}</div>`}<div class="cmb">${linkify(c.body)}</div>${fOf(c.id).map(f => f.deleted_at ? `<div class="cmm">🗑 הקובץ "${esc(f.name)}" נמחק${f.deleted_by_name ? ' על ידי ' + esc(f.deleted_by_name) : ''}</div>`
         : `<div class="cmf">${fimg(f) ? `<img data-fth="${f.id}" data-fo="${f.id}" alt="" title="פתיחה בלשונית חדשה">` : `<span class="fic">${fico(f)}</span>`}<a data-fo="${f.id}" title="פתיחה בלשונית חדשה">${esc(f.name)}</a><span class="cmm">${fsize(f.size)}</span><span class="sp"></span><a data-fdl="${f.id}" title="הורדה למחשב">⬇</a>${live && (f.created_by === S.me || mgr) ? `<a data-fx="${f.id}" title="מחיקת הקובץ" ${cm.fdel === f.id ? 'style="color:var(--red)"' : ''}>${cm.fdel === f.id ? 'למחוק? לחץ שוב' : '✕'}</a>` : ''}</div>`).join('')}${root && c.done_at ? `<div class="cmm">טופל: ${esc(c.done_by_name || '')} · ${fmtT(c.done_at)}</div>` : ''}
       <div class="cmft">${acts(c, root)}<span class="sp"></span><span>${fmtT(c.created_at)}</span>${tick(c)}</div>${info(c)}</div>`; };
   const rep = cm.reply && roots.find(r => r.id === cm.reply && !r.done_at), ppl = S.people.filter(p => p.space_id === t.space_id && p.active && p.user_id && p.user_id !== S.me);
