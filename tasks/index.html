@@ -85,7 +85,7 @@ select.chip{width:auto;padding:3px 8px}
 .cma a{color:var(--mut);cursor:pointer}
 .cma a:hover{color:var(--acc)}
 .cmb{white-space:pre-wrap;overflow-wrap:anywhere}
-.cmw{padding:10px 0 2px}
+.cmw{padding:10px 0 8px;position:sticky;bottom:0;background:var(--card);z-index:2;box-shadow:0 -6px 8px -6px rgba(0,0,0,.12),0 26px 0 var(--card)}
 .cmw textarea{width:100%;resize:none;overflow:auto;min-height:40px;font-size:15px;line-height:1.5}
 .cmf{display:flex;align-items:center;gap:8px;background:#f3f5f9;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:13px}.cmf a{cursor:pointer;color:var(--acc)}.cmf a[data-fo]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmf .fic{font-size:17px}.cmf img{width:56px;height:42px;object-fit:cover;border-radius:6px;background:#e4e8ef;cursor:pointer;flex:none}
 .cmpf{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cmpf .chip{font-size:12px;cursor:default}.cmpf a{cursor:pointer;margin-inline-start:4px}.cmw.drag{outline:2px dashed var(--acc);outline-offset:3px;border-radius:8px}
@@ -232,16 +232,19 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
 /* 24.12.2026: הערות בתצוגת צ'אט */
 .cmlw{position:relative}
-.cmlist{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px;overscroll-behavior:contain}
+.cmlist{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px;overscroll-behavior:contain}
 .cmx{align-self:flex-end;max-width:84%;min-width:140px;background:var(--b,#eef1f6);border-radius:14px;padding:8px 14px;font-size:15px;line-height:1.5}
 .cmx.me{align-self:flex-start;background:#e3edfd}.cmx.dn{opacity:.62}
-.cmx .cmh{font-size:13px;color:var(--i,var(--mut))}.cmx.me .cmh{color:#0b4bb3}.cmx .cmh span{font-weight:400}
+.cmx .cmh{font-size:13.5px;color:var(--i,var(--mut))}.cmx.me .cmh{color:#0b4bb3}.cmx .cmh b{font-weight:700}.cmx .cmh .cmto{font-weight:400;color:#44474c}
 .cmqq{font-size:13px;color:#44474c;border-inline-start:2px solid var(--i,var(--acc));padding-inline-start:6px;margin:2px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmft{display:flex;gap:8px;align-items:center;font-size:12px;color:#44474c;margin-top:4px;flex-wrap:wrap}.cmft .cma{margin:0;font-size:12px;color:#44474c}.cmft .cma a{cursor:pointer}
 .cmk{cursor:pointer;white-space:nowrap}.cmk.rd{color:#1a7f37;font-weight:500}
 .cmnf{font-size:13px;color:inherit;background:rgba(255,255,255,.75);border-radius:8px;padding:4px 8px;margin-top:4px}
 .cmx .cmf{background:rgba(255,255,255,.7)}
-.cmdown{position:absolute;bottom:8px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);font-size:16px;padding:0;line-height:1}
+.cmdown{position:absolute;top:-56px;inset-inline-end:10px;width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:var(--acc);color:#fff;box-shadow:0 3px 10px rgba(11,87,208,.45);font-size:21px;font-weight:700;padding:0;line-height:1;animation:cmdn 1.3s ease-in-out infinite}
+.cmdown:hover{background:#0842a0}
+@keyframes cmdn{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(5px) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.cmdown{animation:none}}
 .cmdown[hidden]{display:none}
 /* 23.12.2026: רשימת סימון בתוך משימה */
 .ckw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -1071,7 +1074,7 @@ function cmSection(t, d) {
   const one = c => { const root = !c.parent_id, mine = c.author_id === S.me, r = rootOf(c), k = mine ? null : CMT[Math.max(others.indexOf(c.author_id), 0) % CMT.length];
     const unread = !mine && c.author_id && !reads.some(x => x.comment_id === c.id && x.user_id === S.me);
     return `<div class="cmx ${mine ? 'me' : ''} ${r.done_at ? 'dn' : ''}" data-cid="${c.id}" ${unread ? 'data-ur="1"' : ''} ${k ? `style="--b:${k[0]};--i:${k[1]}"` : ''}>
-      <div class="cmh"><b>${mine ? 'אני' : esc(c.author_name || '')}</b>${c.to_name ? ` <span>· ${c.to_user === S.me ? 'אליי' : 'אל ' + esc(c.to_name)}</span>` : ''}${root && cmWaits(all, c) ? ' <span class="chip plain amb" style="font-size:12px;cursor:default">ממתין לך</span>' : ''}</div>
+      <div class="cmh"><b>${mine ? 'אני' : esc(c.author_name || '')}</b>${c.to_name ? ` <span class="cmto" title="${mine ? 'כתבתי את ההערה אל ' + esc(c.to_name) : esc(c.author_name || '') + ' כתב/ה אל ' + (c.to_user === S.me ? 'אליי' : esc(c.to_name))}">← ${c.to_user === S.me ? 'אליי' : esc(c.to_name)}</span>` : ''}${root && cmWaits(all, c) ? ' <span class="chip plain amb" style="font-size:12px;cursor:default">ממתין לך</span>' : ''}</div>
       ${root ? '' : `<div class="cmqq">${esc(r.author_name || '')}: ${esc(r.body.length > 60 ? r.body.slice(0, 60) + '…' : r.body)}</div>`}<div class="cmb">${esc(c.body)}</div>${fOf(c.id).map(f => f.deleted_at ? `<div class="cmm">🗑 הקובץ "${esc(f.name)}" נמחק${f.deleted_by_name ? ' על ידי ' + esc(f.deleted_by_name) : ''}</div>`
         : `<div class="cmf">${fimg(f) ? `<img data-fth="${f.id}" data-fo="${f.id}" alt="" title="פתיחה בלשונית חדשה">` : `<span class="fic">${fico(f)}</span>`}<a data-fo="${f.id}" title="פתיחה בלשונית חדשה">${esc(f.name)}</a><span class="cmm">${fsize(f.size)}</span><span class="sp"></span><a data-fdl="${f.id}" title="הורדה למחשב">⬇</a>${live && (f.created_by === S.me || mgr) ? `<a data-fx="${f.id}" title="מחיקת הקובץ" ${cm.fdel === f.id ? 'style="color:var(--red)"' : ''}>${cm.fdel === f.id ? 'למחוק? לחץ שוב' : '✕'}</a>` : ''}</div>`).join('')}${root && c.done_at ? `<div class="cmm">טופל: ${esc(c.done_by_name || '')} · ${fmtT(c.done_at)}</div>` : ''}
       <div class="cmft">${acts(c, root)}<span class="sp"></span><span>${fmtT(c.created_at)}</span>${tick(c)}</div>${info(c)}</div>`; };
@@ -1080,8 +1083,8 @@ function cmSection(t, d) {
   const defTo = cm.to !== undefined ? cm.to : rep ? ((ppl.find(p => p.user_id === rep.author_id) || ppl.find(p => p.user_id === rep.to_user) || {}).id || '') : ((ppl.find(p => p.id === other) || {}).id || '');
   return `<div class="grp" id="cm_tg" style="padding:14px 0 2px">${show ? '▾' : '◂'} הערות ותגובות${openR.length ? ' (' + openR.length + ')' : ''}${!show && openR.some(r => cmWaits(all, r)) ? ' <span class="chip plain amb" style="font-size:11px">ממתין לך</span>' : ''}</div>
     ${show ? `${doneR.length ? `<div class="grp" id="cm_dn" style="padding:2px 0;font-size:12.5px">${cm.doneOpen ? '▾ הסתר הערות שטופלו' : '◂ הצג גם הערות שטופלו'} (${doneR.length})</div>` : ''}
-      <div class="cmlw"><div class="cmlist" id="cm_list">${flow.length ? flow.map(one).join('') : '<div class="cmm" style="text-align:center;padding:8px">עוד אין כאן הערות פתוחות.</div>'}</div><button class="cmdown" id="cm_down" title="לחדשות ביותר" hidden>↓</button></div>
-      ${live ? `<div class="cmw">${rep ? `<div class="cmq"><span>תגובה ל${esc(rep.author_name || '')}: ${esc(rep.body.length > 70 ? rep.body.slice(0, 70) + '…' : rep.body)}</span><a data-cq title="ביטול התגובה">✕</a></div>` : ''}
+      <div class="cmlw"><div class="cmlist" id="cm_list">${flow.length ? flow.map(one).join('') : '<div class="cmm" style="text-align:center;padding:8px">עוד אין כאן הערות פתוחות.</div>'}</div></div>
+      ${live ? `<div class="cmw"><button class="cmdown" id="cm_down" title="להערות החדשות ביותר" hidden>↓</button>${rep ? `<div class="cmq"><span>תגובה ל${esc(rep.author_name || '')}: ${esc(rep.body.length > 70 ? rep.body.slice(0, 70) + '…' : rep.body)}</span><a data-cq title="ביטול התגובה">✕</a></div>` : ''}
         <textarea id="cm_t" rows="1" title="Enter יורד שורה. Ctrl+Enter שולח" placeholder="${rep ? 'כתוב תגובה…' : 'כתוב הערה…'}">${esc(cm.text || '')}</textarea>
         ${(cm.files || []).length ? `<div class="cmpf">${cm.files.map((f, i) => `<span class="chip plain">${fico(f)} ${esc(f.name)} · ${fsize(f.size)}<a data-fpx="${i}" title="הסרה">✕</a></span>`).join('')}</div>` : ''}
         <div class="cmbar">${solo || !ppl.length ? '' : `<select id="cm_to" class="chip" title="אל מי ההערה. הוא יקבל מייל, והמשימה תסומן אצלו"><option value="">בלי נמען</option>${ppl.map(p => `<option value="${p.id}" ${p.id === defTo ? 'selected' : ''}>אל ${esc(p.name)}</option>`).join('')}</select>`}${filesOn(t.space_id) ? '<button class="soft sm" id="cm_file" title="PDF, תמונה, Word או Excel, עד 10MB לקובץ ועד 5 קבצים. אפשר גם לגרור קובץ לכאן או להדביק צילום מסך">📎 צרף קובץ</button>' : ''}<span class="sp"></span>
@@ -1106,9 +1109,12 @@ function cmBind(t, d, el) {
   on('[data-ck2]', x => { cm.info = cm.info === x.dataset.ck2 ? null : x.dataset.ck2; renderDet(); });
   { const L = $('#cm_list', el), dn = $('#cm_down', el);
     if (L) { const upd = () => { cm.sc = L.scrollTop; cm.stick = L.scrollHeight - L.scrollTop - L.clientHeight < 30; if (dn) dn.hidden = cm.stick; };
+      const D = $('#det'), W = $('.cmw', el), over = () => W ? L.getBoundingClientRect().bottom - W.getBoundingClientRect().top : 0;
+      if (D) { const top = L.getBoundingClientRect().top - D.getBoundingClientRect().top + D.scrollTop; L.style.maxHeight = Math.max(260, Math.min(D.clientHeight - top - (W ? W.offsetHeight : 0) - 26, 720)) + 'px'; }
       const place = () => { L.scrollTop = cm.stick === false ? (cm.sc || 0) : L.scrollHeight; }; place(); upd(); L.onscroll = upd;
+      if (D && !cm.fit) { cm.fit = true; const o = over(); if (o > 4) D.scrollTop += o; }
       L.querySelectorAll('img').forEach(im => im.addEventListener('load', () => { if (cm.stick !== false) L.scrollTop = L.scrollHeight; }));
-      if (dn) dn.onclick = () => { cm.stick = true; L.scrollTo({ top: L.scrollHeight, behavior: 'smooth' }); };
+      if (dn) dn.onclick = () => { cm.stick = true; L.scrollTo({ top: L.scrollHeight, behavior: 'smooth' }); const o = over(); if (D && o > 4) D.scrollTop += o; };
       cmWatch(t, d, L); } }
   on('[data-cr]', x => { cm.reply = x.dataset.cr; cm.to = undefined; cm.del = null; renderDet(); const i = $('#cm_t', el); if (i) i.focus(); });
   on('[data-cq]', () => { cm.reply = null; cm.to = undefined; renderDet(); });
