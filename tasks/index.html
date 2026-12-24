@@ -739,7 +739,7 @@ function renderList() {
   const on = (id, ev, fn) => { const el = $(id, L); if (el) el[ev] = fn; };
   on('#f_whose', 'onchange', e => { f.whose = e.target.value; try { localStorage.setItem('myos_whose', f.whose === '' ? 'all' : 'me'); } catch (x) {} renderList(); });
   on('#f_all', 'onclick', e => { e.preventDefault(); f.whose = ''; try { localStorage.setItem('myos_whose', 'all'); } catch (x) {} renderList(); });
-  L.querySelectorAll('[data-st]').forEach(c => c.onclick = () => { f.st = c.dataset.st; S.sel = null; S.det = null; render(); });
+  L.querySelectorAll('[data-st]').forEach(c => c.onclick = () => { f.st = f.st === c.dataset.st ? '' : c.dataset.st; S.sel = null; S.det = null; render(); });
   on('#f_when', 'onchange', e => { f.when = e.target.value; renderList(); });
   on('#f_proj', 'onchange', e => { f.project = e.target.value; render(); });
   on('#pj_close', 'onclick', () => { const p = S.projects.find(x => x.id === f.project); if (!p) return; const n = S.board.filter(t => t.project_id === p.id && t.state === 'open' && !t.deleted_at).length;
