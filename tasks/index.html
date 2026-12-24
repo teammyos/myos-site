@@ -18,7 +18,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;border-radius:20px;padding:7px 14px}
 button:hover{background:var(--hover)}
 button.pri{background:var(--acc);color:#fff}button.pri:hover{background:#0842a0}
-button.soft{background:var(--acc-bg);color:var(--acc);border-color:transparent;font-weight:500}button.soft:hover{background:#c9dcfb}#am_ok:disabled{background:#c5cad3;color:#fff;cursor:default}.amr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.amr input[type=email]{flex:2;min-width:0}.amr input[type=text]{flex:1;min-width:0}.amr input.bad{border-color:var(--red);background:var(--red-bg)}
+button.soft{background:var(--acc-bg);color:var(--acc);border-color:transparent;font-weight:500}button.soft:hover{background:#c9dcfb}#am_ok:disabled{background:#c5cad3;color:#fff;cursor:default}.ams{border:1px solid var(--line);border-radius:10px;margin:-2px 0 8px;overflow:hidden}.ams>div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:7px 10px;cursor:pointer;font-size:13.5px}.ams>div:hover,.ams>div.on{background:var(--acc-bg)}.ams b{font-weight:500}.ams span,.ams small{color:var(--mut);font-size:12px}.ams small{margin-inline-start:auto}.amr{display:flex;gap:6px;margin-bottom:6px;align-items:center}.amr input[type=email]{flex:2;min-width:0}.amr input[type=text]{flex:1;min-width:0}.amr input.bad{border-color:var(--red);background:var(--red-bg)}
 button.out{border:1px solid var(--line);background:#fff}
 button.sm{padding:4px 10px;font-size:13px;white-space:nowrap}
 button.danger{color:var(--red)}
@@ -377,6 +377,7 @@ function realApi() {
       const feed = await q(sb.rpc('feed', {})).catch(() => ({ seen_at: null, rows: [] }));
       return { checks, spaces, members, people, projects, board, profiles, invites, recs, feedback, delreqs, feed: feed || { seen_at: null, rows: [] } };
     },
+    waitNames: () => q(sb.from('steps').select('waiting_on').eq('created_by', S.me).eq('kind', 'waiting').not('waiting_on', 'is', null).order('created_at', { ascending: false }).limit(200)),
     async fileUp(path, blob, type) { const { error } = await sb.storage.from('task-files').upload(path, blob, { contentType: type || 'application/octet-stream', upsert: false }); if (error) throw error; },
     async fileUrl(path, name) { const { data, error } = await sb.storage.from('task-files').createSignedUrl(path, 3600, name ? { download: name } : undefined); if (error) throw error; return data.signedUrl; },
     async fileRm(paths) { const { error } = await sb.storage.from('task-files').remove(paths); if (error) throw error; },
@@ -1512,19 +1513,41 @@ function leaveSpaceDialog(id) {
       try { await api.rpc('leave_space', { p_space: id }); } catch (x) { e.target.disabled = false; return toast(errMsg(x)); }
       closeDialog(); if (S.space === id) S.space = null; S.sel = null; S.det = null; await refresh().catch(() => {}); render(); toast('עזבת את המרחב "' + s.name + '". מנהל המרחב יקבל הודעה'); }; });
 }
+// 24.12.2026 (פנייה 13): השלמה בהוספת חבר – רק מי שכבר חולק איתי מרחב, או שהזמנתי למרחב שאני מנהל. בלי ייבוא אנשי קשר.
+function knownPeople(id) {
+  const inHere = new Set(S.members.filter(m => m.space_id === id).map(m => m.user_id)), here = new Set(S.invites.filter(i => i.space_id === id).map(i => String(i.email).toLowerCase())), out = new Map();
+  S.members.forEach(m => { if (m.user_id === S.me || inHere.has(m.user_id) || !S.spaces.some(s => s.id === m.space_id)) return;
+    const u = S.profiles.find(x => x.user_id === m.user_id), e = u && String(u.email || '').toLowerCase(); if (!e || here.has(e)) return;
+    const p = S.people.find(x => x.space_id === m.space_id && x.user_id === m.user_id), k = out.get(e) || { e, n: (p && p.name) || u.full_name || '', al: [u.full_name || ''], sp: [] };
+    if (p) k.al.push(p.name); k.sp.push(spaceOf(m.space_id).name); out.set(e, k); });
+  S.invites.forEach(i => { const e = String(i.email).toLowerCase(); if (!iManage(i.space_id) || here.has(e) || out.has(e) || S.profiles.some(u => inHere.has(u.user_id) && String(u.email || '').toLowerCase() === e)) return; out.set(e, { e, n: i.name || '', al: [], sp: [spaceOf(i.space_id).name] }); });
+  return [...out.values()].sort((a, b) => (a.n || a.e).localeCompare(b.n || b.e, 'he'));
+}
 function addMembersDialog(id) {
+  const known = knownPeople(id); let sug = { i: -1, list: [], at: -1 };
   const MAX = 10, EM = /^[^@\s]+@[^@\s]+\.[^@\s]+$/; let rows = [{ e: '', n: '' }]; const bad = new Set();
-  dialog(`<h2>הוספת חברים למרחב</h2><p>${esc(spaceOf(id).name)} · לכל חבר כותבים את כתובת המייל שלו, ושם אם רוצים. יישלח אליו מייל.</p>
+  dialog(`<h2>הוספת חברים למרחב</h2><p>${esc(spaceOf(id).name)} · ${known.length ? 'מתחילים להקליד שם או מייל. מי שכבר איתך במרחב אחר יופיע לבחירה; לאדם חדש כותבים מייל מלא.' : 'לכל חבר כותבים את כתובת המייל שלו, ושם אם רוצים.'} יישלח אליו מייל.</p>
     <div id="am_rows"></div><button class="sm" id="am_add" style="color:var(--acc)" title="שורה לחבר נוסף">＋ חבר נוסף</button>
     <small style="display:block;margin-top:8px;color:var(--mut);font-size:12px">שם שתכתוב כאן יוצג במרחב במקום השם מהחשבון שלו (למשל מגוגל).</small>
     <div class="btns"><button class="pri" id="am_ok" disabled>שמור</button><button id="no">ביטול</button></div>`, dlg => {
     const box = $('#am_rows', dlg), ok = $('#am_ok', dlg), addB = $('#am_add', dlg);
     const sync = () => { ok.disabled = !rows.some(r => r.e.trim()); addB.style.display = rows.length >= MAX ? 'none' : ''; };
-    const draw = focus => { box.innerHTML = rows.map((r, i) => `<div class="amr"><input type="email" data-e="${i}" value="${esc(r.e)}" placeholder="name@example.com" class="${bad.has(i) ? 'bad' : ''}"><input type="text" data-n="${i}" value="${esc(r.n)}" placeholder="שם (רשות)" maxlength="80">${rows.length > 1 ? `<button class="sm" data-x="${i}" title="הסר את השורה">✕</button>` : ''}</div>`).join(''); sync();
+    const draw = focus => { box.innerHTML = rows.map((r, i) => `<div class="amr"><input type="email" data-e="${i}" value="${esc(r.e)}" placeholder="${known.length ? 'שם או מייל' : 'name@example.com'}" autocomplete="off" class="${bad.has(i) ? 'bad' : ''}"><input type="text" data-n="${i}" value="${esc(r.n)}" placeholder="שם (רשות)" maxlength="80">${rows.length > 1 ? `<button class="sm" data-x="${i}" title="הסר את השורה">✕</button>` : ''}</div><div class="ams hid" data-sg="${i}"></div>`).join(''); sug = { i: -1, list: [], at: -1 }; sync();
       if (focus != null) { const x = box.querySelector(`[data-e="${focus}"]`); if (x) x.focus(); } };
-    box.oninput = e => { const t = e.target; if (t.dataset.e != null) { rows[+t.dataset.e].e = t.value; bad.delete(+t.dataset.e); t.classList.remove('bad'); } else if (t.dataset.n != null) rows[+t.dataset.n].n = t.value; sync(); };
+    const paint = () => box.querySelectorAll('[data-sg]').forEach(d => { const on = +d.dataset.sg === sug.i && sug.list.length; d.classList.toggle('hid', !on);
+      d.innerHTML = on ? sug.list.map((k, j) => `<div class="${j === sug.at ? 'on' : ''}" data-pk="${j}"><b>${esc(k.n || k.e)}</b><span dir="ltr">${esc(k.e)}</span><small>${esc([...new Set(k.sp)].slice(0, 2).join(', '))}</small></div>`).join('') : ''; });
+    const hide = () => { sug = { i: -1, list: [], at: -1 }; paint(); };
+    const look = i => { const q = rows[i].e.trim().toLowerCase(), used = new Set(rows.filter((r, j) => j !== i).map(r => r.e.trim().toLowerCase()));
+      const list = !q ? [] : known.filter(k => k.e !== q && !used.has(k.e) && (k.e.startsWith(q) || [k.n, ...k.al].some(n => { n = n.toLowerCase(); return n.startsWith(q) || n.includes(' ' + q); }))).slice(0, 6);
+      sug = { i, list, at: -1 }; paint(); };
+    const pick = j => { const k = sug.list[j], i = sug.i; if (!k) return; rows[i].e = k.e; if (!rows[i].n.trim()) rows[i].n = k.n; bad.delete(i); draw(i); };
+    box.onmousedown = e => { const p = e.target.closest('[data-pk]'); if (p) { e.preventDefault(); pick(+p.dataset.pk); } };
+    box.addEventListener('focusout', hide);
+    box.oninput = e => { const t = e.target; if (t.dataset.e != null) { rows[+t.dataset.e].e = t.value; bad.delete(+t.dataset.e); t.classList.remove('bad'); look(+t.dataset.e); } else if (t.dataset.n != null) rows[+t.dataset.n].n = t.value; sync(); };
     box.onclick = e => { const x = e.target.closest('[data-x]'); if (x) { rows.splice(+x.dataset.x, 1); bad.clear(); draw(); } };
-    box.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!ok.disabled) ok.click(); } };
+    box.onkeydown = e => { if (sug.list.length) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = sug.list.length; sug.at = e.key === 'ArrowDown' ? (sug.at + 1) % n : (sug.at <= 0 ? n : sug.at) - 1; return paint(); }
+        if (e.key === 'Enter' && sug.at >= 0) { e.preventDefault(); return pick(sug.at); } if (e.key === 'Escape') { e.stopPropagation(); return hide(); } }
+      if (e.key === 'Enter') { e.preventDefault(); if (!ok.disabled) ok.click(); } };
     addB.onclick = () => { if (rows.length < MAX) { rows.push({ e: '', n: '' }); draw(rows.length - 1); } };
     $('#no', dlg).onclick = () => spaceDialog(id);
     ok.onclick = async () => {
@@ -1768,8 +1791,14 @@ async function start() {
   try { const tp = new URLSearchParams(location.search).get('t'); if (tp) { history.replaceState(null, '', location.pathname); if (S.board.some(x => x.id === tp)) openTask(tp); else toast('המשימה מהקישור לא נמצאה, או שאין לך גישה אליה'); } } catch (e) {}
 }
 // השלמת שמות בשדה "על מי מחכים": האנשים של אותו מרחב. עובד עם חשבון יקבל מייל ויראה את המשימה אצלו.
-document.addEventListener('focusin', e => { const el = e.target, sp = el && el.dataset ? el.dataset.wo : null; if (!sp) return;
-  $('#wo_dl').innerHTML = S.people.filter(p => p.space_id === sp && p.active && p.user_id !== S.me).map(p => `<option value="${esc(p.name)}">${p.user_id ? 'עובד במרחב – יקבל מייל' : 'גורם חיצוני'}</option>`).join(''); });
+// 24.12.2026 (פנייה 13): אחריהם גם שמות שכתבתי בעצמי בשדה הזה בעבר, בכל המרחבים (עד 20 אחרונים). נטען רק כשנכנסים לשדה, פעם ב-5 דקות.
+const WN = { at: 0, me: null, list: [] };
+function woFill(sp) { const ppl = S.people.filter(p => p.space_id === sp && p.active), seen = new Set(ppl.map(p => p.name.trim().toLowerCase()));
+  const old = (WN.me === S.me ? WN.list : []).filter(n => { const k = n.toLowerCase(); return k && !seen.has(k) && seen.add(k); }).slice(0, 20);
+  $('#wo_dl').innerHTML = ppl.filter(p => p.user_id !== S.me).map(p => `<option value="${esc(p.name)}">${p.user_id ? 'עובד במרחב – יקבל מייל' : 'גורם חיצוני'}</option>`).join('') + old.map(n => `<option value="${esc(n)}">שם שכתבת בעבר</option>`).join(''); }
+document.addEventListener('focusin', e => { const el = e.target, sp = el && el.dataset ? el.dataset.wo : null; if (!sp) return; woFill(sp);
+  if (WN.me === S.me && Date.now() - WN.at < 300000) return; const me = S.me; WN.at = Date.now(); if (WN.me !== me) { WN.me = me; WN.list = []; }
+  api.waitNames().then(r => { if (WN.me !== me) return; WN.list = (r || []).map(x => String(x.waiting_on || '').trim()); if (document.activeElement === el) woFill(sp); }).catch(() => { WN.at = 0; }); });
 window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { const a = document.activeElement; if (S.spaces.length && !$('#modal').innerHTML && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderList(); }, 200); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.spOpen) { S.spOpen = false; renderTop(); } else if (narrow() && !S.rail) toggleSide(false); else if ($('#modal').innerHTML) closeDialog(); else if (S.sel && !(document.activeElement && document.activeElement.id === 'q')) { S.sel = null; S.det = null; render(); } } });
 (function boot() {
