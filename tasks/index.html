@@ -230,6 +230,19 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .cdg{padding:10px 18px 2px;font-size:12.5px;font-weight:600;color:var(--mut)}.cdg.red{color:var(--red)}
 .cdh{padding:11px 16px 5px;font-size:14.5px;font-weight:600;color:var(--acc);display:flex;align-items:center;gap:8px}.cdp.od .cdh{color:var(--red)}.cdh .sp{flex:1}.cdh a{font-weight:400;font-size:12.5px;color:var(--mut);cursor:pointer}
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
+/* 24.12.2026: הערות בתצוגת צ'אט */
+.cmlw{position:relative}
+.cmlist{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px;overscroll-behavior:contain}
+.cmx{align-self:flex-end;max-width:84%;min-width:120px;background:var(--b,#eef1f6);border-radius:14px;padding:7px 12px;font-size:13.5px}
+.cmx.me{align-self:flex-start;background:#e3edfd}.cmx.dn{opacity:.62}
+.cmx .cmh{font-size:12px;color:var(--i,var(--mut))}.cmx.me .cmh{color:#0b4bb3}.cmx .cmh span{font-weight:400}
+.cmqq{font-size:12px;color:var(--mut);border-inline-start:2px solid var(--i,var(--acc));padding-inline-start:6px;margin:2px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmft{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--mut);margin-top:3px;flex-wrap:wrap}.cmft .cma{margin:0;font-size:11.5px}.cmft .cma a{cursor:pointer}
+.cmk{cursor:pointer;white-space:nowrap}.cmk.rd{color:#1a7f37;font-weight:500}
+.cmnf{font-size:12px;color:inherit;background:rgba(255,255,255,.75);border-radius:8px;padding:4px 8px;margin-top:4px}
+.cmx .cmf{background:rgba(255,255,255,.7)}
+.cmdown{position:absolute;bottom:8px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);font-size:16px;padding:0;line-height:1}
+.cmdown[hidden]{display:none}
 /* 23.12.2026: רשימת סימון בתוך משימה */
 .ckw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .ckh{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:4px}.ckh .ckn{color:var(--mut);white-space:nowrap}
@@ -372,7 +385,8 @@ function realApi() {
       const [steps, followups, events, comments] = await Promise.all([
         q(sb.from('steps').select('*').eq('task_id', id).order('position')), q(sb.from('followups').select('*').eq('task_id', id).order('noted_at')),
         q(sb.from('events').select('*').eq('task_id', id).order('id')), q(sb.from('comments').select('*').eq('task_id', id).order('created_at'))]);
-      return { steps, followups, events, comments, files };
+      const reads = await q(sb.from('comment_reads').select('*').eq('task_id', id)).catch(() => []);
+      return { steps, followups, events, comments, files, reads };
     }
   };
 }
@@ -971,8 +985,7 @@ function recDialog() {
   });
 }
 async function openTask(id) { S.sel = id; S.showTl = false; { const t0 = S.board.find(x => x.id === id); if (t0 && S.space && t0.space_id !== S.space) S.space = t0.space_id; } S.cm = { open: null, doneOpen: false, reply: null, to: undefined, del: null, text: '' };
-  try { S.det = await api.task(id); } catch (e) { toast(errMsg(e)); S.sel = null; } render();
-  if (S.sel === id) api.rpc('mark_comments_seen', { p_task: id }).catch(() => {}); }
+  try { S.det = await api.task(id); } catch (e) { toast(errMsg(e)); S.sel = null; } render(); }
 
 const EV = { task_created: () => 'המשימה נוצרה', step_started: e => 'נפתחה פעולה: ' + e.body + (e.data && e.data.doer ? ' · אצל ' + P(e.data.doer).name : ''), step_planned: e => 'תוכננה פעולה: ' + e.body,
   step_done: e => 'בוצע: ' + e.body, step_undone: e => 'בוטל הסימון: ' + e.body, step_dropped: e => 'הוסרה פעולה: ' + e.body, step_renamed: e => 'שם הפעולה שונה ל: ' + e.body,
@@ -1036,35 +1049,66 @@ async function ckSet(t, id, done) {
   c.done = done; c.done_by_name = done ? (S.profile.full_name || '') : null; c.done_at = done ? new Date().toISOString() : null; renderList(); renderDet();
   try { await api.rpc('set_check', { p_check: id, p_done: done }); } catch (e) { toast(errMsg(e)); return refresh().catch(() => {}); }
   const k = ckStat(t.id); if (done && k.t && k.n === k.t) { const b = $('#det #s_done'); toast('הכול סומן ברשימה.' + (b ? ' לסיים את המשימה?' : ''), b ? [['בוצע ✓', () => { const x = $('#det #s_done'); if (x) x.click(); }]] : undefined); } }
+// הערות בתצוגת צ'אט (24.12.2026): בועה לכל הערה, שלי בצד אחד ושל האחרים בצד השני, החדשה למטה. "נשלח"/"נקרא" על ההערות שלי.
+const CMT = [['#e2efed', '#0a594d'], ['#ede8f8', '#4e2d8d'], ['#f6eae1', '#823c06'], ['#f6e6ef', '#7f2358']];
 function cmSection(t, d) {
-  const files = d.files || [], fOf = id => files.filter(f => f.comment_id === id);
+  const files = d.files || [], fOf = id => files.filter(f => f.comment_id === id), reads = d.reads || [];
   const all = d.comments || [], roots = all.filter(c => !c.parent_id), openR = roots.filter(r => !r.done_at), doneR = roots.filter(r => r.done_at);
   const live = !t.deleted_at, solo = isPersonal(t.space_id), mgr = iManage(t.space_id), cm = S.cm, show = cm.open == null ? openR.length > 0 : cm.open;
+  const others = [...new Set(all.map(c => c.author_id))].filter(x => x !== S.me), rootOf = c => c.parent_id ? (all.find(x => x.id === c.parent_id) || c) : c;
+  const flow = all.filter(c => cm.doneOpen || !rootOf(c).done_at).sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)));
+  const rdOf = c => reads.filter(r => r.comment_id === c.id && r.user_id !== c.author_id);
+  const tick = c => { if (c.author_id !== S.me || solo) return ''; const rs = rdOf(c), ok = c.to_user ? rs.some(r => r.user_id === c.to_user) : rs.length > 0;
+    return `<a class="cmk ${ok ? 'rd' : ''}" data-ck2="${c.id}" title="לחיצה מציגה מי קרא ומתי">${ok ? '✓✓ נקרא' : '✓ נשלח'} ⓘ</a>`; };
+  const info = c => { if (cm.info !== c.id) return ''; const rs = rdOf(c);
+    return `<div class="cmnf">${rs.length ? rs.map(r => 'נקרא על ידי ' + esc(r.user_name || '—') + ' · ' + fmtT(r.read_at)).join('<br>') : 'עדיין לא נקרא'}${rs.length && c.to_user && !rs.some(r => r.user_id === c.to_user) ? '<br>' + esc(c.to_name || 'הנמען') + ' עדיין לא קרא' : ''}</div>`; };
   const acts = (c, root) => { const a = [];
     if (live && root && !c.done_at) a.push(`<a data-cr="${c.id}">הגב</a>`);
     if (live && root) a.push(`<a data-cd="${c.id}" data-on="${c.done_at ? 0 : 1}">${c.done_at ? 'החזר לפתוחות' : 'טופל'}</a>`);
     if (live && (c.author_id === S.me || mgr)) a.push(`<a data-cx="${c.id}" ${cm.del === c.id ? 'style="color:var(--red)"' : ''}>${cm.del === c.id ? 'למחוק? לחץ שוב' : 'מחק'}</a>`);
     return a.length ? `<div class="cma">${a.join(' · ')}</div>` : ''; };
-  const one = (c, root) => `<div class="${root ? 'cmi' : 'cmr'}"><div><b>${esc(c.author_name || '')}</b> <span class="cmm">${c.to_name ? 'אל ' + esc(c.to_name) + ' · ' : ''}${fmtT(c.created_at)}</span>${root && cmWaits(all, c) ? ' <span class="chip plain amb" style="font-size:11px;cursor:default">ממתין לך</span>' : ''}</div>
-      <div class="cmb">${esc(c.body)}</div>${fOf(c.id).map(f => f.deleted_at ? `<div class="cmm">🗑 הקובץ "${esc(f.name)}" נמחק${f.deleted_by_name ? ' על ידי ' + esc(f.deleted_by_name) : ''}</div>`
-        : `<div class="cmf">${fimg(f) ? `<img data-fth="${f.id}" data-fo="${f.id}" alt="" title="פתיחה בלשונית חדשה">` : `<span class="fic">${fico(f)}</span>`}<a data-fo="${f.id}" title="פתיחה בלשונית חדשה">${esc(f.name)}</a><span class="cmm">${fsize(f.size)}</span><span class="sp"></span><a data-fdl="${f.id}" title="הורדה למחשב">⬇</a>${live && (f.created_by === S.me || mgr) ? `<a data-fx="${f.id}" title="מחיקת הקובץ" ${cm.fdel === f.id ? 'style="color:var(--red)"' : ''}>${cm.fdel === f.id ? 'למחוק? לחץ שוב' : '✕'}</a>` : ''}</div>`).join('')}${root && c.done_at ? `<div class="cmm">טופל: ${esc(c.done_by_name || '')} · ${fmtT(c.done_at)}</div>` : ''}${acts(c, root)}${root ? cmKids(all, c.id).map(k => one(k, false)).join('') : ''}</div>`;
+  const one = c => { const root = !c.parent_id, mine = c.author_id === S.me, r = rootOf(c), k = mine ? null : CMT[Math.max(others.indexOf(c.author_id), 0) % CMT.length];
+    const unread = !mine && c.author_id && !reads.some(x => x.comment_id === c.id && x.user_id === S.me);
+    return `<div class="cmx ${mine ? 'me' : ''} ${r.done_at ? 'dn' : ''}" data-cid="${c.id}" ${unread ? 'data-ur="1"' : ''} ${k ? `style="--b:${k[0]};--i:${k[1]}"` : ''}>
+      <div class="cmh"><b>${mine ? 'אני' : esc(c.author_name || '')}</b>${c.to_name ? ` <span>· ${c.to_user === S.me ? 'אליי' : 'אל ' + esc(c.to_name)}</span>` : ''}${root && cmWaits(all, c) ? ' <span class="chip plain amb" style="font-size:11px;cursor:default">ממתין לך</span>' : ''}</div>
+      ${root ? '' : `<div class="cmqq">${esc(r.author_name || '')}: ${esc(r.body.length > 60 ? r.body.slice(0, 60) + '…' : r.body)}</div>`}<div class="cmb">${esc(c.body)}</div>${fOf(c.id).map(f => f.deleted_at ? `<div class="cmm">🗑 הקובץ "${esc(f.name)}" נמחק${f.deleted_by_name ? ' על ידי ' + esc(f.deleted_by_name) : ''}</div>`
+        : `<div class="cmf">${fimg(f) ? `<img data-fth="${f.id}" data-fo="${f.id}" alt="" title="פתיחה בלשונית חדשה">` : `<span class="fic">${fico(f)}</span>`}<a data-fo="${f.id}" title="פתיחה בלשונית חדשה">${esc(f.name)}</a><span class="cmm">${fsize(f.size)}</span><span class="sp"></span><a data-fdl="${f.id}" title="הורדה למחשב">⬇</a>${live && (f.created_by === S.me || mgr) ? `<a data-fx="${f.id}" title="מחיקת הקובץ" ${cm.fdel === f.id ? 'style="color:var(--red)"' : ''}>${cm.fdel === f.id ? 'למחוק? לחץ שוב' : '✕'}</a>` : ''}</div>`).join('')}${root && c.done_at ? `<div class="cmm">טופל: ${esc(c.done_by_name || '')} · ${fmtT(c.done_at)}</div>` : ''}
+      <div class="cmft">${acts(c, root)}<span class="sp"></span><span>${fmtT(c.created_at)}</span>${tick(c)}</div>${info(c)}</div>`; };
   const rep = cm.reply && roots.find(r => r.id === cm.reply && !r.done_at), ppl = S.people.filter(p => p.space_id === t.space_id && p.active && p.user_id && p.user_id !== S.me);
   const other = P(t.doer_id).user_id === S.me ? t.owner_id : (P(t.doer_id).user_id ? t.doer_id : t.owner_id);
   const defTo = cm.to !== undefined ? cm.to : rep ? ((ppl.find(p => p.user_id === rep.author_id) || ppl.find(p => p.user_id === rep.to_user) || {}).id || '') : ((ppl.find(p => p.id === other) || {}).id || '');
   return `<div class="grp" id="cm_tg" style="padding:14px 0 2px">${show ? '▾' : '◂'} הערות ותגובות${openR.length ? ' (' + openR.length + ')' : ''}${!show && openR.some(r => cmWaits(all, r)) ? ' <span class="chip plain amb" style="font-size:11px">ממתין לך</span>' : ''}</div>
-    ${show ? `${openR.map(r => one(r, true)).join('')}
+    ${show ? `${doneR.length ? `<div class="grp" id="cm_dn" style="padding:2px 0;font-size:12.5px">${cm.doneOpen ? '▾ הסתר הערות שטופלו' : '◂ הצג גם הערות שטופלו'} (${doneR.length})</div>` : ''}
+      <div class="cmlw"><div class="cmlist" id="cm_list">${flow.length ? flow.map(one).join('') : '<div class="cmm" style="text-align:center;padding:8px">עוד אין כאן הערות פתוחות.</div>'}</div><button class="cmdown" id="cm_down" title="לחדשות ביותר" hidden>↓</button></div>
       ${live ? `<div class="cmw">${rep ? `<div class="cmq"><span>תגובה ל${esc(rep.author_name || '')}: ${esc(rep.body.length > 70 ? rep.body.slice(0, 70) + '…' : rep.body)}</span><a data-cq title="ביטול התגובה">✕</a></div>` : ''}
         <textarea id="cm_t" rows="1" title="Enter יורד שורה. Ctrl+Enter שולח" placeholder="${rep ? 'כתוב תגובה…' : 'כתוב הערה…'}">${esc(cm.text || '')}</textarea>
         ${(cm.files || []).length ? `<div class="cmpf">${cm.files.map((f, i) => `<span class="chip plain">${fico(f)} ${esc(f.name)} · ${fsize(f.size)}<a data-fpx="${i}" title="הסרה">✕</a></span>`).join('')}</div>` : ''}
         <div class="cmbar">${solo || !ppl.length ? '' : `<select id="cm_to" class="chip" title="אל מי ההערה. הוא יקבל מייל, והמשימה תסומן אצלו"><option value="">בלי נמען</option>${ppl.map(p => `<option value="${p.id}" ${p.id === defTo ? 'selected' : ''}>אל ${esc(p.name)}</option>`).join('')}</select>`}${filesOn(t.space_id) ? '<button class="soft sm" id="cm_file" title="PDF, תמונה, Word או Excel, עד 10MB לקובץ ועד 5 קבצים. אפשר גם לגרור קובץ לכאן או להדביק צילום מסך">📎 צרף קובץ</button>' : ''}<span class="sp"></span>
-          ${rep ? `<button class="out sm" id="cm_okd" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>${cmOkLbl(cm.text, cm.files)}</button>`}</div></div>` : ''}
-      ${doneR.length ? `<div class="grp" id="cm_dn" style="padding:10px 0 2px;font-size:12.5px">${cm.doneOpen ? '▾' : '◂'} טופלו (${doneR.length})</div>${cm.doneOpen ? doneR.map(r => one(r, true)).join('') : ''}` : ''}` : ''}`;
+          ${rep ? `<button class="out sm" id="cm_okd" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב וסמן טופל</button><button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>הגב</button>` : `<button class="pri sm" id="cm_ok" ${(cm.text && cm.text.trim()) || (cm.files || []).length ? '' : 'disabled'}>${cmOkLbl(cm.text, cm.files)}</button>`}</div></div>` : ''}` : ''}`;
 }
 function cmOkLbl(txt, fs) { const n = (fs || []).length; return !n ? 'הוספת הערה' : (txt && txt.trim()) ? 'שלח' : n === 1 ? '📎 שלח קובץ' : '📎 שלח ' + n + ' קבצים'; }
+// "נקרא": הערה של מישהו אחר נרשמת כנקראה רק כשהבועה שלה באמת מופיעה על המסך (ולא כשהמשימה נפתחת)
+function cmWatch(t, d, L) {
+  if (S.cmObs) { S.cmObs.disconnect(); S.cmObs = null; }
+  const pend = [...L.querySelectorAll('[data-ur]')]; if (!pend.length || !('IntersectionObserver' in window)) return;
+  const seen = new Set(); let tm = null;
+  const flush = () => { tm = null; if (document.hidden || S.sel !== t.id) return; const ids = [...seen]; seen.clear(); if (!ids.length) return;
+    const now = new Date().toISOString(); d.reads = (d.reads || []).concat(ids.map(id => ({ comment_id: id, task_id: t.id, user_id: S.me, user_name: (S.profile || {}).full_name || '', read_at: now })));
+    ids.forEach(id => { const b = L.querySelector('[data-cid="' + id + '"]'); if (b) b.removeAttribute('data-ur'); });
+    api.rpc('mark_comments_read', { p_ids: ids }).catch(() => {}); api.rpc('mark_comments_seen', { p_task: t.id }).catch(() => {}); };
+  S.cmObs = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { seen.add(e.target.dataset.cid); S.cmObs.unobserve(e.target); } }); if (seen.size && !tm) tm = setTimeout(flush, 700); }, { threshold: 0.4 });
+  pend.forEach(b => S.cmObs.observe(b)); }
 function cmBind(t, d, el) {
   const cm = S.cm, on = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.onclick = e => { e.preventDefault(); fn(x); });
   on('#cm_tg', () => { const openR = (d.comments || []).filter(c => !c.parent_id && !c.done_at); cm.open = !(cm.open == null ? openR.length > 0 : cm.open); renderDet(); if (cm.open) { const i = $('#cm_t', el); if (i) i.focus(); } });
   on('#cm_dn', () => { cm.doneOpen = !cm.doneOpen; renderDet(); });
+  on('[data-ck2]', x => { cm.info = cm.info === x.dataset.ck2 ? null : x.dataset.ck2; renderDet(); });
+  { const L = $('#cm_list', el), dn = $('#cm_down', el);
+    if (L) { const upd = () => { cm.sc = L.scrollTop; cm.stick = L.scrollHeight - L.scrollTop - L.clientHeight < 30; if (dn) dn.hidden = cm.stick; };
+      const place = () => { L.scrollTop = cm.stick === false ? (cm.sc || 0) : L.scrollHeight; }; place(); upd(); L.onscroll = upd;
+      L.querySelectorAll('img').forEach(im => im.addEventListener('load', () => { if (cm.stick !== false) L.scrollTop = L.scrollHeight; }));
+      if (dn) dn.onclick = () => { cm.stick = true; L.scrollTo({ top: L.scrollHeight, behavior: 'smooth' }); };
+      cmWatch(t, d, L); } }
   on('[data-cr]', x => { cm.reply = x.dataset.cr; cm.to = undefined; cm.del = null; renderDet(); const i = $('#cm_t', el); if (i) i.focus(); });
   on('[data-cq]', () => { cm.reply = null; cm.to = undefined; renderDet(); });
   on('[data-cd]', x => { cm.del = null; if (cm.reply === x.dataset.cd) cm.reply = null; call('set_comment_done', { p_comment: x.dataset.cd, p_done: x.dataset.on === '1' }, x.dataset.on === '1' ? 'סומן כטופל' : 'הוחזר לפתוחות').catch(() => {}); });
@@ -1084,7 +1128,7 @@ function cmBind(t, d, el) {
     box.ondrop = e => { const fs = [...(e.dataTransfer.files || [])]; if (fs.length) { e.preventDefault(); box.classList.remove('drag'); cm.text = ta.value; cmAddFiles(fs); } }; }
   const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 160) + 'px'; }, sel = $('#cm_to', el);
   const send = async done => { const fl = (cm.files || []).slice(), typed = ta.value.trim(), v = typed || (fl.length ? (fl.length === 1 ? 'מצורף קובץ' : 'מצורפים ' + fl.length + ' קבצים') : ''); if (!v) return; const a = { p_task: t.id, p_body: v, p_to: sel && sel.value ? sel.value : null, p_parent: cm.reply || null, p_done: !!done, p_request: uid() };
-    cm.text = ''; cm.files = []; cm.reply = null; cm.to = undefined; cm.del = null; cm.open = true;
+    cm.text = ''; cm.files = []; cm.reply = null; cm.to = undefined; cm.del = null; cm.open = true; cm.stick = true;
     if (fl.length) { let cid;
       try { cid = await api.rpc('add_comment', a); } catch (e) { toast(errMsg(e)); cm.text = typed; cm.files = fl; return renderDet(); }
       toast('מעלה ' + (fl.length === 1 ? 'קובץ' : fl.length + ' קבצים') + '…'); const bad = [];
