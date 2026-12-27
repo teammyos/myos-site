@@ -131,6 +131,11 @@ select.chip{width:auto;padding:3px 8px}
 .empty{padding:36px 20px 44px;text-align:center;color:var(--mut)}
 .fl{margin-inline-end:5px}.fl.hi{color:var(--red)}.fl.lo{color:#9aa0a6}
 .row{border-inline-start:3px solid transparent}.row.p-hi{border-inline-start-color:var(--red)}.rpt{padding:0 12px 14px}.rpr{display:grid;grid-template-columns:minmax(120px,1.6fr) repeat(8,minmax(0,1fr));gap:4px;padding:9px 8px;border-top:1px solid var(--line);text-align:center;align-items:center;cursor:pointer;border-radius:8px}.rpr:hover{background:var(--hover)}.rpr.on{background:var(--acc-bg)}.rpr.th{font-size:12px;color:var(--mut);border-top:0;cursor:default}.rpr.th:hover{background:none}.rpr.tot{color:var(--mut);cursor:default}.rpr.tot:hover{background:none}.rpr > div:first-child{text-align:start}.rpr .nm{font-weight:500;overflow-wrap:anywhere}.rpd{padding:2px 14px 12px}.rpd .lbl{margin-top:10px}.rpi{display:flex;gap:8px;align-items:baseline;padding:4px 6px;border-radius:6px;cursor:pointer}.rpi:hover{background:var(--hover)}.rpi .chip{flex:none}.rpi small{color:var(--mut)}.chip.plain.red{background:var(--red-bg);color:var(--red)}.chip.plain.grn{color:var(--grn)}
+.nav .n.new{background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-weight:600;min-width:8px;text-align:center}.rail .nav .n.new{background:var(--red);color:#fff;padding:0 4px}
+#nbar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:28;max-width:min(720px,calc(100vw - 24px));display:flex;flex-direction:column;align-items:center;gap:8px}#nbar .nb{display:flex;align-items:center;gap:12px;max-width:100%;box-sizing:border-box;background:var(--acc);color:#fff;border-radius:14px;padding:11px 16px;box-shadow:0 6px 22px rgba(11,87,208,.38);font-size:15px;text-align:start}#nbar .nb:hover{background:#0a4dba}#nbar .nb b{font-weight:600;white-space:nowrap}#nbar .nb .q{min-width:0;font-size:13.5px;opacity:.93;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nbar .nb .go{flex:none;background:#fff;color:var(--acc);border-radius:16px;padding:4px 14px;font-weight:600;font-size:13.5px}
+#nbar .nl{width:min(480px,calc(100vw - 24px));max-height:46vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 6px 26px rgba(0,0,0,.25)}#nbar .nl .r{padding:10px 16px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}#nbar .nl .r:first-child{border-top:0}#nbar .nl .r:hover{background:var(--hover)}#nbar .nl small{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}#nbar .nl .all{text-align:center;color:var(--acc);font-size:13px}
+body.nbon #list,body.nbon #nod{margin-bottom:84px}body.nbon #toast{bottom:84px}@media (max-width:700px){#nbar .nb .q{display:none}}
+.row.fd.new{background:var(--acc-bg)}.row.fd.new .ftm::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-inline-end:4px;vertical-align:1px}
 .row.fd{align-items:flex-start;gap:8px;opacity:.72}.row.fd.new{opacity:1}.row.fd.new .t{font-weight:500}.ftm{flex:none;width:40px;color:var(--mut);font-size:12.5px;padding-top:2px}.fic{flex:none;width:20px;text-align:center}.fsub{color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}.fday{padding:10px 20px 2px;color:var(--mut);font-size:12.5px;font-weight:500}
 .row.p-lo .t{color:var(--mut)}.row.idle .t,.trow.idle > div:nth-child(2){color:var(--mut)}.row.idle{opacity:.8}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
@@ -319,6 +324,7 @@ aside .nav.on{background:var(--sp-bg);color:var(--sp-ink)}
   <main><section class="card" id="list"></section><section class="card hid" id="nod"></section><div id="rz" class="hid" title="גרירה משנה את הרוחב. לחיצה כפולה מחזירה לרוחב הרגיל"></div><div id="detshade" class="hid"></div><section id="det" class="hid"></section></main>
 </div>
 <div id="toast" class="hid"></div>
+<div id="nbar" role="status"></div>
 <div id="modal"></div>
 <datalist id="wo_dl"></datalist>
 <script src="config.js"></script>
@@ -500,7 +506,7 @@ async function refresh() {
   render();
 }
 // רענון שקט (17.12.2026): דף שנשאר פתוח כל היום מתעדכן לבד כל 5 דקות, וגם כשחוזרים ללשונית.
-// לא מפריע לעבודה: לא רץ כשחלון פתוח או בזמן הקלדה (מנסה שוב אחרי 20 שניות). משימה חדשה שהגיעה אליי מקבלת הודעה.
+// לא מפריע לעבודה: לא רץ כשחלון פתוח או בזמן הקלדה (מנסה שוב אחרי 20 שניות). מה שהגיע אליי מופיע בפס שבתחתית המסך (renderNb).
 const AUTO = { ms: 5 * 60 * 1000, at: Date.now(), key: 0, run: false, t: 0 };
 ['keydown', 'input', 'pointerdown'].forEach(ev => document.addEventListener(ev, e => { if (ev !== 'pointerdown' || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) AUTO.key = Date.now(); }, true));
 const autoBusy = () => { const a = document.activeElement; return !!$('#modal').innerHTML || Date.now() - AUTO.key < 60000 || !!(a && a.tagName === 'TEXTAREA' && a.value.trim()); };
@@ -508,14 +514,11 @@ async function autoRefresh() {
   if (AUTO.run || !S.me || document.hidden) return;
   clearTimeout(AUTO.t); if (autoBusy()) { AUTO.t = setTimeout(autoRefresh, 20000); return; }
   AUTO.run = true;
-  try { const mineOpen = t => t.state === 'open' && !t.deleted_at && inView(t, 'mine'), had = new Set(S.board.filter(mineOpen).map(t => t.id));
-    const data = await api.load(); if (autoBusy()) { AUTO.t = setTimeout(autoRefresh, 20000); return; }
+  try { const data = await api.load(); if (autoBusy()) { AUTO.t = setTimeout(autoRefresh, 20000); return; }
     Object.assign(S, data); AUTO.at = Date.now();
     fixSpace();
     if (S.sel) { const t = S.board.find(x => x.id === S.sel); if (!t) { S.sel = null; S.det = null; } else { try { S.det = await api.task(S.sel); } catch (e) {} } }
     if (autoBusy()) return; render();
-    const fresh = S.board.filter(t => mineOpen(t) && !had.has(t.id));
-    if (fresh.length) toast(fresh.length === 1 ? 'משימה חדשה אצלך: ' + fresh[0].title : fresh.length + ' משימות חדשות אצלך', [['הצג', () => { if (fresh.length === 1) return openTask(fresh[0].id); S.view = 'list'; S.space = null; S.f.whose = 'me'; S.f.st = ''; S.q = ''; render(); }]]);
   } catch (e) {} finally { AUTO.run = false; }
 }
 setInterval(() => { if (Date.now() - AUTO.at >= AUTO.ms) autoRefresh(); }, 30000);
@@ -578,7 +581,7 @@ function dialog(html, init) { $('#modal').innerHTML = `<div class="ovl"><div cla
 function closeDialog() { $('#modal').innerHTML = ''; }
 
 /* ------------------------------------------------------------ תצוגה */
-function render() { renderSide(); renderList(); renderDet(); }
+function render() { renderSide(); renderList(); renderDet(); renderNb(); }
 // תפריט הצד: ☰ פותח ומצמצם. במצב מצומצם נשאר פס צר עם סמלים (כמו ב-Gmail). במסך צר התפריט הפתוח צף מעל, ולחיצה בחוץ מצמצמת.
 const narrow = () => window.matchMedia('(max-width:700px)').matches;
 // איפה נפתחת משימה: חלון במרכז המסך (ברירת מחדל, ניסיון מ-14.12) או כרטיס בצד. כל משתמש בוחר בכפתור שבראש המשימה; נשמר בדפדפן.
@@ -626,7 +629,7 @@ function renderSide() {
   $('#side').innerHTML = `<button class="pri newt" id="newTask" title="משימה חדשה"><span>＋</span><span class="lb">משימה חדשה</span></button>
     <button class="soft newf" id="newFolder" title="פרויקט חדש: כמה משימות תחת שם אחד, לכל אחת מבצע משלה"><span>📁</span><span class="lb">פרויקט חדש</span></button>
     ${VIEWS.filter(v => v[0] !== 'rep' || canRep()).map(v => { const mine = v[0] === 'list' ? open.filter(t => inView(t, 'mine')) : [], n = v[0] === 'feed' ? feedNew() : mine.length, bad = mine.some(t => t.overdue);
-      return `<div class="nav ${S.view === v[0] ? 'on' : ''}" data-v="${v[0]}" title="${v[0] === 'list' ? 'רשימת המשימות. המספר: כמה משימות אצלי עכשיו' : v[0] === 'feed' ? 'מה שאחרים עשו במשימות שלך. המספר: עדכונים שעוד לא ראית' : v[0] === 'rep' ? (repSelf() ? 'מה ביצעת, בזמן או באיחור. רק אתה ומנהל המרחב רואים' : 'דוח ביצוע לפי עובד, במרחבים שאתה מנהל') : v[1]}"><span class="ic">${v[2]}</span><span class="lb">${v[0] === 'rep' && repSelf() ? 'הדוח שלי' : v[1]}</span><span class="n ${bad ? 'bad' : ''}">${n || ''}</span></div>`; }).join('')}
+      return `<div class="nav ${S.view === v[0] ? 'on' : ''}" data-v="${v[0]}" title="${v[0] === 'list' ? 'רשימת המשימות. המספר: כמה משימות אצלי עכשיו' : v[0] === 'feed' ? 'עדכונים במשימות שלך. המספר: עדכונים שעוד לא פתחת' : v[0] === 'rep' ? (repSelf() ? 'מה ביצעת, בזמן או באיחור. רק אתה ומנהל המרחב רואים' : 'דוח ביצוע לפי עובד, במרחבים שאתה מנהל') : v[1]}"><span class="ic">${v[2]}</span><span class="lb">${v[0] === 'rep' && repSelf() ? 'הדוח שלי' : v[1]}</span><span class="n ${v[0] === 'feed' && n ? 'new' : bad ? 'bad' : ''}">${n || ''}</span></div>`; }).join('')}
     ${pjs.length ? `<div class="sec pjh" id="pjFold" title="${pjFold() ? 'פתיחת רשימת הפרויקטים' : 'קיפול רשימת הפרויקטים'}">פרויקטים${S.space ? '' : ' בכל המרחבים'}${pjFold() ? ' (' + pjs.length + ')' : ''}<span class="pjar">${pjFold() ? '◂' : '▾'}</span></div>` : ''}${pjs.filter(p => !pjFold() || (S.view === 'list' && S.f.project === p.id)).map(p => { const n = S.board.filter(t => t.project_id === p.id && t.state === 'open' && !t.deleted_at).length;
         return `<div class="nav sub ${S.view === 'list' && S.space === p.space_id && S.f.project === p.id ? 'on' : ''}" data-pj="${p.id}" data-ps="${p.space_id}" title="פרויקט: ${esc(p.name)}${S.space ? '' : ' (' + esc(spaceOf(p.space_id).name) + ')'}"><span class="ic">📁</span><span class="lb">${esc(p.name)}</span><span class="n">${n || ''}</span></div>`; }).join('')}
     <div class="sec">${esc(S.profile.full_name || S.profile.email || '')}</div>
@@ -638,8 +641,6 @@ function renderSide() {
     if (e.target.closest('#pjFold')) { try { localStorage.setItem('myos_pjfold', pjFold() ? '0' : '1'); } catch (x) { S.pjf = !pjFold(); } return renderSide(); }
     const m = e.target.closest('[data-m]'); if (m) return spaceDialog(m.dataset.m);
     const v = e.target.closest('[data-v]'); if (v) { S.view = v.dataset.v; if (narrow()) S.rail = true;
-      // כניסה ל"מה חדש": מה שחדש נשאר מודגש עד שיוצאים מהמסך, והמונה מתאפס (נשמר בשרת)
-      if (S.view === 'feed') { S.feedOld = (S.feed || {}).seen_at || null; api.rpc('mark_feed_seen').then(ts => { if (S.feed) S.feed.seen_at = ts || new Date().toISOString(); renderSide(); }).catch(() => {}); } else S.feedOld = undefined;
       if (S.view === 'rep') S.rep.data = null;
       return render(); }
     const pj = e.target.closest('[data-pj]'); if (pj) return openFolder(pj.dataset.ps, pj.dataset.pj);
@@ -648,7 +649,7 @@ function renderSide() {
     if (e.target.closest('#newSpace')) return newSpaceDialog();
     if (e.target.closest('#newTask')) { if (narrow()) { S.rail = true; render(); } return simpleTaskDialog({ space: S.space || defSpace(), project: curFolder() }); }
     if (e.target.closest('#users')) return usersDialog();
-    if (e.target.closest('#fb')) { S.view = 'fb'; S.feedOld = undefined; S.sel = null; S.det = null; if (narrow()) S.rail = true; return render(); }
+    if (e.target.closest('#fb')) { S.view = 'fb'; S.sel = null; S.det = null; if (narrow()) S.rail = true; return render(); }
     if (e.target.closest('#out')) dialog('<h2>להתנתק מהחשבון?</h2><p>תצטרך להתחבר שוב כדי לראות את המשימות.</p><div class="btns"><button class="pri" id="ok">התנתקות</button><button id="no">ביטול</button></div>',
       dlg => { $('#no', dlg).onclick = closeDialog; $('#ok', dlg).onclick = () => api.signOut().then(() => location.reload()); });
   };
@@ -879,16 +880,37 @@ const UNIT = { day: ['יום', 'ימים'], week: ['שבוע', 'שבועות'], 
 const everyTxt = r => r.every_n === 1 ? 'כל ' + UNIT[r.unit][0] : 'כל ' + r.every_n + ' ' + UNIT[r.unit][1];
 // "מה חדש": מה שאחרים עשו במשימות שנוגעות לי (אני הבעלים, או שאני מנהל המרחב), והערות שנכתבו אליי. מהחדש לישן, לפי ימים.
 const FKIND = { done: ['step_done', 'task_done', 'returned_to_owner', 'step_undone'], cm: ['comment', 'comment_me'], due: ['due_changed'] };
-function feedRows() {
-  const rows = ((S.feed || {}).rows || []).filter(r => !S.space || r.space_id === S.space), out = [];
+const fRead = r => r.read === undefined ? !!(S.feed || {}).seen_at && r.at <= S.feed.seen_at : !!r.read;
+function feedRows(all) {
+  const rows = ((S.feed || {}).rows || []).map(r => Object.assign({}, r, { read: fRead(r) || !S.board.some(t => t.id === r.task_id) })).filter(r => all || !S.space || r.space_id === S.space || (r.me && !r.read)), out = [];
   const near = (a, b) => a.task_id === b.task_id && a.actor_id === b.actor_id && Math.abs(new Date(a.at) - new Date(b.at)) < 5000;
   for (const r of rows) {
     // "בוצע" ומה שקרה למשימה בעקבותיו – שורה אחת; הערת הסיבה האוטומטית של הזזת תאריך – כבר מופיעה בשורת התאריך
-    if (r.kind === 'returned_to_owner' || r.kind === 'task_done') { const d = rows.find(x => x.kind === 'step_done' && near(x, r)); if (d) { d.after = r.kind; continue; } }
-    if (FKIND.cm.includes(r.kind) && /^הזזתי את התאריך של/.test(r.body || '') && rows.some(x => x.kind === 'due_changed' && near(x, r))) continue;
+    if (r.kind === 'returned_to_owner' || r.kind === 'task_done') { const d = rows.find(x => x.kind === 'step_done' && near(x, r)); if (d) { d.after = r.kind; if (r.me && !r.read) d.me = true; continue; } }
+    if (r.kind === 'task_created' && rows.some(x => (x.kind === 'task_me' || x.kind === 'wait_me') && near(x, r))) continue;
+    if (FKIND.cm.includes(r.kind) && /^הזזתי את התאריך של/.test(r.body || '') && rows.some(x => x.kind === 'due_changed' && near(x, r))) { const d = rows.find(x => x.kind === 'due_changed' && near(x, r)); if (r.me && !r.read) d.me = true; continue; }
     out.push(r); }
   return out; }
-const feedNew = () => { const s = (S.feed || {}).seen_at; return feedRows().filter(r => !s || r.at > s).length; };
+const feedNew = () => feedRows().filter(r => !r.read).length;
+// "נקרא" (27.12.2026, סקריפט 134): פתיחת משימה מורידה את כל העדכונים שלה, גם מ"מה חדש" וגם מהפס שבתחתית המסך
+function feedRead(ids) { const s = new Set(ids), rs = ((S.feed || {}).rows || []).filter(r => s.has(r.task_id) && !fRead(r)); if (!rs.length) return false;
+  rs.forEach(r => { r.read = true; }); api.rpc('mark_feed_read', { p_tasks: [...new Set(rs.map(r => r.task_id))] }).catch(() => {}); return true; }
+// הפס שבתחתית המסך: רק מה שפונה אליי אישית ועוד לא נקרא, מכל המרחבים. לא נעלם לבד; מוסתר כשמשימה פתוחה וכשנמצאים ב"מה חדש"
+function nbRows() { const seen = new Set(); return feedRows(true).filter(r => { const k = r.task_id + r.kind; if (!r.me || r.read || seen.has(k) || !S.board.some(t => t.id === r.task_id) || !S.spaces.some(x => x.id === r.space_id)) return false; seen.add(k); return true; }); }
+function nbTxt(r) { const l = feedLine(r), who = esc(r.actor_name || ''), cm = r.kind === 'comment_me', sub = cm ? l[3] : (r.kind === 'task_me' && r.data && r.data.due ? 'עד ' + esc(fmtD(r.data.due)) : l[3]);
+  const head = cm ? (r.data && r.data.reply ? 'תגובה חדשה' : 'הערה חדשה') + (who ? ' מ' + who : '') : r.kind === 'due_changed' ? (who ? who + ': ' : '') + l[2] : r.kind === 'step_done' ? 'חזרה אליך' + (who ? ' מ' + who : '') : l[2];
+  return { ic: cm ? '💬' : r.kind === 'task_me' ? '📋' : l[0], head, sub: esc(r.task_title || '') + (sub ? ' · ' + sub : ''), sp: r.space_id !== S.space && spaceOf(r.space_id).kind !== 'personal' ? esc(spaceOf(r.space_id).name || '') : '' }; }
+function renderNb() {
+  const el = $('#nbar'); if (!el) return; const rows = S.me && S.board && !(S.sel && S.det) && S.view !== 'feed' ? nbRows() : [];
+  document.body.classList.toggle('nbon', rows.length > 0); if (!rows.length) { el.innerHTML = ''; S.nbOpen = false; return; }
+  const one = rows.length === 1, x = nbTxt(rows[0]); if (one) S.nbOpen = false;
+  el.innerHTML = (S.nbOpen ? `<div class="nl">${rows.slice(0, 8).map((r, i) => { const t = nbTxt(r); return `<div class="r" data-nb="${i}" role="button" tabindex="0">${t.ic} <b>${t.head}</b><small>${t.sub}${t.sp ? ' · ' + t.sp : ''}</small></div>`; }).join('')}<div class="r all" data-nball role="button" tabindex="0">${rows.length > 8 ? 'ועוד ' + (rows.length - 8) + ' · ' : ''}לכל העדכונים ב"מה חדש"</div></div>` : '')
+    + `<button class="nb" ${one ? 'data-nb="0"' : 'data-nbt'}><span>${one ? x.ic : '🔔'}</span><b>${one ? x.head : rows.length + ' עדכונים שעוד לא ראית'}</b>${one ? `<span class="q">${x.sub}</span>` : ''}<span class="go">${one ? 'פתח' : S.nbOpen ? 'סגור ▾' : 'הצג ▴'}</span></button>`;
+  const go = e => { const b = e.target.closest('[data-nb]'); if (b) { const r = rows[Number(b.dataset.nb)]; S.nbOpen = false; return openTask(r.task_id, r.kind === 'comment_me'); }
+    if (e.target.closest('[data-nball]')) { S.nbOpen = false; S.view = 'feed'; S.space = null; S.ff.kind = 'new'; S.ff.who = ''; return render(); }
+    if (e.target.closest('[data-nbt]')) { S.nbOpen = !S.nbOpen; renderNb(); } };
+  el.onclick = go; el.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.r')) go(e); };
+}
 function feedLine(r) { const d = r.data || {}, sd = x => x ? DMY(x).slice(0, 5) : 'בלי תאריך', b = esc(r.body || '');
   switch (r.kind) {
     case 'step_done': return ['✓', 'grn', 'בוצע: ' + b, r.after === 'task_done' ? 'המשימה הסתיימה' : r.after === 'returned_to_owner' ? 'המשימה חזרה לבעלים, לקביעת הצעד הבא' : ''];
@@ -899,26 +921,31 @@ function feedLine(r) { const d = r.data || {}, sd = x => x ? DMY(x).slice(0, 5) 
     case 'handed_over': return ['➜', 'acc', 'הועבר אל ' + esc(P(d.to).name || '—') + ': ' + b, ''];
     case 'followup': return ['🔁', 'mut', 'פנייה חוזרת' + (b ? ': ' + b : ''), ''];
     case 'task_created': return ['＋', 'acc', 'משימה חדשה', ''];
+    case 'task_me': return ['＋', 'acc', 'משימה חדשה אצלך' + (b && r.body !== r.task_title ? ': ' + b : ''), d.due ? 'עד ' + esc(fmtD(d.due)) : ''];
+    case 'wait_me': return ['⏳', 'amb', 'מחכים לתשובה ממך' + (b && r.body !== r.task_title ? ': ' + b : ''), ''];
+    case 'owner_me': return ['👤', 'acc', 'מונית לבעלים של המשימה', ''];
+    case 'task_cancelled': return ['✕', 'amb', 'המשימה בוטלה', b ? 'הסיבה: ' + b : ''];
     case 'comment_me': return ['💬', 'acc', d.reply ? 'תגובה אליך' : 'הערה אליך', '"' + b + '"'];
     case 'comment': return ['💬', 'mut', (d.reply ? 'תגובה' : 'הערה') + (d.to ? ' אל ' + esc(d.to) : ''), '"' + b + '"'];
     default: return ['•', 'mut', esc(r.kind), '']; } }
 function renderFeed() {
-  const L = $('#list'), f = S.ff, all = feedRows(), old = S.feedOld === undefined ? (S.feed || {}).seen_at : S.feedOld, who = [...new Map(all.map(r => [r.actor_id, r.actor_name || '—'])).entries()];
-  const rows = all.filter(r => (!f.kind || FKIND[f.kind].includes(r.kind)) && (!f.who || r.actor_id === f.who));
+  const L = $('#list'), f = S.ff, all = feedRows(), nNew = all.filter(r => !r.read).length, who = [...new Map(all.map(r => [r.actor_id, r.actor_name || '—'])).entries()];
+  const rows = all.filter(r => (!f.kind || (f.kind === 'new' ? !r.read : FKIND[f.kind].includes(r.kind))) && (!f.who || r.actor_id === f.who));
   let day = '';
   L.classList.remove('wide');
   L.innerHTML = `<h1>מה חדש <small style="color:var(--sp-ink);font-weight:500;font-size:13px">${S.space ? esc(spaceOf(S.space).name) : 'כל המרחבים'}</small></h1>
-    ${S.space && ((S.feed || {}).rows || []).some(r => r.space_id !== S.space && (!old || r.at > old)) ? '<div class="spmore">יש עדכונים חדשים גם במרחבים אחרים. <a id="fd_all">הצג את כל המרחבים</a></div>' : ''}
-    <div style="padding:0 20px 8px;color:var(--mut);font-size:12.5px">מה שאחרים עשו במשימות שאתה הבעלים שלהן ובמרחבים שאתה מנהל, והערות שנכתבו אליך. לחיצה על שורה פותחת את המשימה.</div>
-    <div class="fbar" style="padding:0 20px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[['', 'הכול'], ['done', 'בוצעו'], ['cm', 'הערות'], ['due', 'תאריכים']].map(k => `<span class="chip ${f.kind === k[0] ? 'on' : ''}" data-fk="${k[0]}">${k[1]}</span>`).join('')}
-      ${who.length > 1 ? `<select id="fd_who" style="width:auto;margin-inline-start:6px"><option value="">כל העובדים</option>${who.map(w => `<option value="${w[0]}" ${f.who === w[0] ? 'selected' : ''}>${esc(w[1])}</option>`).join('')}</select>` : ''}</div>
-    ${rows.length ? rows.map(r => { const dy = iso(new Date(r.at)), ln = feedLine(r), isNew = !old || r.at > old, hd = dy !== day ? `<div class="fday">${fmtD(dy)}</div>` : ''; day = dy;
+    ${S.space && ((S.feed || {}).rows || []).some(r => r.space_id !== S.space && !r.me && !fRead(r)) ? '<div class="spmore">יש עדכונים חדשים גם במרחבים אחרים. <a id="fd_all">הצג את כל המרחבים</a></div>' : ''}
+    <div style="padding:0 20px 8px;color:var(--mut);font-size:12.5px">מה שחדש במשימות שלך: הערות אליך, משימות שקיבלת ושינויים בהן, ומה שאחרים עשו במשימות שאתה הבעלים שלהן ובמרחבים שאתה מנהל. עדכון נשאר מסומן עד שפותחים את המשימה.</div>
+    <div class="fbar" style="padding:0 20px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[['', 'הכול'], ['new', 'עוד לא ראיתי'], ['done', 'בוצעו'], ['cm', 'הערות'], ['due', 'תאריכים']].map(k => `<span class="chip ${f.kind === k[0] ? 'on' : ''}" data-fk="${k[0]}">${k[1]}${k[0] === 'new' && nNew ? `<b class="cnb">${nNew}</b>` : ''}</span>`).join('')}
+      ${who.length > 1 ? `<select id="fd_who" style="width:auto;margin-inline-start:6px"><option value="">כל העובדים</option>${who.map(w => `<option value="${w[0]}" ${f.who === w[0] ? 'selected' : ''}>${esc(w[1])}</option>`).join('')}</select>` : ''}${nNew ? `<a id="fd_rd" role="button" tabindex="0" style="margin-inline-start:auto;color:var(--acc);font-size:13px;cursor:pointer" title="${S.space ? 'רק העדכונים של המרחב הזה' : 'כל העדכונים'}">סמן הכול כנקרא</a>` : ''}</div>
+    ${rows.length ? rows.map(r => { const dy = iso(new Date(r.at)), ln = feedLine(r), isNew = !r.read, hd = dy !== day ? `<div class="fday">${fmtD(dy)}</div>` : ''; day = dy;
       return `${hd}<div class="row fd ${isNew ? 'new' : ''} ${S.sel === r.task_id ? 'sel' : ''}" data-id="${r.task_id}"><span class="ftm">${new Date(r.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</span><span class="fic" style="color:var(--${ln[1]})">${ln[0]}</span>
-        <div class="tx"><div class="t">${esc(r.actor_name || '—')} · ${ln[2]}</div><div class="fsub">${esc(r.task_title || '')}${S.space ? '' : ' · ' + esc(spaceOf(r.space_id).name || '')}${ln[3] ? ' · ' + ln[3] : ''}</div></div></div>`; }).join('')
-      : `<div class="empty">${all.length ? 'אין עדכונים שמתאימים לסינון' : 'אין עדכונים ב-' + (S.feedDays || 14) + ' הימים האחרונים'}</div>`}
+        <div class="tx"><div class="t">${esc(r.actor_name || '—')} · ${ln[2]}</div><div class="fsub">${esc(r.task_title || '')}${S.space && r.space_id === S.space ? '' : ' · ' + esc(spaceOf(r.space_id).name || '')}${ln[3] ? ' · ' + ln[3] : ''}</div></div></div>`; }).join('')
+      : `<div class="empty">${f.kind === 'new' && !nNew ? 'אין עדכונים חדשים. ראית הכול' : all.length ? 'אין עדכונים שמתאימים לסינון' : 'אין עדכונים ב-' + (S.feedDays || 14) + ' הימים האחרונים'}</div>`}
     ${(S.feedDays || 14) < 60 ? '<div style="padding:10px 20px"><button class="sm" id="fd_more" style="color:var(--acc)">הצג גם עדכונים ישנים יותר (60 יום)</button></div>' : ''}`;
   L.onclick = async e => {
     if (e.target.closest('#fd_all')) { S.space = null; return render(); }
+    if (e.target.closest('#fd_rd')) { feedRead(feedRows().filter(r => !r.read).map(r => r.task_id)); return render(); }
     const k = e.target.closest('[data-fk]'); if (k) { f.kind = k.dataset.fk; return renderFeed(); }
     if (e.target.id === 'fd_more') { S.feedDays = 60; return refresh(); }
     const row = e.target.closest('.row[data-id]'); if (!row) return;
@@ -1006,8 +1033,9 @@ function recDialog() {
         first <= today() ? 'נשמר. המשימה הראשונה כבר נפתחה' : 'נשמר. המשימה הראשונה תיפתח: ' + fmtD(first)); };
   });
 }
-async function openTask(id) { S.sel = id; S.showTl = false; { const t0 = S.board.find(x => x.id === id); if (t0 && S.space && t0.space_id !== S.space) S.space = t0.space_id; } S.cm = { open: null, doneOpen: false, reply: null, to: undefined, del: null, text: '' };
-  try { S.det = await api.task(id); } catch (e) { toast(errMsg(e)); S.sel = null; } render(); }
+async function openTask(id, toCm) { S.sel = id; S.showTl = false; { const t0 = S.board.find(x => x.id === id); if (t0 && S.space && t0.space_id !== S.space) S.space = t0.space_id; } S.cm = { open: null, doneOpen: false, reply: null, to: undefined, del: null, text: '' };
+  if (toCm) { S.cm.open = true; S.cm.stick = true; }
+  try { S.det = await api.task(id); feedRead([id]); } catch (e) { toast(errMsg(e)); S.sel = null; } render(); if (toCm && S.sel === id) { const l = $('#cm_list'); if (l) l.scrollIntoView({ block: 'nearest' }); } }
 
 const EV = { task_created: () => 'המשימה נוצרה', step_started: e => 'נפתחה פעולה: ' + e.body + (e.data && e.data.doer ? ' · אצל ' + P(e.data.doer).name : ''), step_planned: e => 'תוכננה פעולה: ' + e.body,
   step_done: e => 'בוצע: ' + e.body, step_undone: e => 'בוטל הסימון: ' + e.body, step_dropped: e => 'הוסרה פעולה: ' + e.body, step_renamed: e => 'שם הפעולה שונה ל: ' + e.body,
@@ -1413,7 +1441,7 @@ function simpleTaskDialog(o) {
 // פרויקטים: כמה משימות במקביל תחת שם אחד. (ב-17.12.2026 נקראו בממשק "תיקייה" לכמה שעות; הוחזר ל"פרויקט" כי משתמשים הבינו שזה מקום לקבצים.)
 const folders = sp => S.projects.filter(p => p.space_id === sp && p.state !== 'closed');
 const curFolder = sp => { const p = S.view === 'list' && S.f.project ? S.projects.find(x => x.id === S.f.project && x.state !== 'closed') : null; return p && (!sp || p.space_id === sp) && (sp || p.space_id === S.space) ? p.id : null; };
-function openFolder(sp, id) { S.space = sp; S.view = 'list'; S.feedOld = undefined; Object.assign(S.f, { whose: '', st: '', who: '', when: '', project: id, owner: '', from: '', to: '' }); S.q = ''; if (narrow()) S.rail = true; render(); }
+function openFolder(sp, id) { S.space = sp; S.view = 'list'; Object.assign(S.f, { whose: '', st: '', who: '', when: '', project: id, owner: '', from: '', to: '' }); S.q = ''; if (narrow()) S.rail = true; render(); }
 function folderDialog(o) {
   const st = { space: o.space, name: '', rows: [{ t: '', d: '' }, { t: '', d: '' }, { t: '', d: '' }] };
   const draw = focus => { const sp = st.space, solo = isPersonal(sp);
