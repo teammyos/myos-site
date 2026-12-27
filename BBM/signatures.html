@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>מעקב חתימות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261227a">
+<link rel="stylesheet" href="css/app.css?v=20261227b">
 </head>
 <body>
 <div class="band">
@@ -56,12 +56,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261227a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261227a"></script>
-<script src="js/lookups.js?v=20261227a"></script>
-<script src="js/demo-data.js?v=20261227a"></script>
-<script src="js/data.js?v=20261227a"></script>
-<script src="js/ui.js?v=20261227a"></script>
+<script src="js/config.js?v=20261227b"></script>
+<script src="js/vendor/supabase.umd.js?v=20261227b"></script>
+<script src="js/lookups.js?v=20261227b"></script>
+<script src="js/demo-data.js?v=20261227b"></script>
+<script src="js/data.js?v=20261227b"></script>
+<script src="js/ui.js?v=20261227b"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -130,14 +130,23 @@
   const sortAll = () => all.sort((x, y) => (y.sign_date || '').localeCompare(x.sign_date || '') || (x.gush || '').localeCompare(y.gush || '') || (+x.helka || 0) - (+y.helka || 0));
 
   const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳]/g, '');
+  // מיון בלחיצה על כותרת עמודה. ערך המיון: תאריך לפי סדר הזמן, מספר לפי גודל, טקסט לפי א"ב. ערך ריק תמיד בסוף.
+  let sortBy = null;   // { title, dir: 1 עולה | -1 יורד }; null = הסדר הרגיל (מהחדש לישן)
+  const sortKey = (r, f) => { const v = val(r, f);
+    if (f.type === 'bool') return v ? 1 : 0;
+    if (v == null || v === '') return null;
+    if (f.type === 'date' || f.type === 'dateish') return ISO.test(v) ? v : null;
+    return f.num && /^\d+(\.\d+)?$/.test(String(v).trim()) ? +v : String(v); };
+  const cmpKeys = (a, b, dir) => a == null ? (b == null ? 0 : 1) : b == null ? -1
+    : dir * (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'he', { numeric: true }));
   // full = כל השדות (לייצוא לאקסל). בלי full – רק העמודות של הרשימה: שדה עם card:true מוצג רק בכרטיסייה שנפתחת בלחיצה על השורה
   const columns = (k, full = false) => {
     const def = KDEF[k];
     return [
-      ...def.fields.filter(f => full || !f.card).map(f => ({ title: full ? f.t : f.lt || f.t, value: r => showVal(r, f), cls: f.num || f.type === 'date' || f.type === 'dateish' ? 'num' : '',
+      ...def.fields.filter(f => full || !f.card).map(f => ({ title: full ? f.t : f.lt || f.t, value: r => showVal(r, f), sort: r => sortKey(r, f), desc: f.type === 'date' || f.type === 'dateish', cls: f.num || f.type === 'date' || f.type === 'dateish' ? 'num' : '',
         html: f.type === 'bool' ? (r => val(r, f) ? '<span class="pill ok">נחתם</span>' : '<span class="pill warn">לא נחתם</span>')
           : f.type === 'area' ? (r => val(r, f) ? `<span class="sig-note">${esc(val(r, f))}</span>` : '') : null })),
-      ...(def.stage ? [{ title: 'שלב', value: r => def.stage(r), html: r => `<span class="pill ${def.stage(r) === def.stages[def.stages.length - 1] ? 'ok' : 'info'}">${esc(def.stage(r))}</span>` }] : []),
+      ...(def.stage ? [{ title: 'שלב', sort: r => def.stages.indexOf(def.stage(r)), value: r => def.stage(r), html: r => `<span class="pill ${def.stage(r) === def.stages[def.stages.length - 1] ? 'ok' : 'info'}">${esc(def.stage(r))}</span>` }] : []),
       { title: 'נכסים בחלקה', value: r => assetsOf(r).map(a => a.asset_number).join(', '),
         html: r => assetsOf(r).map(a => `<a href="assets/asset.html?id=${encodeURIComponent(a.id)}" title="${esc(a.title)}">${esc(a.asset_number)}</a>`).join(' ') },
       ...(full || !def.compact ? [{ title: 'נרשם על ידי', value: r => r.import_source_row ? 'יובא מהאקסל' : r.created_by_name }] : []),
@@ -189,9 +198,11 @@
     document.getElementById('count').textContent = `${def.label}: ${shown.length === ofKind.length ? ofKind.length : shown.length + ' מתוך ' + ofKind.length} רשומות`;
     const nb = document.getElementById('newBtn'); nb.textContent = `+ ${def.one}`;
     const cols = columns(kind);
+    const sc = sortBy && cols.find(c => c.title === sortBy.title);
+    if (sc) { const key = sc.sort || (r => sc.value(r) || null); shown = [...shown].sort((x, y) => cmpKeys(key(x), key(y), sortBy.dir)); }
     if (!live) { results.innerHTML = '<div class="card">במצב הדגמה אין נתוני מעקב.</div>'; return; }
     if (!shown.length) { results.innerHTML = `<div class="card empty">${ofKind.length ? 'לא נמצאו רשומות לפי החיפוש והסינון' : 'עוד אין רשומות בדוח הזה'}</div>`; return; }
-    results.innerHTML = `<div class="table-wrap"><table class="data sig-table clickable"><thead><tr>${cols.map(c => `<th scope="col">${c.title}</th>`).join('')}</tr></thead>
+    results.innerHTML = `<div class="table-wrap"><table class="data sig-table clickable"><thead><tr>${cols.map(c => `<th scope="col" class="sortable" data-sort="${esc(c.title)}"${c.desc ? ' data-desc="1"' : ''} title="לחיצה ממיינת לפי העמודה; לחיצה נוספת הופכת את הסדר"${sc === c ? ` aria-sort="${sortBy.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c.title}<span class="sort-ind" aria-hidden="true">${sc === c ? (sortBy.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('')}</tr></thead>
       <tbody>${shown.map(r => `<tr data-id="${esc(r.id)}">${cols.map(c => `<td class="${c.cls || ''}">${c.html ? c.html(r) : esc(c.value(r) ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     if (openId) { const tr = results.querySelector(`tr[data-id="${CSS.escape(openId)}"]`); if (tr) openDetail(tr); else openId = null; }
   }
@@ -199,7 +210,7 @@
   document.getElementById('kindChips').addEventListener('click', e => {
     const b = e.target.closest('[data-kind]'); if (!b) return;
     form.elements.kind.value = b.dataset.kind; document.getElementById('yearSel').value = ''; document.getElementById('f2Sel').value = '';
-    document.getElementById('editCard').hidden = true; render();
+    document.getElementById('editCard').hidden = true; sortBy = null; render();
   });
   form.addEventListener('input', render);
   form.addEventListener('submit', e => e.preventDefault());
@@ -244,13 +255,15 @@
     if (rec) all[all.findIndex(r => r.id === rec.id)] = saved; else all.push(saved);
     sortAll(); return saved;
   }
-  function openEdit(r) {
-    editing = r || null; editKind = r ? r.kind : form.elements.kind.value;
-    const def = KDEF[editKind], v = r || { sign_date: new Date().toISOString().slice(0, 10), signed: true, extra: {} };
-    document.getElementById('editTitle').textContent = (r ? 'עריכה: ' : 'חדש: ') + def.one;
+  // copyOf: שכפול – רשומה חדשה שנפתחת עם הפרטים של רשומה קיימת (למשל תשריט שחזר לתיקון). נשמרת רק ב"שמירה"; המקורית לא משתנה.
+  function openEdit(r, copyOf) {
+    editing = r || null; editKind = r ? r.kind : copyOf ? copyOf.kind : form.elements.kind.value;
+    const def = KDEF[editKind], today = new Date().toISOString().slice(0, 10);
+    const v = r || (copyOf ? { ...copyOf, extra: { ...(copyOf.extra || {}) }, ...(def.mainDate ? {} : { sign_date: today }) } : { sign_date: today, signed: true, extra: {} });
+    document.getElementById('editTitle').textContent = (r ? 'עריכה: ' : copyOf ? 'שכפול – רשומה חדשה: ' : 'חדש: ') + def.one;
     fieldsBox.innerHTML = def.fields.map(f => `<label class="f${f.wide ? ' grow' : ''}${f.type === 'area' ? ' full' : ''}">${f.t}${inputOf(f, v, editKind, 'n')}</label>`).join('');
     document.getElementById('deleteBtn').hidden = !(r && isAdmin);
-    document.getElementById('editMeta').textContent = r ? `${r.import_source_row ? 'יובא מהאקסל' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}` : 'השם שלך והתאריך נרשמים אוטומטית.';
+    document.getElementById('editMeta').textContent = r ? `${r.import_source_row ? 'יובא מהאקסל' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}` : copyOf ? `הפרטים הועתקו מהרשומה הקיימת${def.mainDate ? '' : ', והתאריך הוא של היום'}. משנים מה שצריך ושומרים. הרשומה המקורית לא משתנה.` : 'השם שלך והתאריך נרשמים אוטומטית.';
     editCard.hidden = false; editCard.scrollIntoView({ block: 'start' });
     const first = fieldsBox.querySelector('input,select,textarea'); if (first) first.focus();
   }
@@ -269,7 +282,7 @@
     const view = f => { const v = f.type === 'bool' ? (val(r, f) ? 'כן' : 'לא') : showVal(r, f); return v ? esc(v) : '<span class="muted">—</span>'; };
     const meta = `${r.import_source_row ? 'יובא מהאקסל' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleDateString('he-IL')}`;
     return `<div class="sig-card-head"><strong>${esc(def.one)}${r.gush ? ` · גוש ${esc(r.gush)}${r.helka ? ' חלקה ' + esc(r.helka) : ''}` : ''}${r.address ? ' · ' + esc(r.address) : ''}</strong>
-        <span class="sig-card-actions view-only">${canEdit ? '<button type="button" class="primary" data-act="edit">✎ עריכה</button>' : ''}<button type="button" data-act="close">סגירה</button></span></div>
+        <span class="sig-card-actions view-only">${canEdit ? '<button type="button" class="primary" data-act="edit">✎ עריכה</button><button type="button" data-act="copy" title="פותח רשומה חדשה עם אותם פרטים. הרשומה הזו לא משתנה">⧉ שכפול</button>' : ''}<button type="button" data-act="close">סגירה</button></span></div>
       <dl class="sig-kv${E ? ' editing' : ''}">${def.fields.filter(f => f.type !== 'area').map(f => `<div><dt>${esc(f.t)}</dt><dd>${E ? inputOf(f, r, r.kind, 'c') : view(f)}</dd></div>`).join('')}
         ${def.stage ? `<div><dt>שלב</dt><dd>${esc(def.stage(r))}</dd></div>` : ''}</dl>
       ${def.fields.filter(f => f.type === 'area').map(f => `<div class="sig-card-note"><span class="muted">${esc(f.t)}:</span> ${E ? inputOf(f, r, r.kind, 'c') : (val(r, f) ? esc(val(r, f)) : '<span class="muted">—</span>')}</div>`).join('')}
@@ -295,10 +308,17 @@
   }
   results.addEventListener('click', async e => {
     if (e.target.closest('a')) return;
+    const th = e.target.closest('th[data-sort]');
+    if (th) {   // עמודת תאריך: לחיצה ראשונה מהחדש לישן; שאר העמודות: מהקטן לגדול. לחיצה נוספת הופכת.
+      const t = th.dataset.sort;
+      sortBy = sortBy && sortBy.title === t ? { title: t, dir: -sortBy.dir } : { title: t, dir: th.dataset.desc ? -1 : 1 };
+      render(); return;
+    }
     const act = e.target.closest('[data-act]');
     if (act) {
       const dr = act.closest('tr.sig-detail'), card = dr.querySelector('.sig-card'), r = all.find(x => x.id === dr.previousElementSibling.dataset.id), a = act.dataset.act;
       if (a === 'edit' && canEdit) { card.innerHTML = cardHtml(r, true); card.classList.add('is-editing'); const first = card.querySelector('input,select,textarea'); if (first) first.focus(); }
+      else if (a === 'copy' && canEdit) openEdit(null, r);
       else if (a === 'cancel') ui.leaveEdit();
       else if (a === 'delete' && isAdmin) {
         if (!act.dataset.sure) { act.dataset.sure = '1'; act.textContent = 'ללחוץ שוב לאישור המחיקה'; return; }

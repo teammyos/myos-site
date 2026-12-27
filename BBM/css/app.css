@@ -531,3 +531,8 @@ label.f:has(:required:not([type=password]):not([type=email]))::before { position
 label.f.invalid { color: var(--bad); }
 label.f.invalid:has(:required:not([type=password]):not([type=email]))::before { content: "חובה – לא מולא"; background: var(--bad); color: #fff; font-weight: 600; }
 .invalid-field, .invalid-field + .combo-btn { border-color: var(--bad) !important; background: #fdecea !important; outline: 1px solid var(--bad); }
+
+/* מיון בלחיצה על כותרת עמודה (מעקב חתימות) */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { text-decoration: underline; }
+th.sortable .sort-ind { display: inline-block; min-width: 12px; margin-inline-start: 3px; font-size: 10px; color: var(--accent); }
