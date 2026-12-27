@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const param = name => new URLSearchParams(location.search).get(name);
   // גרסת האתר: מוצמדת לקישורים פנימיים, כדי שהדפדפן לא יציג דף ישן מהזיכרון אחרי עדכון
-  const VERSION = '20261222b';
+  const VERSION = '20261227a';
   const withV = url => url + (url.includes('?') ? '&' : '?') + 'v=' + VERSION;
   // קישור חזרה לרשימת הנכסים – עם החיפוש והסינון האחרונים
   function listUrl(base = '') {
@@ -219,16 +219,67 @@
   const canEdit = () => BBM.me && ['editor', 'admin'].includes(BBM.me.role);
   const canEditLimited = () => BBM.me && ['editor_limited', 'editor', 'admin'].includes(BBM.me.role);
 
+  // תרגום שגיאות נפוצות של המסד לעברית, כדי שעובד לא יראה הודעה גולמית באנגלית
+  const COL_HE = { physical_type: 'סוג פיזי', record_status: 'קיים / עתידי', asset_number: 'מספר נכס', name: 'שם' };
+  function dbError(msg) {
+    const m = String(msg || '');
+    let x = /null value in column "([^"]+)"/i.exec(m);
+    if (x) return `לא נשמר: חסר ערך בשדה חובה "${COL_HE[x[1]] || x[1]}". יש למלא אותו ולשמור שוב.`;
+    if (/duplicate key value/i.test(m)) return 'לא נשמר: הערך הזה כבר קיים במערכת (למשל מספר שכבר בשימוש).';
+    if (/row-level security|permission denied/i.test(m)) return 'לא נשמר: אין לך הרשאה לפעולה הזו.';
+    if (/failed to fetch|networkerror|load failed/i.test(m)) return 'לא נשמר: אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.';
+    return m;
+  }
+
+  // ---------- שדות חובה ----------
+  // כל שדה עם required מקבל (ב-CSS) תווית קטנה "חובה". שדה חובה שלא מולא נצבע באדום בזמן השמירה, עד שממלאים אותו.
+  function markInvalid(el) {
+    el.classList.add('invalid-field');
+    const lab = el.closest('label.f'); if (lab) lab.classList.add('invalid');
+  }
+  function clearInvalid(el) {
+    if (!el.classList || !el.classList.contains('invalid-field') || !String(el.value || '').trim()) return;
+    el.classList.remove('invalid-field');
+    const lab = el.closest('label.f'); if (lab) lab.classList.remove('invalid');
+  }
+  let reqToastAt = 0;
+  function requiredNotice(first) {
+    if (Date.now() - reqToastAt < 1500) return; reqToastAt = Date.now();
+    toast('יש שדות חובה שלא מולאו – הם מסומנים באדום', 'err');
+    const sec = first.closest('details'); if (sec) sec.open = true;
+    const target = first.classList.contains('combo-src') && first.nextElementSibling ? first.nextElementSibling : first;
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { target.focus({ preventScroll: true }); } catch (e) {}
+  }
+  // לטפסים שנשמרים בכפתור ולא ב-submit (כרטיס הנכס): בודק את שדות החובה שבתוך root
+  function checkRequired(root) {
+    const inForm = root.tagName === 'FORM';
+    const bad = [...root.querySelectorAll('[required]')].filter(el => !el.disabled && (inForm || !el.closest('form')) && !String(el.value || '').trim());
+    bad.forEach(markInvalid);
+    if (bad.length) {   // שדה בלשונית אחרת: עוברים אליה כדי שיראו אותו
+      const pn = bad[0].closest('.tabpanel[hidden]'), tb = pn && document.querySelector(`[data-tab="${pn.id.replace('panel-', '')}"]`);
+      if (tb) tb.click();
+      requiredNotice(bad[0]);
+    }
+    return !bad.length;
+  }
+  // טפסים רגילים: הדפדפן מודיע על שדה חובה ריק (invalid) לפני השליחה – מסמנים באדום במקום הבועה של הדפדפן
+  document.addEventListener('invalid', e => {
+    const el = e.target; if (!el.validity || !el.validity.valueMissing) return;
+    e.preventDefault(); markInvalid(el); requiredNotice(el);
+  }, true);
+  ['input', 'change'].forEach(t => document.addEventListener(t, e => clearInvalid(e.target), true));
+
   function toast(msg, kind = 'ok') {
+    if (kind === 'err') msg = dbError(msg);
     const t = document.createElement('div');
     t.className = 'toast ' + kind; t.setAttribute('role', 'status'); t.textContent = msg;
     document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
   }
 
-  function selectHtml(name, list, value, { parent, empty = '— בחר —', id } = {}) {
+  function selectHtml(name, list, value, { parent, empty = '— בחר —', id, required = false } = {}) {
     const opts = BBM.data.options(list, parent)
       .map(o => `<option value="${esc(o.code)}"${o.code === value ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
-    return `<select name="${name}" id="${id || name}"><option value="">${empty}</option>${opts}</select>`;
+    return `<select name="${name}" id="${id || name}"${required ? ' required' : ''}><option value="">${empty}</option>${opts}</select>`;
   }
 
   function download(filename, content, type = 'text/csv;charset=utf-8') {
@@ -254,5 +305,5 @@
     return 'אירעה שגיאה: ' + m;
   }
 
-  window.BBM.ui = { watchEdit, leaveEdit, start, withV, listUrl, VERSION, esc, param, toast, selectHtml, download, fmtDate, fmtNum, canEdit, canEditLimited, authError };
+  window.BBM.ui = { checkRequired, dbError, watchEdit, leaveEdit, start, withV, listUrl, VERSION, esc, param, toast, selectHtml, download, fmtDate, fmtNum, canEdit, canEditLimited, authError };
 })();

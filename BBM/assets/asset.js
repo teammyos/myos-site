@@ -32,7 +32,7 @@
     // עוזרי עריכה: בתצוגה מחזירים את הערך, בעריכה – תיבה עם אותו שם שדה
     const val = key => esc(a[key] == null ? '' : a[key]);
     const inp = (key, view, type = 'text', extra = '') => E ? `<input name="${key}" type="${type}" value="${val(key)}" ${extra}>` : view;
-    const pick = (key, list, view) => E ? ui.selectHtml(key, list, a[key]) : view;
+    const pick = (key, list, view) => E ? ui.selectHtml(key, list, a[key], { required: key === 'physical_type' || key === 'record_status' }) : view;
     const holding = a.current_holding || {};
     const hval = key => esc(holding[key] == null ? '' : holding[key]);
     const yn = v => v === true ? 'כן' : v === false ? 'לא' : '';
@@ -518,6 +518,7 @@
     };
     document.getElementById('cancelBtn').onclick = leaveEdit;
     saveBtn.onclick = async () => {
+      if (!ui.checkRequired(main)) return;
       // יוצאים מהרשומה המלאה שבמסד ומחליפים רק את השדות שמופיעים בכרטיס – שדה שלא מוצג לא נדרס
       const raw = data._db.assets.find(x => x.id === a.id);
       const row = { ...raw }; delete row.updated_at;

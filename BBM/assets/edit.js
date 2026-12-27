@@ -41,12 +41,13 @@
 
   form.innerHTML = `
     <details class="section" open><summary>1. זיהוי וסיווג</summary><div class="body">
-      ${field('מספר נכס *', input('asset_number', 'text', 'required'))}
+      ${field('מספר נכס', input('asset_number', 'text', 'required'))}
       ${field('שם / תיאור', input('name', 'text', 'placeholder="למשל: גן ילדים של חני. בלי הכתובת – היא מתווספת לבד"'), 'full')}
       <p class="hint full">זו הכותרת של הנכס, ולפיה גם מחפשים. הכתובת מתווספת אליה אוטומטית. אם השדה ריק, הכותרת תהיה השימוש המפורט, ואם גם הוא לא ידוע – הכתובת בלבד.</p>
-      ${field('קיים / עתידי', sel('record_status', 'record_status', a.record_status, { empty: '— בחר —' }))}
-      ${field('סוג פיזי', sel('physical_type', 'physical_type', a.physical_type))}
+      ${field('קיים / עתידי', sel('record_status', 'record_status', a.record_status, { required: true }))}
+      ${field('סוג פיזי', sel('physical_type', 'physical_type', a.physical_type, { required: true }))}
       ${field('מצב מימוש', sel('realization_status', 'realization_status', a.realization_status || 'not_relevant'))}
+      <p class="hint full">שדות שמסומנים <span class="req-tag">חובה</span> חייבים להיות מלאים כדי לשמור. כל שאר השדות אינם חובה, ואפשר להשלים אותם אחר כך.</p>
       ${existing ? '' : '<p class="hint full">מספר הנכס נקבע אוטומטית: אחד יותר מהמספר האחרון במערכת. אפשר לשנות אותו במקרה חריג.</p>'}
     </div></details>
 
@@ -155,6 +156,7 @@
   form.querySelectorAll('a.btn').forEach(x => { if (x.textContent.trim() === 'ביטול') x.addEventListener('click', e => { e.preventDefault(); ui.leaveEdit(); }); });
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (!ui.checkRequired(form)) return;   // שדה חובה ריק נצבע באדום והשמירה נעצרת
     const fd = new FormData(form);
     const fields = ['asset_number', 'name', 'record_status', 'physical_type', 'realization_status', 'street', 'house_number',
       'address_note', 'neighborhood', 'institution_code',
