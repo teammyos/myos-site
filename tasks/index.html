@@ -1936,7 +1936,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.spOp
       rz.onpointermove = m => setW(Math.max(360, Math.min(max, m.clientX - left)));
       rz.onpointerup = rz.onpointercancel = () => { rz.onpointermove = rz.onpointerup = rz.onpointercancel = null; rz.classList.remove('on'); document.body.style.userSelect = ''; try { localStorage.setItem('myos_detw', String(det.offsetWidth)); } catch (x) {} }; };
     rz.ondblclick = () => { root.style.removeProperty('--detw'); try { localStorage.removeItem('myos_detw'); } catch (x) {} }; }
-  try { S.table = localStorage.getItem('myos_table') === '1'; if (localStorage.getItem('myos_whose') === 'all') S.f.whose = ''; } catch (e) {}
+  try { S.table = localStorage.getItem('myos_table') !== '0';   // 28.12.2026: ברירת המחדל היא טבלה (במסך צר מוצגת ממילא רשימה); מי שבחר רשימה נשאר ברשימה
+    if (localStorage.getItem('myos_whose') === 'all') S.f.whose = ''; } catch (e) {}
   S.rail = narrow(); try { const r = localStorage.getItem('myos_rail'); if (r && !narrow()) S.rail = r === '1'; } catch (e) {}
   S.demo = false;
   if (!window.MYOS_SUPABASE || !window.supabase) return loginScreen('המערכת לא נטענה במלואה. רענן את הדף; אם זה חוזר, ייתכן שהסינון חוסם קובץ.');
