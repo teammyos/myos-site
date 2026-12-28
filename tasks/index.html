@@ -243,6 +243,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .sect{display:flex;align-items:center;gap:8px;margin:20px 2px 8px;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:600}
 .sect b{background:rgba(255,255,255,.75);border-radius:9px;padding:0 7px;font-size:12px}
 .sect.s-do{background:#e3edfd;color:#0b4bb3;margin-top:8px}.sect.s-note{background:#e2efed;color:#0a594d}.sect.s-wait{background:var(--amb-bg);color:#7a4a05}.sect.s-rev{background:#ede8f8;color:#4e2d8d}
+html body #toast.mid{bottom:auto;top:42%;left:50%;inset-inline-start:auto;transform:translate(-50%,-50%);font-size:15px;padding:14px 18px;max-width:min(520px,92vw)}
 /* 24.12.2026: הערות בתצוגת צ'אט */
 .cmlw{position:relative}
 .cmlist{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px}#det{overscroll-behavior:contain}
@@ -530,7 +531,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 window.addEventListener('focus', () => { if (Date.now() - AUTO.at > 60000) autoRefresh(); });
 function toast(msg, actions) {
   const el = $('#toast'); el.innerHTML = `<span>${esc(msg)}</span>` + (actions || []).map((a, i) => `<button data-i="${i}">${esc(a[0])}</button>`).join('');
-  el.classList.remove('hid'); el.onclick = e => { const i = e.target.dataset.i; if (i != null) { el.classList.add('hid'); actions[i][1](); } };
+  el.classList.remove('hid', 'mid'); el.onclick = e => { const i = e.target.dataset.i; if (i != null) { el.classList.add('hid'); actions[i][1](); } };
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hid'), actions ? 9000 : 4000);
 }
 
@@ -1058,7 +1059,7 @@ const EV = { task_created: () => 'המשימה נוצרה', step_started: e => '
 // הערות ותגובות (30.11.2026): שרשור בתוך המשימה. הערה ראשית ותגובות מתחתיה; "טופל" מוריד את כל השרשור למקטע מתקפל.
 // "ממתין לך": הערה שנכתבה אליי, בשרשור שלא טופל, ולא כתבתי בו אחריה.
 const cmKids = (all, id) => all.filter(c => c.parent_id === id);
-const cmWaits = (all, r) => { if (r.done_at) return false; const th = [r].concat(cmKids(all, r.id)); return th.some(c => c.to_user === S.me && !th.some(m => m.author_id === S.me && m.created_at > c.created_at)); };
+const cmWaits = (all, r) => { if (r.done_at) return false; const th = [r].concat(cmKids(all, r.id)); return th.some(c => c.to_user === S.me && !all.some(m => m.author_id === S.me && m.created_at > c.created_at)); };   // 28.12.2026 (סקריפט 135): כל הערה מאוחרת יותר שלי במשימה נחשבת תשובה
 // צירוף קבצים להערות (17.12.2026): PDF, תמונה, Word, Excel; עד 10MB; עד 5 להערה. נשמרים ב-Storage (הדלי task-files), לפי סקריפט 125.
 const FILE_MAX = 10485760, FILE_N = 5, FILE_OK = /\.(pdf|jpe?g|png|webp|gif|docx?|xlsx?)$/i;
 const FILE_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
@@ -1312,7 +1313,7 @@ function renderDet() {
   el.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => call('drop_step', { p_step: b.dataset.drop }));
   cmBind(t, d, el);
   on('#d_tl', 'onclick', () => { S.showTl = !S.showTl; renderDet(); });
-  on('#a_finish', 'onclick', async () => { try { await call('set_task_state', { p_task: t.id, p_state: 'done' }); toast('המשימה הסתיימה', [['בטל', () => call('set_task_state', { p_task: t.id, p_state: 'open' }, 'נפתחה מחדש').catch(() => {})]]); } catch (e) {} });
+  on('#a_finish', 'onclick', async () => { try { await call('set_task_state', { p_task: t.id, p_state: 'done' }); S.sel = null; S.det = null; render(); toast('✓ המשימה הסתיימה: ' + t.title, [['בטל', () => call('set_task_state', { p_task: t.id, p_state: 'open' }, 'נפתחה מחדש').catch(() => {})]]); $('#toast').classList.add('mid'); } catch (e) {} });
   on('#rv_next', 'onclick', () => addStepDialog(t));
   on('#a_cancel', 'onclick', () => call('set_task_state', { p_task: t.id, p_state: 'cancelled' }, 'המשימה בוטלה. היא נשארת בחיפוש וב"הסתיימו"'));
   on('#a_reopen', 'onclick', () => call('set_task_state', { p_task: t.id, p_state: 'open' }, 'נפתחה מחדש'));
