@@ -620,7 +620,7 @@ function renderTop() {
   const A = $('#app'), c = spCol(S.space), sp = S.space ? spaceOf(S.space) : null, el = $('#topbar');
   A.style.setProperty('--sp', c[0]); A.style.setProperty('--sp-bg', c[1]); A.style.setProperty('--sp-ink', c[2]);
   try { const v = S.space || 'all'; if (!S.demo && S.spInit && S.spSaved !== v) { localStorage.setItem('myos_space', v); S.spSaved = v; } } catch (e) {}
-  const mineIn = id => S.board.filter(t => !t.deleted_at && t.space_id === id && inView(t, 'mine')).length;
+  const mineIn = id => S.board.filter(t => !t.deleted_at && t.space_id === id && mineNow(t)).length;
   const tot = S.spaces.reduce((n, s) => n + mineIn(s.id), 0), oth = sp ? tot - mineIn(sp.id) : 0;
   const sub = s => { if (s.kind === 'personal') return 'רק אתה רואה'; const n = S.members.filter(m => m.space_id === s.id).length; return (iManage(s.id) ? 'מנהל' : 'חבר') + (n > 1 ? ' · ' + n + ' חברים' : ''); };
   const row = s => { const id = s ? s.id : '', n = s ? mineIn(id) : tot, on = (S.space || '') === id;
@@ -647,6 +647,8 @@ function renderTop() {
 document.addEventListener('pointerdown', e => { if (S.spOpen && !(e.target.closest && e.target.closest('.spw,#spoth'))) { S.spOpen = false; renderTop(); } });
 // 24.12.2026 (פנייה 12): רשימת הפרויקטים בצד מתקפלת בלחיצה על הכותרת; נשמר בדפדפן
 const pjFold = () => { try { const v = localStorage.getItem('myos_pjfold'); if (v !== null) return v === '1'; } catch (e) {} return !!S.pjf; };
+// 28.12.2026: המונים "אצלך" סופרים רק מה שדורש טיפול עכשיו. משימה שממתינה למישהו אחר נספרת רק מיום המעקב שלה
+const mineNow = t => inView(t, 'mine') && !(t.status === 'waiting' && !waitMe(t) && t.due_date && t.due_date > today());
 function renderSide() {
   renderTop();
   const open = S.board.filter(t => !t.deleted_at && inSpace(t));
@@ -656,8 +658,8 @@ function renderSide() {
   const pjs = S.spaces.filter(s => !S.space || s.id === S.space).flatMap(s => folders(s.id));
   $('#side').innerHTML = `<button class="pri newt" id="newTask" title="משימה חדשה"><span>＋</span><span class="lb">משימה חדשה</span></button>
     <button class="soft newf" id="newFolder" title="פרויקט חדש: כמה משימות תחת שם אחד, לכל אחת מבצע משלה">${ico('pjnew')}<span class="lb">פרויקט חדש</span></button>
-    ${VIEWS.filter(v => v[0] !== 'rep' || canRep()).map(v => { const mine = v[0] === 'list' ? open.filter(t => inView(t, 'mine')) : [], n = v[0] === 'feed' ? feedNew() : mine.length, bad = mine.some(t => t.overdue);
-      return `<div class="nav ${S.view === v[0] ? 'on' : ''}" data-v="${v[0]}" title="${v[0] === 'list' ? 'רשימת המשימות. המספר: כמה משימות אצלי עכשיו' : v[0] === 'feed' ? 'עדכונים במשימות שלך. המספר: עדכונים שעוד לא פתחת' : v[0] === 'rep' ? (repSelf() ? 'מה ביצעת, בזמן או באיחור. רק אתה ומנהל המרחב רואים' : 'דוח ביצוע לפי עובד, במרחבים שאתה מנהל') : v[1]}">${ico(v[0])}<span class="lb">${v[0] === 'rep' && repSelf() ? 'הדוח שלי' : v[1]}</span><span class="n ${v[0] === 'feed' && n ? 'new' : bad ? 'bad' : ''}">${n || ''}</span></div>`; }).join('')}
+    ${VIEWS.filter(v => v[0] !== 'rep' || canRep()).map(v => { const mine = v[0] === 'list' ? open.filter(mineNow) : [], n = v[0] === 'feed' ? feedNew() : mine.length, bad = mine.some(t => t.overdue);
+      return `<div class="nav ${S.view === v[0] ? 'on' : ''}" data-v="${v[0]}" title="${v[0] === 'list' ? 'רשימת המשימות. המספר: כמה משימות מחכות לטיפול שלי עכשיו (בלי משימות שממתינות למישהו אחר ותאריך המעקב שלהן עוד לא הגיע)' : v[0] === 'feed' ? 'עדכונים במשימות שלך. המספר: עדכונים שעוד לא פתחת' : v[0] === 'rep' ? (repSelf() ? 'מה ביצעת, בזמן או באיחור. רק אתה ומנהל המרחב רואים' : 'דוח ביצוע לפי עובד, במרחבים שאתה מנהל') : v[1]}">${ico(v[0])}<span class="lb">${v[0] === 'rep' && repSelf() ? 'הדוח שלי' : v[1]}</span><span class="n ${v[0] === 'feed' && n ? 'new' : bad ? 'bad' : ''}">${n || ''}</span></div>`; }).join('')}
     ${pjs.length ? `<div class="sec pjh" id="pjFold" title="${pjFold() ? 'פתיחת רשימת הפרויקטים' : 'קיפול רשימת הפרויקטים'}">פרויקטים${S.space ? '' : ' בכל המרחבים'}${pjFold() ? ' (' + pjs.length + ')' : ''}<span class="pjar">${pjFold() ? '◂' : '▾'}</span></div>` : ''}${pjs.filter(p => !pjFold() || (S.view === 'list' && S.f.project === p.id)).map(p => { const n = S.board.filter(t => t.project_id === p.id && t.state === 'open' && !t.deleted_at).length;
         return `<div class="nav sub ${S.view === 'list' && S.space === p.space_id && S.f.project === p.id ? 'on' : ''}" data-pj="${p.id}" data-ps="${p.space_id}" title="פרויקט: ${esc(p.name)}${S.space ? '' : ' (' + esc(spaceOf(p.space_id).name) + ')'}">${ico('pj')}<span class="lb">${esc(p.name)}</span><span class="n">${n || ''}</span></div>`; }).join('')}
     <div class="sec">${esc(S.profile.full_name || S.profile.email || '')}</div>
