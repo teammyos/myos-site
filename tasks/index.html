@@ -241,7 +241,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
 /* 28.12.2026: כותרות קבוצה ברשימת המשימות */
 .sect{display:flex;align-items:center;gap:8px;margin:20px 2px 8px;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:600}
-.sect[data-sc]{cursor:pointer;user-select:none}.sect .sca{font-size:11px;width:10px;opacity:.8}.sect.shut{margin-bottom:0}.sect .schot{margin-inline-start:auto;background:#fff;color:var(--red);border-radius:9px;padding:0 8px;font-size:12px}
+.sect[data-sc]{cursor:pointer;user-select:none}.sect .sca{flex:none;width:20px;height:20px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.sect .sca::before{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 2.2px 2.2px 0;transform:translateY(-1.5px) rotate(45deg);transition:transform .15s}.sect.shut .sca::before{transform:translateX(-1.5px) rotate(135deg)}.sect[data-sc]:hover .sca{box-shadow:0 0 0 1.5px currentColor}.sect.shut{margin-bottom:0}.sect .schot{margin-inline-start:auto;background:#fff;color:var(--red);border-radius:9px;padding:0 8px;font-size:12px}
 .sect b{background:rgba(255,255,255,.75);border-radius:9px;padding:0 7px;font-size:12px}
 .sect.s-do{background:#e3edfd;color:#0b4bb3;margin-top:8px}.sect.s-note{background:#e2efed;color:#0a594d}.sect.s-wait{background:var(--amb-bg);color:#7a4a05}.sect.s-rev{background:#ede8f8;color:#4e2d8d}
 html body #toast.mid{bottom:auto;top:42%;left:50%;inset-inline-start:auto;transform:translate(-50%,-50%);font-size:15px;padding:14px 18px;max-width:min(520px,92vw)}
@@ -726,7 +726,7 @@ function renderList() {
     // 28.12.2026: כל קבוצה מתקפלת בלחיצה על הכותרת (נזכר בדפדפן). "ממתינות" מקופלת מעצמה כל עוד אין בה משימה שהגיע מועד המעקב שלה
     let sc = {}; try { sc = JSON.parse(localStorage.getItem('myos_sect') || '{}'); } catch (e) {}
     return g.length < 2 ? list.map(html).join('') : g.map(([s, l]) => { const hot = s[0] === 'wait' ? l.filter(t => t.due_date && t.due_date <= today()).length : 0, shut = sc[s[0]] != null ? !!sc[s[0]] : s[0] === 'wait' && !hot;
-      return `<div class="sect s-${s[0]}${shut ? ' shut' : ''}" data-sc="${s[0]}" data-shut="${shut ? 1 : 0}" title="${shut ? 'לחיצה פותחת את הקבוצה' : 'לחיצה מקפלת את הקבוצה'}"><span class="sca">${shut ? '◂' : '▾'}</span>${s[1]}<b>${l.length}</b>${shut && hot ? `<span class="schot">${hot === 1 ? 'באחת הגיע מועד המעקב' : 'ב-' + hot + ' הגיע מועד המעקב'}</span>` : ''}</div>` + (shut ? '' : l.map(html).join('')); }).join(''); };
+      return `<div class="sect s-${s[0]}${shut ? ' shut' : ''}" data-sc="${s[0]}" data-shut="${shut ? 1 : 0}" title="${shut ? 'לחיצה פותחת את הקבוצה' : 'לחיצה מקפלת את הקבוצה'}"><span class="sca"></span>${s[1]}<b>${l.length}</b>${shut && hot ? `<span class="schot">${hot === 1 ? 'באחת הגיע מועד המעקב' : 'ב-' + hot + ' הגיע מועד המעקב'}</span>` : ''}</div>` + (shut ? '' : l.map(html).join('')); }).join(''); };
   const whoList = (S.space ? S.people.filter(p => p.space_id === S.space && p.active) : S.people.filter((p, i, a) => p.user_id && p.active && a.findIndex(x => x.user_id === p.user_id) === i)).filter(p => p.user_id !== S.me);
   const projs = S.projects.filter(p => !S.space || p.space_id === S.space);
   const advOn = f.when || f.prio || f.sort || f.project || f.owner || f.from || f.to, ownerList = whoList.filter(p => p.user_id);
