@@ -241,6 +241,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
 /* 28.12.2026: כותרות קבוצה ברשימת המשימות */
 .sect{display:flex;align-items:center;gap:8px;margin:20px 2px 8px;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:600}
+.sect[data-sc]{cursor:pointer;user-select:none}.sect .sca{font-size:11px;width:10px;opacity:.8}.sect.shut{margin-bottom:0}.sect .schot{margin-inline-start:auto;background:#fff;color:var(--red);border-radius:9px;padding:0 8px;font-size:12px}
 .sect b{background:rgba(255,255,255,.75);border-radius:9px;padding:0 7px;font-size:12px}
 .sect.s-do{background:#e3edfd;color:#0b4bb3;margin-top:8px}.sect.s-note{background:#e2efed;color:#0a594d}.sect.s-wait{background:var(--amb-bg);color:#7a4a05}.sect.s-rev{background:#ede8f8;color:#4e2d8d}
 html body #toast.mid{bottom:auto;top:42%;left:50%;inset-inline-start:auto;transform:translate(-50%,-50%);font-size:15px;padding:14px 18px;max-width:min(520px,92vw)}
@@ -719,7 +720,10 @@ function renderList() {
   const kindOf = t => t.status === 'undecided' ? (t.cm_me && P(t.owner_id).user_id !== S.me ? 'note' : 'rev') : t.status === 'waiting' && !waitMe(t) ? 'wait' : 'do';
   const SECT = [['do', 'לביצוע'], ['note', 'הערות שמחכות לתשובה שלך'], ['wait', 'ממתינות למישהו אחר'], ['rev', 'לבירור: מחכות להחלטה על הצעד הבא']];
   const sect = (list, html) => { if (fin || trash || searching) return list.map(html).join(''); const g = SECT.map(s => [s, list.filter(t => kindOf(t) === s[0])]).filter(x => x[1].length);
-    return g.length < 2 ? list.map(html).join('') : g.map(([s, l]) => `<div class="sect s-${s[0]}">${s[1]}<b>${l.length}</b></div>` + l.map(html).join('')).join(''); };
+    // 28.12.2026: כל קבוצה מתקפלת בלחיצה על הכותרת (נזכר בדפדפן). "ממתינות" מקופלת מעצמה כל עוד אין בה משימה שהגיע מועד המעקב שלה
+    let sc = {}; try { sc = JSON.parse(localStorage.getItem('myos_sect') || '{}'); } catch (e) {}
+    return g.length < 2 ? list.map(html).join('') : g.map(([s, l]) => { const hot = s[0] === 'wait' ? l.filter(t => t.due_date && t.due_date <= today()).length : 0, shut = sc[s[0]] != null ? !!sc[s[0]] : s[0] === 'wait' && !hot;
+      return `<div class="sect s-${s[0]}${shut ? ' shut' : ''}" data-sc="${s[0]}" data-shut="${shut ? 1 : 0}" title="${shut ? 'לחיצה פותחת את הקבוצה' : 'לחיצה מקפלת את הקבוצה'}"><span class="sca">${shut ? '◂' : '▾'}</span>${s[1]}<b>${l.length}</b>${shut && hot ? `<span class="schot">${hot === 1 ? 'באחת הגיע מועד המעקב' : 'ב-' + hot + ' הגיע מועד המעקב'}</span>` : ''}</div>` + (shut ? '' : l.map(html).join('')); }).join(''); };
   const whoList = (S.space ? S.people.filter(p => p.space_id === S.space && p.active) : S.people.filter((p, i, a) => p.user_id && p.active && a.findIndex(x => x.user_id === p.user_id) === i)).filter(p => p.user_id !== S.me);
   const projs = S.projects.filter(p => !S.space || p.space_id === S.space);
   const advOn = f.when || f.prio || f.sort || f.project || f.owner || f.from || f.to, ownerList = whoList.filter(p => p.user_id);
@@ -762,6 +766,7 @@ function renderList() {
   const on = (id, ev, fn) => { const el = $(id, L); if (el) el[ev] = fn; };
   on('#f_whose', 'onchange', e => { f.whose = e.target.value; try { localStorage.setItem('myos_whose', f.whose === '' ? 'all' : 'me'); } catch (x) {} renderList(); });
   on('#f_all', 'onclick', e => { e.preventDefault(); f.whose = ''; try { localStorage.setItem('myos_whose', 'all'); } catch (x) {} renderList(); });
+  L.querySelectorAll('.sect[data-sc]').forEach(h => h.onclick = () => { let sc = {}; try { sc = JSON.parse(localStorage.getItem('myos_sect') || '{}'); } catch (e) {} sc[h.dataset.sc] = h.dataset.shut === '1' ? 0 : 1; try { localStorage.setItem('myos_sect', JSON.stringify(sc)); } catch (e) {} renderList(); });
   L.querySelectorAll('[data-st]').forEach(c => c.onclick = () => { f.st = f.st === c.dataset.st ? '' : c.dataset.st; S.sel = null; S.det = null; render(); });
   on('#f_when', 'onchange', e => { f.when = e.target.value; renderList(); });
   on('#f_proj', 'onchange', e => { f.project = e.target.value; render(); });
@@ -1265,7 +1270,7 @@ function renderDet() {
         <input type="text" id="s_title" value="${esc(act.title)}">
         ${act.kind === 'waiting' ? `<div class="kv"><span>על מי מחכים</span><input type="text" id="s_w" value="${esc(act.waiting_on || '')}" list="wo_dl" data-wo="${t.space_id}" autocomplete="off"></div>
           <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="out sm" id="s_fu">פניתי שוב</button><span>${fu.length ? fu.length + ' פניות שתועדו' : 'עוד לא תועדו פניות'}</span></div>
-          ${fu.length ? `<div class="tl">${fu.map(f => `<div><time>${fmtT(f.noted_at)}</time>${esc(f.noted_by_name || '')}${f.note ? ' – ' + esc(f.note) : ''}${f.reference ? ` · <a href="${esc(f.reference)}" target="_blank" rel="noopener">אסמכתה</a>` : ''}</div>`).join('')}</div>` : ''}` : ''}
+          ${fu.length ? `<div class="tl">${fu.map(f => `<div><time>${fmtT(f.noted_at)}</time>${esc(f.noted_by_name || '')}${f.note ? ' – ' + esc(f.note) : ''}${f.reference ? (/^https?:\/\//i.test(f.reference) ? ` · <a href="${esc(f.reference)}" target="_blank" rel="noopener noreferrer">אסמכתה ↗</a>` : ' · אסמכתה: ' + esc(f.reference)) : ''}</div>`).join('')}</div>` : ''}` : ''}
         <div style="margin-top:10px"><button class="pri sm" id="s_done">${act.kind === 'waiting' ? 'התקבל ✓' : 'בוצע ✓'}</button></div></div>`}` : ''}
     ${open ? '<div style="font-size:12px;color:var(--mut);margin-top:6px">כל שינוי נשמר מיד. לחזרה לרשימה: "סגור" למעלה, או Esc.</div>' : ''}
     ${open && !act ? `<div class="lbl">לבירור</div><div class="box wt">אין פעולה פעילה. ${own ? 'מה הצעד הבא?' : 'מחכה להחלטה של ' + esc(pname(t.owner_id))}${own && !t.deleted_at ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" id="a_finish" title="המשימה הסתיימה ויורדת מהרשימה. אפשר לפתוח אותה מחדש">✓ סיים משימה</button><button class="soft" id="rv_next" title="קביעת פעולה נוספת: מה, מי ועד מתי">＋ קבע צעד הבא</button></div>' : ''}</div>` : ''}
@@ -1573,7 +1578,7 @@ function addStepDialog(t) {
 function followupDialog(t, act) {
   dialog(`<h2>פניתי שוב</h2><p>${esc(act.waiting_on || act.title)}</p>
     <div class="f"><label>מה נעשה? (רשות)</label><input type="text" id="fu_n" placeholder="למשל: שלחתי מייל תזכורת"></div>
-    <div class="f"><label>אסמכתה – קישור למייל או לצילום (רשות)</label><input type="text" id="fu_r" placeholder="https://"></div>
+    <div class="f"><label>אסמכתה – קישור, או פרטי המייל (רשות)</label><input type="text" id="fu_r" placeholder="קישור (https://…), או למשל: מייל מ-28.12, נושא…"></div>
     <div class="f"><label>תאריך המעקב הבא</label>${quick('fu_d', plusW(7))}</div>
     <div class="btns"><button class="pri" id="ok">תיעוד</button><button id="no">ביטול</button></div>`, dlg => {
     bindQuick(dlg); $('#fu_n', dlg).focus(); $('#no', dlg).onclick = closeDialog;
