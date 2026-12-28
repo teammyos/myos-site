@@ -575,7 +575,7 @@ function whatNow(t) {
 // טופס פעולה: כותרת, מבצע, תאריך עם כפתורים מהירים
 function stepForm(sp, o = {}) {
   return `<div class="f"><label>${o.waiting ? 'למה מחכים?' : 'מה הפעולה?'}</label><input type="text" id="sf_t" value="${esc(o.title || '')}" placeholder="${o.waiting ? 'למשל: אישור הוועדה' : 'למשל: לשלוח טיוטה ללקוח'}"></div>
-  ${o.waiting ? `<div class="f"><label>על מי מחכים?</label><input type="text" id="sf_w" value="${esc(o.waiting_on || '')}" placeholder="שם הגורם, או עובד מהרשימה" list="wo_dl" data-wo="${sp}" autocomplete="off"></div>` : (isPersonal(sp) ? '' : `<div class="f"><label>מבצע</label><select id="sf_d">${doerOpts(sp, o.doer)}</select></div>`)}
+  ${o.waiting ? `<div class="f"><label>למי מחכים?</label><input type="text" id="sf_w" value="${esc(o.waiting_on || '')}" placeholder="שם הגורם, או עובד מהרשימה" list="wo_dl" data-wo="${sp}" autocomplete="off"></div>` : (isPersonal(sp) ? '' : `<div class="f"><label>מבצע</label><select id="sf_d">${doerOpts(sp, o.doer)}</select></div>`)}
   <div class="f"><label>${o.waiting ? 'תאריך מעקב (חובה)' : 'עד מתי'}</label>${quick('sf_due', o.due || '')}</div>`;
 }
 const quick = (id, val, clear) => `<div class="quick" data-q="${id}"><span class="chip" data-d="${today()}">היום</span><span class="chip" data-d="${plus(1)}">מחר</span><span class="chip" data-d="${nextWeek()}">שבוע הבא</span><input type="date" id="${id}" value="${val}" min="${today()}" title="בחירת תאריך אחר">${clear && val ? '<span class="chip" data-d="" title="המשימה תישאר בלי תאריך">הסר תאריך</span>' : ''}</div>`;
@@ -672,7 +672,7 @@ function rowHtml(t) {
   const chips = [];
   if (t.due_date && !fin) chips.push(`<span class="chip plain ${t.overdue ? 'red' : ''}" title="${t.status === 'waiting' ? 'תאריך המעקב הבא' : 'עד מתי הפעולה'}${t.overdue ? ' – עבר' : ''}">${t.status === 'waiting' ? 'מעקב ' : ''}${fmtD(t.due_date)}</span>`);
   if (waitMe(t)) chips.push('<span class="chip plain on" title="מישהו רשם שהוא מחכה לתשובה ממך">מחכים לתשובה ממך</span>');
-  if (t.status === 'waiting') chips.push(`<span class="chip plain amb" title="על מי מחכים, וכמה פניות כבר תועדו">ממתין${t.waiting_on ? ': ' + esc(t.waiting_on) : ''}${t.followups ? ' · ' + t.followups + ' פניות' : ''}</span>`);
+  if (t.status === 'waiting') chips.push(`<span class="chip plain amb" title="למי מחכים, וכמה פניות כבר תועדו">ממתין${t.waiting_on ? ': ' + esc(t.waiting_on) : ''}${t.followups ? ' · ' + t.followups + ' פניות' : ''}</span>`);
   if (t.cm_me) chips.push('<span class="chip plain amb" title="נכתבה אליך הערה במשימה הזאת, ועוד לא ענית עליה">הערה אליך</span>');
   if (t.status === 'undecided') chips.push('<span class="chip plain amb" title="אין פעולה פעילה. הבעלים של המשימה צריך לקבוע צעד הבא">' + (P(t.owner_id).user_id !== S.me && !iManage(t.space_id) ? (t.cm_me ? 'הערה מחכה לתשובה שלך · ' : '') + 'המשימה אצל ' + esc(pname(t.owner_id)) : idle(t) ? 'מחכה להחלטה של ' + esc(pname(t.owner_id)) : 'לבירור – מה הצעד הבא?') + '</span>');
   if (t.state === 'cancelled') chips.push('<span class="chip plain">בוטלה</span>');
@@ -1276,7 +1276,7 @@ function renderDet() {
       ${simple ? '<div style="margin-top:12px"><button class="pri sm" id="s_done">בוצע ✓</button></div>' : `<div class="lbl">${act.kind === 'waiting' ? 'ממתינים' : 'הפעולה עכשיו'}</div>
       <div class="box ${act.kind === 'waiting' ? 'wt' : 'act'}">
         <input type="text" id="s_title" value="${esc(act.title)}">
-        ${act.kind === 'waiting' ? `<div class="kv"><span>על מי מחכים</span><input type="text" id="s_w" value="${esc(act.waiting_on || '')}" list="wo_dl" data-wo="${t.space_id}" autocomplete="off"></div>
+        ${act.kind === 'waiting' ? `<div class="kv"><span>למי מחכים</span><input type="text" id="s_w" value="${esc(act.waiting_on || '')}" list="wo_dl" data-wo="${t.space_id}" autocomplete="off"></div>
           <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="out sm" id="s_fu">פניתי שוב</button><span>${fu.length ? (fu.length === 1 ? 'פנייה אחת תועדה' : fu.length + ' פניות תועדו') : 'עוד לא תועדו פניות'}</span></div>
           ${fu.length ? '<div class="cmm" style="margin-top:4px">הפירוט של כל פנייה מופיע בשיחה שלמטה, לפי הסדר.</div>' : ''}` : ''}
         <div style="margin-top:10px"><button class="pri sm" id="s_done">${act.kind === 'waiting' ? 'התקבל ✓' : 'בוצע ✓'}</button></div></div>`}` : ''}
@@ -1407,7 +1407,7 @@ function simpleTaskDialog(o) {
     <div class="f"><label>${st.waiting ? 'תאריך מעקב' : 'עד מתי'}</label><div class="seg" style="align-items:center;position:relative"><span class="chip big ${st.due === def ? 'on' : ''}" data-xdue="${def}">${defLbl}</span><span class="chip big ${st.due ? '' : 'on'}" data-xdue="">בלי תאריך</span><span class="chip big ${custom ? 'on' : ''}" id="sx_cal" title="בחירת תאריך מלוח השנה">📅 ${custom ? esc(fmtD(st.due)) : 'בחר תאריך'}</span><input type="date" id="sx_dt" min="${today()}" value="${custom ? st.due : ''}" ${st.pick ? 'style="width:auto;margin-inline-start:6px"' : 'tabindex="-1" style="position:absolute;inset-inline-end:0;bottom:0;opacity:0;pointer-events:none;width:1px;height:1px;padding:0;border:0"'}></div></div>
     ${st.more ? `<div class="lbl" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">פרטים נוספים</div>
     <div class="f" style="margin-top:4px"><label>הצעד הראשון</label><div class="seg"><span class="chip ${st.waiting ? '' : 'on'}" data-xk="a">פעולה</span><span class="chip ${st.waiting ? 'on' : ''}" data-xk="w" title="הכדור אצל מישהו אחר, ואני עוקב">ממתין ל…</span></div></div>
-    ${st.waiting ? `<div class="f"><label>על מי מחכים?</label><input type="text" id="sx_w" value="${esc(st.won)}" placeholder="שם הגורם, או עובד מהרשימה" list="wo_dl" data-wo="${sp}" autocomplete="off"></div>` : ''}
+    ${st.waiting ? `<div class="f"><label>למי מחכים?</label><input type="text" id="sx_w" value="${esc(st.won)}" placeholder="שם הגורם, או עובד מהרשימה" list="wo_dl" data-wo="${sp}" autocomplete="off"></div>` : ''}
     <div class="sxrow">${folders(sp).length ? `<div class="f"><label>פרויקט</label><select id="sx_p"><option value="">ללא</option>${folders(sp).map(x => `<option value="${x.id}" ${x.id === st.project ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>` : ''}
       <div class="f"><label>יעד סופי למשימה כולה (רשות)</label><input type="date" id="sx_fin" value="${st.fin}" min="${today()}"></div></div>` : ''}
     ${!st.more && st.project && (S.projects.find(p => p.id === st.project) || {}).space_id === sp ? `<div style="font-size:12.5px;color:var(--mut);margin-top:8px">📁 תיכנס לפרויקט: ${esc(S.projects.find(p => p.id === st.project).name)}</div>` : ''}
@@ -1540,7 +1540,7 @@ function newTaskDialog(o) {
       $('#nt_duew', dlg).innerHTML = `<label>${st.waiting ? 'תאריך מעקב (חובה)' : 'עד מתי'}</label>${quick('nt_due', keep.nt_due != null ? keep.nt_due : (o.due || ''))}`;
       $('#nt_f', dlg).innerHTML = `
         ${st.multi ? '' : `<div class="f"><label>${st.waiting ? 'למה מחכים?' : 'מה הפעולה הראשונה? (אם שונה משם המשימה)'}</label><input type="text" id="nt_st" value="${esc(keep.nt_st || '')}" placeholder="${st.waiting ? 'למשל: אישור הוועדה' : 'למשל: להכין טיוטה'}"></div>`}
-        ${st.waiting ? `<div class="f"><label>על מי מחכים?</label><input type="text" id="nt_w" value="${esc(keep.nt_w || '')}" placeholder="שם הגורם, או עובד מהרשימה" list="wo_dl" data-wo="${st.space}" autocomplete="off"></div>` : ''}
+        ${st.waiting ? `<div class="f"><label>למי מחכים?</label><input type="text" id="nt_w" value="${esc(keep.nt_w || '')}" placeholder="שם הגורם, או עובד מהרשימה" list="wo_dl" data-wo="${st.space}" autocomplete="off"></div>` : ''}
         ${projs.length ? `<div class="f"><label>פרויקט</label><select id="nt_p"><option value="">ללא</option>${projs.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>` : ''}
         <div class="f"><label>יעד סופי למשימה כולה (רשות)</label><input type="date" id="nt_fin" value="${keep.nt_fin || ''}" min="${today()}"></div>`;
       bindQuick($('#nt_duew', dlg)); dlg.querySelectorAll('[data-k]').forEach(c => c.classList.toggle('on', (c.dataset.k === 'w') === st.waiting)); };
@@ -1914,7 +1914,7 @@ async function start() {
   try { if (new URLSearchParams(location.search).get('fb')) { history.replaceState(null, '', location.pathname); S.view = 'fb'; render(); } } catch (e) {}
   try { const tp = new URLSearchParams(location.search).get('t'); if (tp) { history.replaceState(null, '', location.pathname); if (S.board.some(x => x.id === tp)) openTask(tp); else toast('המשימה מהקישור לא נמצאה, או שאין לך גישה אליה'); } } catch (e) {}
 }
-// השלמת שמות בשדה "על מי מחכים": האנשים של אותו מרחב. עובד עם חשבון יקבל מייל ויראה את המשימה אצלו.
+// השלמת שמות בשדה "למי מחכים": האנשים של אותו מרחב. עובד עם חשבון יקבל מייל ויראה את המשימה אצלו.
 // 24.12.2026 (פנייה 13): אחריהם גם שמות שכתבתי בעצמי בשדה הזה בעבר, בכל המרחבים (עד 20 אחרונים). נטען רק כשנכנסים לשדה, פעם ב-5 דקות.
 const WN = { at: 0, me: null, list: [] };
 function woFill(sp) { const ppl = S.people.filter(p => p.space_id === sp && p.active), seen = new Set(ppl.map(p => p.name.trim().toLowerCase()));
