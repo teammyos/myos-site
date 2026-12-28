@@ -699,8 +699,8 @@ function trowHtml(t) {
   const grp = S.space ? (S.projects.find(p => p.id === t.project_id) || {}).name || '' : pers ? 'אישי' : sp.name;
   return `<div class="row trow ${st[0] ? 's-' + st[0] : ''} ${fin ? 'fin' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
     <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? (iOwn(t) ? 'סמן שהמשימה הסתיימה' : 'קבע צעד הבא') : 'סמן כבוצע'}">✓</button>
-    <div title="${esc(t.title)}${other ? ' ▸ ' + esc(t.step_title) : ''}">${fin ? '' : flag(t)}${esc(t.title)}${other && !fin ? ` <span class="mu">▸ ${esc(t.step_title)}</span>` : ''}${lkUrl(t.link) ? ` <a href="${esc(lkUrl(t.link))}" target="_blank" rel="noopener noreferrer" data-lk title="פתיחת הקישור: ${esc(lkName(t))}" style="text-decoration:none">🔗</a>` : ''}</div>
-    <div class="twho" title="${wt ? 'ממתין: ' : ''}${esc(who)}">${wt ? '<span class="mu">ממתין:</span> ' : ''}<b>${esc(who)}</b></div><div class="mu">${pers ? '' : esc(P(t.owner_id).name)}</div><div>${esc(grp)}</div>
+    <div title="${esc(t.title)}${other ? ' ▸ ' + esc(t.step_title) : ''}">${fin || who ? '' : flag(t)}${esc(t.title)}${other && !fin ? ` <span class="mu">▸ ${esc(t.step_title)}</span>` : ''}${lkUrl(t.link) ? ` <a href="${esc(lkUrl(t.link))}" target="_blank" rel="noopener noreferrer" data-lk title="פתיחת הקישור: ${esc(lkName(t))}" style="text-decoration:none">🔗</a>` : ''}</div>
+    <div class="twho" title="${wt ? 'ממתין: ' : ''}${esc(who)}">${who && !fin ? flag(t) : ''}${wt ? '<span class="mu">ממתין:</span> ' : ''}<b>${esc(who)}</b></div><div class="mu">${pers ? '' : esc(P(t.owner_id).name)}</div><div>${esc(grp)}</div>
     <div class="${t.overdue ? 'd-red' : ''}">${t.due_date && !fin ? fmtD(t.due_date) : ''}</div><div>${st[1] ? `<span class="chip plain ${st[0] === 'acc' ? 'on' : st[0]}">${st[1]}</span>` : ''}</div></div>`;
 }
 // משימות בלי תאריך מוצגות בנפרד: במסך רחב בטור משלהן, ובמסך צר או כשמשימה פתוחה – כקבוצה מתחת למשימות עם התאריך.
