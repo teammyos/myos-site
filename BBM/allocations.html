@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>הקצאות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261227b">
+<link rel="stylesheet" href="css/app.css?v=20261228a">
 </head>
 <body>
 <div class="band">
@@ -54,12 +54,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261227b"></script>
-<script src="js/vendor/supabase.umd.js?v=20261227b"></script>
-<script src="js/lookups.js?v=20261227b"></script>
-<script src="js/demo-data.js?v=20261227b"></script>
-<script src="js/data.js?v=20261227b"></script>
-<script src="js/ui.js?v=20261227b"></script>
+<script src="js/config.js?v=20261228a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261228a"></script>
+<script src="js/lookups.js?v=20261228a"></script>
+<script src="js/demo-data.js?v=20261228a"></script>
+<script src="js/data.js?v=20261228a"></script>
+<script src="js/ui.js?v=20261228a"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -102,7 +102,7 @@
   const columns = (full = false) => [
     ...FIELDS.filter(f => full || !f.card).map(f => ({ title: full ? f.t : f.lt || f.t, value: r => show(r, f), cls: f.num ? 'num' : '' })),
     { title: 'תוקף', value: statusText, html: r => off(r) ? '<span class="pill bad">לא תקפה</span>' : '' },
-    ...(full ? [{ title: 'לפי איזו החלטה אינה תקפה', value: r => r.invalid_decision || '' }, { title: 'צבע השורה באקסל', value: r => r.source_color || '' },
+    ...(full ? [{ title: 'לפי איזו החלטה אינה תקפה', value: r => r.invalid_decision || '' }, 
       { title: 'נרשם על ידי', value: r => r.import_source_row ? 'יובא מהאקסל' : r.created_by_name }] : []),
   ];
 
@@ -196,7 +196,7 @@
   // תוכן הכרטיסייה. E=true: אותם שדות באותו מקום, אבל כתיבות (עריכה במקום)
   function cardHtml(r, E) {
     const view = v => v ? esc(v) : '<span class="muted">—</span>';
-    const meta = `${r.import_source_row ? 'יובא מהאקסל (שורה ' + r.import_source_row + ')' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleDateString('he-IL')}${r.source_color ? ' · צבע באקסל: ' + r.source_color : ''}`;
+    const meta = `${r.import_source_row ? 'יובא מהאקסל (שורה ' + r.import_source_row + ')' : 'נרשם על ידי ' + (r.created_by_name || 'לא ידוע')} · ${new Date(r.created_at).toLocaleDateString('he-IL')}`;
     return `<div class="sig-card-head"><strong>${esc(r.name || 'הקצאה בלי שם')}${r.gush ? ` · גוש ${esc(r.gush)}${r.helka ? ' חלקה ' + esc(r.helka) : ''}` : ''}${r.address ? ' · ' + esc(r.address) : ''}</strong>
         <span class="sig-card-actions view-only">${canEdit ? '<button type="button" class="primary" data-act="edit">✎ עריכה</button>' : ''}<button type="button" data-act="close">סגירה</button></span></div>
       <dl class="sig-kv${E ? ' editing' : ''}">${FIELDS.filter(f => f.type !== 'area').map(f => `<div><dt>${esc(f.t)}</dt><dd>${E ? inputOf(f, r, 'c') : view(show(r, f))}</dd></div>`).join('')}
