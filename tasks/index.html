@@ -626,7 +626,7 @@ function renderTop() {
   const row = s => { const id = s ? s.id : '', n = s ? mineIn(id) : tot, on = (S.space || '') === id;
     return `<div class="sprow ${on ? 'on' : ''}" data-s="${id}" role="button" tabindex="0" style="${spVars(id)}"><span class="spav">${s ? esc(s.name.trim().charAt(0)) : '∗'}</span>
       <span class="tx"><b>${s ? esc(s.name) + (s.visibility === 'restricted' ? ' 🔒' : '') : 'כל המרחבים יחד'}</b><small>${s ? sub(s) : 'כל המשימות, עם שם המרחב ליד כל אחת'}</small></span>
-      <span class="spn ${n ? 'has' : ''}">${n ? n + ' אצלך' : 'אין אצלך'}</span>${s && s.kind !== 'personal' ? `<span class="gear" data-m="${id}" title="${iManage(id) ? 'ניהול המרחב: הוספת עובדים והגדרות' : 'פרטי המרחב'}">${si('gear', 0, 1)}</span>` : ''}${on ? '<span class="ck" title="המרחב הפעיל">✓</span>' : ''}</div>`; };
+      <span class="spn ${n ? 'has' : ''}">${n ? n + ' אצלך' : 'אין אצלך'}</span>${s && s.kind !== 'personal' ? `<span class="gear" data-m="${id}" title="${iManage(id) ? 'ניהול המרחב: הוספת עובדים והגדרות' : 'פרטי המרחב'}">${si('gear', 0, 1)}</span>` : ''}</div>`; };
   const list = S.spaces.filter(s => s.kind !== 'personal').concat(S.spaces.filter(s => s.kind === 'personal'));
   el.innerHTML = `<button class="menu" id="menu" title="${S.rail ? 'פתיחת התפריט' : 'צמצום התפריט'}">☰</button><span class="brand"><span style="color:var(--acc)">✓</span> <b>MyOS</b> משימות</span>
     <div class="spw"><button class="spbtn" id="spbtn" aria-haspopup="true" aria-expanded="${S.spOpen ? 'true' : 'false'}" title="החלפת מרחב. כל המסך מציג את המרחב הפעיל"><span class="spav">${sp ? esc(sp.name.trim().charAt(0)) : '∗'}</span>
