@@ -142,7 +142,7 @@ body.nbon #list,body.nbon #nod{margin-bottom:84px}body.nbon #toast{bottom:84px}@
 .card.wide{max-width:1180px}.card.full{max-width:none}
 .fbp{padding:0 20px 18px}.fbg{border-top:1px solid var(--line);margin-top:10px}.fbg>summary{cursor:pointer;font-weight:500;padding:11px 0;user-select:none}.fbg>summary .n{color:var(--mut);font-weight:400;margin-inline-start:4px}.fbg .fb{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13.5px}.fsb{font-weight:500;font-size:15px;margin-top:3px}.fa2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:9px}.fa2 select{width:150px}.fa2 [data-fo]{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}textarea.fnt{resize:none;min-height:36px;margin-top:8px}.fatt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.fatt small{color:var(--mut);font-size:12px}.fatt [data-att]{display:contents}.fth{position:relative;display:inline-block}.fth img{height:56px;max-width:110px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}.fth button{position:absolute;top:-7px;inset-inline-end:-7px;padding:0 5px;min-height:0;line-height:18px;border-radius:50%;background:#fff}.fim{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fim img{height:110px;max-width:220px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}.fq{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.fq textarea{flex:1;min-width:0;resize:none}.fbf{border:1px solid var(--line);border-radius:10px;padding:4px 14px 14px;margin:6px 0 4px;max-width:640px}
 @media (max-width:700px){.fa2{grid-template-columns:1fr}}
-.trow{display:grid;grid-template-columns:22px minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) 128px 104px;gap:10px;align-items:center;padding:6px 16px;font-size:13.5px;border-top:1px solid var(--line);border-inline-start:4px solid transparent}
+.trow{display:grid;grid-template-columns:22px minmax(0,2.4fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 128px 104px;gap:10px;align-items:center;padding:6px 16px;font-size:13.5px;border-top:1px solid var(--line);border-inline-start:4px solid transparent}
 .trow > div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trow > div:nth-child(2){white-space:normal;overflow-wrap:anywhere}
 .trow.th{font-size:12px;color:var(--mut);border-top:0;padding-top:10px}
@@ -154,7 +154,7 @@ body.nbon #list,body.nbon #nod{margin-bottom:84px}body.nbon #toast{bottom:84px}@
 .trow:not(.th):nth-child(even){background:#f8fafd}.trow:not(.th):hover{background:#eef3fc}
 @container (max-width:640px){.trow{grid-template-columns:22px minmax(0,1fr) 96px 86px;gap:8px;align-items:start}.trow > div:nth-child(3),.trow > div:nth-child(4),.trow > div:nth-child(5){display:none}.trow > div:nth-child(2){white-space:normal;overflow-wrap:anywhere}}
 @container (max-width:400px){.trow{grid-template-columns:22px minmax(0,1fr) 86px}.trow > div:nth-child(7){display:none}}
-.trow .ck{margin-top:0}.trow .mu{color:var(--mut)}
+.trow .ck{margin-top:0}.trow .mu{color:var(--mut)}.trow .twho b{font-weight:600;color:var(--ink,#1f2328)}.trow .twho .mu{font-size:12.5px}
 .trow.s-red{border-inline-start-color:var(--red)}.trow.s-amb{border-inline-start-color:#e8a000}.trow.s-acc{border-inline-start-color:var(--acc)}
 .trow .d-red{color:var(--red);font-weight:600}
 @media (max-width:700px){#tg_tbl{display:none}}
@@ -690,16 +690,17 @@ function rowHtml(t) {
 }
 // תצוגת טבלה: שורה אחת למשימה, ממוינת לפי דחיפות, עם פס צבע לפי מצב. אותה רשימה, בצפיפות אחרת.
 const sortU = (a, b) => (b.overdue - a.overdue) || (!a.due_date - !b.due_date) || (a.due_date ? a.due_date.localeCompare(b.due_date) || a.created_at.localeCompare(b.created_at) : ((b.priority || 0) - (a.priority || 0)) || b.created_at.localeCompare(a.created_at));
-const tHead = () => `<div class="trow th"><div></div><div>משימה</div><div>בעלים</div><div>אצל מי</div><div>${S.space ? 'פרויקט' : 'מרחב'}</div><div>תאריך</div><div>מצב</div></div>`;
+const tHead = () => `<div class="trow th"><div></div><div>משימה</div><div>אצל מי (מבצע)</div><div>בעלים</div><div>${S.space ? 'פרויקט' : 'מרחב'}</div><div>תאריך</div><div>מצב</div></div>`;
 function trowHtml(t) {
   const fin = t.state !== 'open', sp = spaceOf(t.space_id), pers = sp.kind === 'personal', other = t.step_title && t.step_title !== t.title;
   const st = fin ? ['', t.state === 'cancelled' ? 'בוטלה' : 'הסתיימה'] : t.overdue ? ['red', 'באיחור'] : waitMe(t) ? ['acc', 'מחכים לך'] : t.status === 'waiting' ? ['amb', 'ממתין'] : t.status === 'undecided' ? ['amb', t.cm_me && P(t.owner_id).user_id !== S.me ? 'הערה אליך' : 'לבירור'] : t.due_date === today() ? ['acc', 'היום'] : ['', ''];
-  const who = fin ? '' : t.status === 'waiting' ? 'ממתין: ' + (t.waiting_on || '') : t.status === 'undecided' ? '' : pers ? '' : P(t.doer_id).name;
+  // 28.12.2026: "אצל מי" לפני "בעלים", ומודגש; "בעלים" באפור. במשימה לבירור – היא אצל הבעלים
+  const wt = !fin && t.status === 'waiting', who = fin ? '' : wt ? (t.waiting_on || '') : pers ? '' : t.status === 'undecided' ? P(t.owner_id).name : P(t.doer_id).name;
   const grp = S.space ? (S.projects.find(p => p.id === t.project_id) || {}).name || '' : pers ? 'אישי' : sp.name;
   return `<div class="row trow ${st[0] ? 's-' + st[0] : ''} ${fin ? 'fin' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
     <button class="ck ${fin ? 'done' : ''} ${t.status === 'waiting' ? 'wait' : ''}" data-ck title="${fin ? 'פתח מחדש' : t.status === 'undecided' ? (iOwn(t) ? 'סמן שהמשימה הסתיימה' : 'קבע צעד הבא') : 'סמן כבוצע'}">✓</button>
     <div title="${esc(t.title)}${other ? ' ▸ ' + esc(t.step_title) : ''}">${fin ? '' : flag(t)}${esc(t.title)}${other && !fin ? ` <span class="mu">▸ ${esc(t.step_title)}</span>` : ''}${lkUrl(t.link) ? ` <a href="${esc(lkUrl(t.link))}" target="_blank" rel="noopener noreferrer" data-lk title="פתיחת הקישור: ${esc(lkName(t))}" style="text-decoration:none">🔗</a>` : ''}</div>
-    <div>${pers ? '' : esc(P(t.owner_id).name)}</div><div title="${esc(who)}">${esc(who)}</div><div>${esc(grp)}</div>
+    <div class="twho" title="${wt ? 'ממתין: ' : ''}${esc(who)}">${wt ? '<span class="mu">ממתין:</span> ' : ''}<b>${esc(who)}</b></div><div class="mu">${pers ? '' : esc(P(t.owner_id).name)}</div><div>${esc(grp)}</div>
     <div class="${t.overdue ? 'd-red' : ''}">${t.due_date && !fin ? fmtD(t.due_date) : ''}</div><div>${st[1] ? `<span class="chip plain ${st[0] === 'acc' ? 'on' : st[0]}">${st[1]}</span>` : ''}</div></div>`;
 }
 // משימות בלי תאריך מוצגות בנפרד: במסך רחב בטור משלהן, ובמסך צר או כשמשימה פתוחה – כקבוצה מתחת למשימות עם התאריך.
