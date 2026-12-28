@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>הקצאות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261228a">
+<link rel="stylesheet" href="css/app.css?v=20261228b">
 </head>
 <body>
 <div class="band">
@@ -54,12 +54,12 @@
 
   <div id="results"><p class="hint">טוען…</p></div>
 </main>
-<script src="js/config.js?v=20261228a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261228a"></script>
-<script src="js/lookups.js?v=20261228a"></script>
-<script src="js/demo-data.js?v=20261228a"></script>
-<script src="js/data.js?v=20261228a"></script>
-<script src="js/ui.js?v=20261228a"></script>
+<script src="js/config.js?v=20261228b"></script>
+<script src="js/vendor/supabase.umd.js?v=20261228b"></script>
+<script src="js/lookups.js?v=20261228b"></script>
+<script src="js/demo-data.js?v=20261228b"></script>
+<script src="js/data.js?v=20261228b"></script>
+<script src="js/ui.js?v=20261228b"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -100,7 +100,7 @@
 
   const norm = s => (s || '').toString().toLowerCase().replace(/["'״׳]/g, '');
   const columns = (full = false) => [
-    ...FIELDS.filter(f => full || !f.card).map(f => ({ title: full ? f.t : f.lt || f.t, value: r => show(r, f), cls: f.num ? 'num' : '' })),
+    ...FIELDS.filter(f => full || !f.card).map(f => ({ k: f.k, title: full ? f.t : f.lt || f.t, value: r => show(r, f), cls: f.num ? 'num' : '' })),
     { title: 'תוקף', value: statusText, html: r => off(r) ? '<span class="pill bad">לא תקפה</span>' : '' },
     ...(full ? [{ title: 'לפי איזו החלטה אינה תקפה', value: r => r.invalid_decision || '' }, 
       { title: 'נרשם על ידי', value: r => r.import_source_row ? 'יובא מהאקסל' : r.created_by_name }] : []),
@@ -111,6 +111,12 @@
     all.forEach(r => { const v = (r[key] || '').trim(); if (v) n.set(v, (n.get(v) || 0) + 1); });
     sel.innerHTML = '<option value="">הכול</option>' + [...n.keys()].sort((a, b) => a.localeCompare(b, 'he')).map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)} (${n.get(v)})</option>`).join('');
   }
+
+  // שורת סינון מתחת לכותרות הטבלה
+  const COLF = { name: 'שם העמותה', gush: 'גוש', helka: 'חלקה', address: 'כתובת' }, colF = {};
+  results.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.colf; if (k) { colF[k] = e.target.value; render(); } });
+  results.addEventListener('keydown', e => { const k = e.target.dataset && e.target.dataset.colf; if (k && e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; colF[k] = ''; render(); } });
+  results.addEventListener('click', e => { if (e.target.closest('[data-clearcol]')) { e.preventDefault(); for (const k in colF) colF[k] = ''; render(); } });
 
   function render() {
     const f = Object.fromEntries(new FormData(form));
@@ -124,18 +130,29 @@
       if (f.status && (off(r) ? 'invalid' : 'active') !== f.status) return false;
       if (agr && (r.agreement || '').trim() !== agr) return false;
       if (pur && (r.purpose || '').trim() !== pur) return false;
+      // סינון לפי עמודה (שורת השדות שמתחת לכותרות): גוש וחלקה – לפי תחילת המספר; שם וכתובת – כל המילים
+      for (const k in colF) {
+        const w = norm(colF[k]).trim(); if (!w) continue;
+        const v = norm(r[k]);
+        if (k === 'gush' || k === 'helka') { if (!v.split(/[^0-9a-zא-ת]+/).some(t => t.startsWith(w))) return false; }
+        else if (!w.split(/\s+/).every(x => v.includes(x))) return false;
+      }
       if (!q) return true;
       const hay = norm([`${r.gush}/${r.helka}`, ...FIELDS.map(x => show(r, x)), statusText(r), r.invalid_decision].join(' '));
       return q.split(/\s+/).every(w => hay.includes(w));
     });
     document.getElementById('count').textContent = `ספר ההקצאות: ${shown.length === all.length ? all.length : shown.length + ' מתוך ' + all.length} רשומות`;
     if (!live) { results.innerHTML = '<div class="card">במצב הדגמה אין נתוני הקצאות.</div>'; return; }
-    if (!shown.length) { results.innerHTML = `<div class="card empty">${all.length ? 'לא נמצאו הקצאות לפי החיפוש והסינון' : 'עוד אין רשומות בספר ההקצאות'}</div>`; return; }
+    if (!all.length) { results.innerHTML = '<div class="card empty">עוד אין רשומות בספר ההקצאות</div>'; return; }
     const cols = columns();
+    const act = document.activeElement, fk = act && act.dataset && act.dataset.colf, pos = fk ? act.selectionStart : 0;
+    const anyCol = Object.values(colF).some(v => v.trim());
     // טבלה ברוחב המסך, בלי גלילה הצידה: רוחב קבוע לכל עמודה (באחוזים) וטקסט ארוך נשבר לשורות (עד 3; המלא בכרטיסייה)
     const W = [17, 5, 6, 7, 11, 11, 10, 10, 8, 6, 9];
-    results.innerHTML = `<div class="table-wrap"><table class="data sig-table alloc-table clickable"><colgroup>${W.map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${cols.map(c => `<th scope="col">${c.title}</th>`).join('')}</tr></thead>
-      <tbody>${shown.map(r => `<tr data-id="${esc(r.id)}"${off(r) ? ' class="alloc-off"' : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.html ? c.html(r) : `<span class="clip">${esc(c.value(r) ?? '')}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    results.innerHTML = `<div class="table-wrap"><table class="data sig-table alloc-table clickable"><colgroup>${W.map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${cols.map(c => `<th scope="col">${c.title}</th>`).join('')}</tr>
+      <tr class="col-filters">${cols.map(c => `<td>${COLF[c.k] ? `<input type="text" data-colf="${c.k}" value="${esc(colF[c.k] || '')}" placeholder="סינון" aria-label="סינון לפי ${COLF[c.k]}" title="סינון לפי ${COLF[c.k]} – הרשימה מצטמצמת תוך כדי הקלדה. Esc מנקה">` : ''}</td>`).join('')}</tr></thead>
+      <tbody>${!shown.length ? `<tr class="alloc-none"><td colspan="${cols.length}">לא נמצאו הקצאות לפי החיפוש והסינון${anyCol ? ' · <a href="#" data-clearcol>ניקוי הסינון</a>' : ''}</td></tr>` : shown.map(r => `<tr data-id="${esc(r.id)}"${off(r) ? ' class="alloc-off"' : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.html ? c.html(r) : `<span class="clip">${esc(c.value(r) ?? '')}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    if (fk) { const i = results.querySelector(`[data-colf="${fk}"]`); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} } }
     if (openId) { const tr = results.querySelector(`tr[data-id="${CSS.escape(openId)}"]`); if (tr) openDetail(tr); else openId = null; }
   }
 

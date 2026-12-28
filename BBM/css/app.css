@@ -536,3 +536,8 @@ label.f.invalid:has(:required:not([type=password]):not([type=email]))::before { 
 th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
 th.sortable:hover { text-decoration: underline; }
 th.sortable .sort-ind { display: inline-block; min-width: 12px; margin-inline-start: 3px; font-size: 10px; color: var(--accent); }
+/* הקצאות: שורת סינון מתחת לכותרות */
+table.alloc-table tr.col-filters td { padding: 3px 3px 5px; background: #f8fafb; border-bottom: 1px solid var(--line); }
+table.alloc-table tr.col-filters input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 12px; padding: 3px 5px; height: 26px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+table.alloc-table tr.col-filters input:not(:placeholder-shown) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+table.alloc-table tr.alloc-none td { text-align: center; padding: 22px 8px; color: var(--muted); cursor: default; }
