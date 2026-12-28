@@ -245,6 +245,9 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .sect b{background:rgba(255,255,255,.75);border-radius:9px;padding:0 7px;font-size:12px}
 .sect.s-do{background:#e3edfd;color:#0b4bb3;margin-top:8px}.sect.s-note{background:#e2efed;color:#0a594d}.sect.s-wait{background:var(--amb-bg);color:#7a4a05}.sect.s-rev{background:#ede8f8;color:#4e2d8d}
 html body #toast.mid{bottom:auto;top:42%;left:50%;inset-inline-start:auto;transform:translate(-50%,-50%);font-size:15px;padding:14px 18px;max-width:min(520px,92vw)}
+/* 28.12.2026: "פניתי שוב" בתוך השיחה, ובחירת האסמכתה בחלון */
+.cmfu{align-self:center;max-width:90%;text-align:center;background:var(--amb-bg);color:#7a4a05;border-radius:10px;padding:5px 12px;font-size:13px;line-height:1.55}.cmfu time{opacity:.85;margin-inline-end:8px;font-size:12px}.cmfu b{font-weight:600}.cmfu a{color:inherit;text-decoration:underline}
+.fuevp{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:8px;padding:10px 12px;border:1px solid #c5d9fb;background:#f3f7fe;border-radius:10px}.fuevp label{display:block;font-size:12px;margin-bottom:4px}.fuevp input[type=text]{width:100%}.fuevp[hidden]{display:none}
 /* 24.12.2026: הערות בתצוגת צ'אט */
 .cmlw{position:relative}
 .cmlist{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px}#det{overscroll-behavior:contain}
@@ -1128,10 +1131,14 @@ const CMT = [['#e2efed', '#0a594d'], ['#ede8f8', '#4e2d8d'], ['#f6eae1', '#823c0
 function cmSection(t, d) {
   const files = d.files || [], fOf = id => files.filter(f => f.comment_id === id), reads = d.reads || [];
   const all = d.comments || [], roots = all.filter(c => !c.parent_id), openR = roots.filter(r => !r.done_at), doneR = roots.filter(r => r.done_at);
-  const live = !t.deleted_at, solo = isPersonal(t.space_id), mgr = iManage(t.space_id), cm = S.cm, show = cm.open == null ? openR.length > 0 : cm.open;
+  const live = !t.deleted_at, solo = isPersonal(t.space_id), mgr = iManage(t.space_id), cm = S.cm, show = cm.open == null ? openR.length > 0 || (d.followups || []).length > 0 : cm.open;
   const others = [...new Set(all.map(c => c.author_id))].filter(x => x !== S.me), rootOf = c => c.parent_id ? (all.find(x => x.id === c.parent_id) || c) : c;
   cm.reply = null;   // 28.12.2026: ההערות הן שיחה אחת רצופה. אין "הגב", ו"טופל" הוא סימון שנשאר במקומו
-  const flow = all.slice().sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)));
+  // 28.12.2026: תיעוד "פניתי שוב" מופיע בתוך השיחה, במקומו לפי הזמן, כשורה ממורכזת
+  const fus = (d.followups || []).map(f => ({ fu: f, created_at: f.noted_at }));
+  const fuOne = f => { const s = (d.steps || []).find(x => x.id === f.step_id) || {}, who = s.waiting_on || s.title || '', r = f.reference;
+    return `<div class="cmfu"><time>${fmtT(f.noted_at)}</time><b>${f.noted_by === S.me ? 'פניתי שוב' : esc(f.noted_by_name || '') + ' · פנייה חוזרת'}${who ? ' אל ' + esc(who) : ''}</b>${f.note ? ': ' + esc(f.note) : ''}${r ? ' · ' + (/^https?:\/\//i.test(r) ? `<a href="${esc(r)}" target="_blank" rel="noopener noreferrer">🔗 אסמכתה ↗</a>` : (/^מייל/.test(r) ? '✉ ' : 'אסמכתה: ') + esc(r)) : ''}</div>`; };
+  const flow = all.concat(fus).sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)));
   const rdOf = c => reads.filter(r => r.comment_id === c.id && r.user_id !== c.author_id);
   const tick = c => { if (c.author_id !== S.me || solo) return ''; const rs = rdOf(c), ok = c.to_user ? rs.some(r => r.user_id === c.to_user) : rs.length > 0;
     return `<a class="cmk ${ok ? 'rd' : ''}" data-ck2="${c.id}" title="לחיצה מציגה מי קרא ומתי">${ok ? '✓✓ נקרא' : '✓ נשלח'} ⓘ</a>`; };
@@ -1153,7 +1160,7 @@ function cmSection(t, d) {
   const defTo = cm.to !== undefined ? cm.to : rep ? ((ppl.find(p => p.user_id === rep.author_id) || ppl.find(p => p.user_id === rep.to_user) || {}).id || '') : ((ppl.find(p => p.id === other) || {}).id || '');
   return `<div class="grp" id="cm_tg" style="padding:14px 0 2px">${show ? '▾' : '◂'} הערות${all.length ? ' (' + all.length + ')' : ''}${!show && openR.some(r => cmWaits(all, r)) ? ' <span class="chip plain amb" style="font-size:11px">ממתין לך</span>' : ''}</div>
     ${show ? `
-      <div class="cmlw"><div class="cmlist" id="cm_list">${flow.length ? flow.map(one).join('') : '<div class="cmm" style="text-align:center;padding:8px">עוד אין כאן הערות.</div>'}</div></div>
+      <div class="cmlw"><div class="cmlist" id="cm_list">${flow.length ? flow.map(x => x.fu ? fuOne(x.fu) : one(x)).join('') : '<div class="cmm" style="text-align:center;padding:8px">עוד אין כאן הערות.</div>'}</div></div>
       ${live ? `<div class="cmw"><button class="cmdown" id="cm_down" title="להערות החדשות ביותר" hidden>↓</button>${rep ? `<div class="cmq"><span>תגובה ל${esc(rep.author_name || '')}: ${esc(rep.body.length > 70 ? rep.body.slice(0, 70) + '…' : rep.body)}</span><a data-cq title="ביטול התגובה">✕</a></div>` : ''}
         <textarea id="cm_t" rows="1" title="Enter יורד שורה. Ctrl+Enter שולח" placeholder="${rep ? 'כתוב תגובה…' : 'כתוב הערה…'}">${esc(cm.text || '')}</textarea>
         ${(cm.files || []).length ? `<div class="cmpf">${cm.files.map((f, i) => `<span class="chip plain">${fico(f)} ${esc(f.name)} · ${fsize(f.size)}<a data-fpx="${i}" title="הסרה">✕</a></span>`).join('')}</div>` : ''}
@@ -1269,8 +1276,8 @@ function renderDet() {
       <div class="box ${act.kind === 'waiting' ? 'wt' : 'act'}">
         <input type="text" id="s_title" value="${esc(act.title)}">
         ${act.kind === 'waiting' ? `<div class="kv"><span>על מי מחכים</span><input type="text" id="s_w" value="${esc(act.waiting_on || '')}" list="wo_dl" data-wo="${t.space_id}" autocomplete="off"></div>
-          <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="out sm" id="s_fu">פניתי שוב</button><span>${fu.length ? fu.length + ' פניות שתועדו' : 'עוד לא תועדו פניות'}</span></div>
-          ${fu.length ? `<div class="tl">${fu.map(f => `<div><time>${fmtT(f.noted_at)}</time>${esc(f.noted_by_name || '')}${f.note ? ' – ' + esc(f.note) : ''}${f.reference ? (/^https?:\/\//i.test(f.reference) ? ` · <a href="${esc(f.reference)}" target="_blank" rel="noopener noreferrer">אסמכתה ↗</a>` : ' · אסמכתה: ' + esc(f.reference)) : ''}</div>`).join('')}</div>` : ''}` : ''}
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="out sm" id="s_fu">פניתי שוב</button><span>${fu.length ? (fu.length === 1 ? 'פנייה אחת תועדה' : fu.length + ' פניות תועדו') : 'עוד לא תועדו פניות'}</span></div>
+          ${fu.length ? '<div class="cmm" style="margin-top:4px">הפירוט של כל פנייה מופיע בשיחה שלמטה, לפי הסדר.</div>' : ''}` : ''}
         <div style="margin-top:10px"><button class="pri sm" id="s_done">${act.kind === 'waiting' ? 'התקבל ✓' : 'בוצע ✓'}</button></div></div>`}` : ''}
     ${open ? '<div style="font-size:12px;color:var(--mut);margin-top:6px">כל שינוי נשמר מיד. לחזרה לרשימה: "סגור" למעלה, או Esc.</div>' : ''}
     ${open && !act ? `<div class="lbl">לבירור</div><div class="box wt">אין פעולה פעילה. ${own ? 'מה הצעד הבא?' : 'מחכה להחלטה של ' + esc(pname(t.owner_id))}${own && !t.deleted_at ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" id="a_finish" title="המשימה הסתיימה ויורדת מהרשימה. אפשר לפתוח אותה מחדש">✓ סיים משימה</button><button class="soft" id="rv_next" title="קביעת פעולה נוספת: מה, מי ועד מתי">＋ קבע צעד הבא</button></div>' : ''}</div>` : ''}
@@ -1578,11 +1585,20 @@ function addStepDialog(t) {
 function followupDialog(t, act) {
   dialog(`<h2>פניתי שוב</h2><p>${esc(act.waiting_on || act.title)}</p>
     <div class="f"><label>מה נעשה? (רשות)</label><input type="text" id="fu_n" placeholder="למשל: שלחתי מייל תזכורת"></div>
-    <div class="f"><label>אסמכתה – קישור, או פרטי המייל (רשות)</label><input type="text" id="fu_r" placeholder="קישור (https://…), או למשל: מייל מ-28.12, נושא…"></div>
+    <div class="f"><label>אסמכתה (רשות)</label><div class="quick fuq" id="fu_ev"><span class="chip on" data-ev="">בלי</span><span class="chip" data-ev="mail">✉ מייל</span><span class="chip" data-ev="link">🔗 קישור</span></div>
+      <div class="fuevp" id="fu_pm" hidden><div><label>תאריך המייל</label><div class="quick fuq"><span class="chip" data-md="${today()}">היום</span><span class="chip" data-md="${plus(-1)}">אתמול</span><input type="date" id="fu_md" value="${today()}" max="${today()}" title="בחירת תאריך אחר"></div></div><div style="flex:1;min-width:150px"><label>נושא המייל</label><input type="text" id="fu_ms" placeholder="כפי שמופיע במייל"></div></div>
+      <div id="fu_pl" hidden style="margin-top:8px"><input type="text" id="fu_r" dir="ltr" placeholder="https://"></div></div>
     <div class="f"><label>תאריך המעקב הבא</label>${quick('fu_d', plusW(7))}</div>
     <div class="btns"><button class="pri" id="ok">תיעוד</button><button id="no">ביטול</button></div>`, dlg => {
-    bindQuick(dlg); $('#fu_n', dlg).focus(); $('#no', dlg).onclick = closeDialog;
-    $('#ok', dlg).onclick = async () => { const a = { p_step: act.id, p_note: $('#fu_n', dlg).value.trim() || null, p_reference: $('#fu_r', dlg).value.trim() || null, p_next_due: $('#fu_d', dlg).value || null, p_request: uid() };
+    dlg.querySelectorAll('.fuq').forEach(q => q.classList.remove('quick')); bindQuick(dlg); dlg.querySelectorAll('.fuq').forEach(q => q.classList.add('quick')); $('#fu_n', dlg).focus(); $('#no', dlg).onclick = closeDialog;
+    // 28.12.2026: אסמכתה בבחירה – בלי / מייל (תאריך ונושא) / קישור. פרטי המייל נשמרים כטקסט באותו שדה reference
+    let ev = ''; const md = $('#fu_md', dlg), mdOn = () => dlg.querySelectorAll('[data-md]').forEach(c => c.classList.toggle('on', c.dataset.md === md.value));
+    dlg.querySelectorAll('[data-ev]').forEach(c => c.onclick = () => { ev = c.dataset.ev; dlg.querySelectorAll('[data-ev]').forEach(x => x.classList.toggle('on', x === c)); $('#fu_pm', dlg).hidden = ev !== 'mail'; $('#fu_pl', dlg).hidden = ev !== 'link'; const i = $(ev === 'mail' ? '#fu_ms' : ev === 'link' ? '#fu_r' : '#fu_n', dlg); if (i) i.focus(); });
+    dlg.querySelectorAll('[data-md]').forEach(c => c.onclick = () => { md.value = c.dataset.md; mdOn(); }); md.onchange = mdOn; mdOn();
+    const evTxt = () => { if (ev === 'link') return $('#fu_r', dlg).value.trim() || null; if (ev !== 'mail') return null; const d = md.value || today(), dt = new Date(d + 'T12:00'), sub = $('#fu_ms', dlg).value.trim();
+      return 'מייל מיום ' + ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'][dt.getDay()] + "', " + dt.getDate() + '.' + (dt.getMonth() + 1) + '.' + dt.getFullYear() + (sub ? ': "' + sub + '"' : ''); };
+    $('#ok', dlg).onclick = async () => { if (ev === 'link' && $('#fu_r', dlg).value.trim() && !/^https?:\/\//i.test($('#fu_r', dlg).value.trim())) return toast('קישור צריך להתחיל ב-https://');
+      const a = { p_step: act.id, p_note: $('#fu_n', dlg).value.trim() || null, p_reference: evTxt(), p_next_due: $('#fu_d', dlg).value || null, p_request: uid() };
       closeDialog(); const n = await call('log_followup', a); toast('תועד. סך הכול ' + n + ' פניות'); };
   });
 }
