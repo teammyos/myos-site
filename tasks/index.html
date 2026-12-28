@@ -239,6 +239,10 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .cdg{padding:10px 18px 2px;font-size:12.5px;font-weight:600;color:var(--mut)}.cdg.red{color:var(--red)}
 .cdh{padding:11px 16px 5px;font-size:14.5px;font-weight:600;color:var(--acc);display:flex;align-items:center;gap:8px}.cdp.od .cdh{color:var(--red)}.cdh .sp{flex:1}.cdh a{font-weight:400;font-size:12.5px;color:var(--mut);cursor:pointer}
 .menu{padding:6px 10px;font-size:18px;border-radius:50%}
+/* 28.12.2026: כותרות קבוצה ברשימת המשימות */
+.sect{display:flex;align-items:center;gap:8px;margin:20px 2px 8px;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:600}
+.sect b{background:rgba(255,255,255,.75);border-radius:9px;padding:0 7px;font-size:12px}
+.sect.s-do{background:#e3edfd;color:#0b4bb3;margin-top:8px}.sect.s-note{background:#e2efed;color:#0a594d}.sect.s-wait{background:var(--amb-bg);color:#7a4a05}.sect.s-rev{background:#ede8f8;color:#4e2d8d}
 /* 24.12.2026: הערות בתצוגת צ'אט */
 .cmlw{position:relative}
 .cmlist{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px}#det{overscroll-behavior:contain}
@@ -467,7 +471,7 @@ function whoseOk(t) { const w = S.f.whose; if (!w) return true;
   const u = P(w).user_id, same = id => !!id && (id === w || (!!u && P(id).user_id === u));
   return t.state !== 'open' ? same(t.owner_id) || (t.doers || []).some(same) : t.status === 'undecided' ? same(t.owner_id) : same(t.doer_id) || same(t.waiting_person_id); }
 function stOk(t, st) { if (t.deleted_at) return false; if (st === 'done') return t.state !== 'open'; if (t.state !== 'open') return false;
-  return st === 'day' ? !!t.my_day : st === 'waiting' ? t.status === 'waiting' : st === 'undecided' ? t.status === 'undecided' : st === 'overdue' ? !!t.overdue : st === 'cm' ? !!t.cm_me : true; }
+  return st === 'day' ? !!t.my_day : st === 'waiting' ? t.status === 'waiting' : st === 'undecided' ? t.status === 'undecided' && (S.f.whose !== 'me' || P(t.owner_id).user_id === S.me) : st === 'overdue' ? !!t.overdue : st === 'cm' ? !!t.cm_me : true; }
 // מבצע: בלי ברירת מחדל, חייבים לבחור. חוץ ממרחב שיש בו רק אדם אחד.
 const doerOpts = (sp, sel) => { const act = S.people.filter(p => p.space_id === sp && p.active); if (!sel && act.length === 1) sel = act[0].id; return `<option value="" ${sel ? '' : 'selected'}>בחר מבצע…</option>` + peopleOpts(sp, sel); };
 function passF(t) {
@@ -661,7 +665,7 @@ function rowHtml(t) {
   if (waitMe(t)) chips.push('<span class="chip plain on" title="מישהו רשם שהוא מחכה לתשובה ממך">מחכים לתשובה ממך</span>');
   if (t.status === 'waiting') chips.push(`<span class="chip plain amb" title="על מי מחכים, וכמה פניות כבר תועדו">ממתין${t.waiting_on ? ': ' + esc(t.waiting_on) : ''}${t.followups ? ' · ' + t.followups + ' פניות' : ''}</span>`);
   if (t.cm_me) chips.push('<span class="chip plain amb" title="נכתבה אליך הערה במשימה הזאת, ועוד לא ענית עליה">הערה אליך</span>');
-  if (t.status === 'undecided') chips.push('<span class="chip plain amb" title="אין פעולה פעילה. הבעלים של המשימה צריך לקבוע צעד הבא">' + (idle(t) ? 'מחכה להחלטה של ' + esc(pname(t.owner_id)) : 'לבירור – מה הצעד הבא?') + '</span>');
+  if (t.status === 'undecided') chips.push('<span class="chip plain amb" title="אין פעולה פעילה. הבעלים של המשימה צריך לקבוע צעד הבא">' + (P(t.owner_id).user_id !== S.me && !iManage(t.space_id) ? (t.cm_me ? 'הערה מחכה לתשובה שלך · ' : '') + 'המשימה אצל ' + esc(pname(t.owner_id)) : idle(t) ? 'מחכה להחלטה של ' + esc(pname(t.owner_id)) : 'לבירור – מה הצעד הבא?') + '</span>');
   if (t.state === 'cancelled') chips.push('<span class="chip plain">בוטלה</span>');
   if (!fin && t.doer_id && P(t.doer_id).user_id !== S.me && t.status !== 'waiting') chips.push(`<span class="chip plain" title="מי מבצע את הפעולה עכשיו">אצל ${esc(P(t.doer_id).name)}</span>`);
   if (!fin && P(t.owner_id).user_id !== S.me) chips.push(`<span class="chip plain" title="הבעלים של המשימה – מי שמחזיק אותה עד הסוף">בעלים: ${esc(P(t.owner_id).name)}</span>`);
@@ -680,7 +684,7 @@ const sortU = (a, b) => (b.overdue - a.overdue) || (!a.due_date - !b.due_date) |
 const tHead = () => `<div class="trow th"><div></div><div>משימה</div><div>בעלים</div><div>אצל מי</div><div>${S.space ? 'פרויקט' : 'מרחב'}</div><div>תאריך</div><div>מצב</div></div>`;
 function trowHtml(t) {
   const fin = t.state !== 'open', sp = spaceOf(t.space_id), pers = sp.kind === 'personal', other = t.step_title && t.step_title !== t.title;
-  const st = fin ? ['', t.state === 'cancelled' ? 'בוטלה' : 'הסתיימה'] : t.overdue ? ['red', 'באיחור'] : waitMe(t) ? ['acc', 'מחכים לך'] : t.status === 'waiting' ? ['amb', 'ממתין'] : t.status === 'undecided' ? ['amb', 'לבירור'] : t.due_date === today() ? ['acc', 'היום'] : ['', ''];
+  const st = fin ? ['', t.state === 'cancelled' ? 'בוטלה' : 'הסתיימה'] : t.overdue ? ['red', 'באיחור'] : waitMe(t) ? ['acc', 'מחכים לך'] : t.status === 'waiting' ? ['amb', 'ממתין'] : t.status === 'undecided' ? ['amb', t.cm_me && P(t.owner_id).user_id !== S.me ? 'הערה אליך' : 'לבירור'] : t.due_date === today() ? ['acc', 'היום'] : ['', ''];
   const who = fin ? '' : t.status === 'waiting' ? 'ממתין: ' + (t.waiting_on || '') : t.status === 'undecided' ? '' : pers ? '' : P(t.doer_id).name;
   const grp = S.space ? (S.projects.find(p => p.id === t.project_id) || {}).name || '' : pers ? 'אישי' : sp.name;
   return `<div class="row trow ${st[0] ? 's-' + st[0] : ''} ${fin ? 'fin' : ''} ${idle(t) ? 'idle' : ''} ${S.sel === t.id ? 'sel' : ''}" data-id="${t.id}">
@@ -706,6 +710,11 @@ function renderList() {
   const tableOn = S.table && !narrow(); if (tableOn && !(fin || trash)) rows.sort((a, b) => (idle(a) - idle(b)) || sortU(a, b));
   if (f.sort === 'prio' && !(fin || trash)) { const b0 = tableOn ? sortU : sortT; rows.sort((a, b) => (idle(a) - idle(b)) || ((b.priority || 0) - (a.priority || 0)) || b0(a, b)); } $('#list').classList.toggle('wide', tableOn);
   const split = st === '' && !trash && !searching && !tableOn, dated = split ? rows.filter(t => t.due_date) : rows, nod = split ? rows.filter(t => !t.due_date) : [], twoCol = nod.length > 0 && wide() && !S.sel;
+  // 28.12.2026: הרשימה מחולקת לקבוצות עם כותרת: לביצוע, הערות שמחכות לי, ממתינות, לבירור (רק כשיש יותר מסוג אחד)
+  const kindOf = t => t.status === 'undecided' ? (t.cm_me && P(t.owner_id).user_id !== S.me ? 'note' : 'rev') : t.status === 'waiting' && !waitMe(t) ? 'wait' : 'do';
+  const SECT = [['do', 'לביצוע'], ['note', 'הערות שמחכות לתשובה שלך'], ['wait', 'ממתינות למישהו אחר'], ['rev', 'לבירור: מחכות להחלטה על הצעד הבא']];
+  const sect = (list, html) => { if (fin || trash || searching) return list.map(html).join(''); const g = SECT.map(s => [s, list.filter(t => kindOf(t) === s[0])]).filter(x => x[1].length);
+    return g.length < 2 ? list.map(html).join('') : g.map(([s, l]) => `<div class="sect s-${s[0]}">${s[1]}<b>${l.length}</b></div>` + l.map(html).join('')).join(''); };
   const whoList = (S.space ? S.people.filter(p => p.space_id === S.space && p.active) : S.people.filter((p, i, a) => p.user_id && p.active && a.findIndex(x => x.user_id === p.user_id) === i)).filter(p => p.user_id !== S.me);
   const projs = S.projects.filter(p => !S.space || p.space_id === S.space);
   const advOn = f.when || f.prio || f.sort || f.project || f.owner || f.from || f.to, ownerList = whoList.filter(p => p.user_id);
@@ -730,7 +739,7 @@ function renderList() {
     </div>` : ''}`}
     ${canAdd && !searching ? `<div class="addbox"><label class="add"><span class="plus">＋</span><input type="text" id="q" placeholder="הוספת משימה ${isPersonal(addSp) ? 'למרחב האישי' : 'למרחב ' + esc(spaceOf(addSp).name)}" autocomplete="off"></label>
       <div class="addx ${S.adding ? '' : 'hid'}" id="qx">${quick('q_due', '')}${isPersonal(addSp) ? '' : `<select class="chip" id="q_doer" title="מבצע">${doerOpts(addSp, f.whose && f.whose !== 'me' && P(f.whose).space_id === addSp ? f.whose : null)}</select>`}<button class="pri sm" id="q_ok">הוספה</button><button class="sm" id="q_more" style="color:var(--acc)" title="פירוט המשימה כבר בפתיחה: מבצע, המתנה, פרויקט, הערה">עוד פרטים…</button></div></div>` : ''}
-    ${nod.length && !twoCol && dated.length ? '<div class="grp" style="cursor:default">עם תאריך (' + dated.length + ')</div>' : ''}${dated.length ? (tableOn ? tHead() + dated.map(trowHtml).join('') : dated.map(rowHtml).join('')) : nod.length ? (twoCol ? '<div class="empty">אין משימות עם תאריך</div>' : '') : `<div class="empty">${searching ? 'לא נמצאו משימות שמתאימות לחיפוש' : trash ? 'סל המחזור ריק' : st === 'day' ? 'סמן ☆ ליד משימות שתרצה לעבוד עליהן היום' : st === '' && !advOn && (solo || f.whose === 'me') ? 'אין אצלך כלום כרגע 🎉' : 'אין משימות שמתאימות לסינון'}${others ? `<div style="margin-top:10px;font-size:13.5px">${st === '' ? 'במרחב' : 'בסינון הזה'} יש ${others} ${others === 1 ? 'משימה' : 'משימות'} אצל אחרים. <a href="#" id="f_all">הצג את כל העובדים</a></div>` : ''}</div>`}
+    ${nod.length && !twoCol && dated.length ? '<div class="grp" style="cursor:default">עם תאריך (' + dated.length + ')</div>' : ''}${dated.length ? (tableOn ? tHead() + sect(dated, trowHtml) : sect(dated, rowHtml)) : nod.length ? (twoCol ? '<div class="empty">אין משימות עם תאריך</div>' : '') : `<div class="empty">${searching ? 'לא נמצאו משימות שמתאימות לחיפוש' : trash ? 'סל המחזור ריק' : st === 'day' ? 'סמן ☆ ליד משימות שתרצה לעבוד עליהן היום' : st === '' && !advOn && (solo || f.whose === 'me') ? 'אין אצלך כלום כרגע 🎉' : 'אין משימות שמתאימות לסינון'}${others ? `<div style="margin-top:10px;font-size:13.5px">${st === '' ? 'במרחב' : 'בסינון הזה'} יש ${others} ${others === 1 ? 'משימה' : 'משימות'} אצל אחרים. <a href="#" id="f_all">הצג את כל העובדים</a></div>` : ''}</div>`}
     ${nod.length && !twoCol ? `<div class="grp" id="tgNod">${S.showNod ? '▾' : '◂'} בלי תאריך (${nod.length})</div>${S.showNod ? nod.map(rowHtml).join('') : ''}` : ''}`;
   const L = $('#list');
   const q = $('#q', L);
@@ -1254,7 +1263,7 @@ function renderDet() {
           ${fu.length ? `<div class="tl">${fu.map(f => `<div><time>${fmtT(f.noted_at)}</time>${esc(f.noted_by_name || '')}${f.note ? ' – ' + esc(f.note) : ''}${f.reference ? ` · <a href="${esc(f.reference)}" target="_blank" rel="noopener">אסמכתה</a>` : ''}</div>`).join('')}</div>` : ''}` : ''}
         <div style="margin-top:10px"><button class="pri sm" id="s_done">${act.kind === 'waiting' ? 'התקבל ✓' : 'בוצע ✓'}</button></div></div>`}` : ''}
     ${open ? '<div style="font-size:12px;color:var(--mut);margin-top:6px">כל שינוי נשמר מיד. לחזרה לרשימה: "סגור" למעלה, או Esc.</div>' : ''}
-    ${open && !act ? `<div class="lbl">לבירור</div><div class="box wt">אין פעולה פעילה. ${own ? 'מה הצעד הבא?' : 'מחכה להחלטה של ' + esc(pname(t.owner_id))}</div>` : ''}
+    ${open && !act ? `<div class="lbl">לבירור</div><div class="box wt">אין פעולה פעילה. ${own ? 'מה הצעד הבא?' : 'מחכה להחלטה של ' + esc(pname(t.owner_id))}${own && !t.deleted_at ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" id="a_finish" title="המשימה הסתיימה ויורדת מהרשימה. אפשר לפתוח אותה מחדש">✓ סיים משימה</button><button class="soft" id="rv_next" title="קביעת פעולה נוספת: מה, מי ועד מתי">＋ קבע צעד הבא</button></div>' : ''}</div>` : ''}
     ${ckSection(t, open, own)}
     ${cmSection(t, d)}
     ${open ? `<div class="lbl"${(d.comments || []).length ? ' style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px"' : ''}>בהמשך</div>${planned.map(s => `<div class="stp"><span>○</span><span class="tt">${esc(s.title)}</span><small>${solo ? '' : esc(pname(s.doer_id))}${s.due_date ? (solo ? '' : ' · ') + fmtD(s.due_date) : ''}</small><button class="x" data-drop="${s.id}" title="הסר">✕</button></div>`).join('')}
@@ -1266,7 +1275,7 @@ function renderDet() {
       ${projs.length || t.project_id ? `<div class="f"><label>פרויקט</label><select id="d_proj" ${open ? '' : 'disabled'}><option value="">ללא</option>${projs.map(p => `<option value="${p.id}" ${p.id === t.project_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : ''}</div>
     <div class="grp" id="d_tl" style="padding:12px 0 2px">${S.showTl ? '▾' : '◂'} היסטוריה (${d.events.filter(e => e.kind !== 'note').length})</div>
     ${S.showTl ? `<div class="tl">${d.events.filter(e => e.kind !== 'note').reverse().map(e => `<div><time>${fmtT(e.created_at)}</time><b>${esc(e.actor_name || 'מערכת')}</b> · ${esc(EV[e.kind] ? EV[e.kind](e) : e.kind)}</div>`).join('')}</div>` : ''}
-    <div class="acts">${t.deleted_at ? (own ? '<button class="out sm" id="a_restore">שחזר</button>' : '') : own ? `${open ? '<button class="out sm" id="a_finish">סיים משימה</button><button class="sm" id="a_cancel">בטל משימה</button>' : '<button class="out sm" id="a_reopen">פתח מחדש</button>'}<button class="sm danger" id="a_trash">מחק</button>` : '<small style="color:var(--mut)">סגירה ומחיקה – רק הבעלים של המשימה או מנהל המרחב</small>'}</div>`;
+    <div class="acts">${t.deleted_at ? (own ? '<button class="out sm" id="a_restore">שחזר</button>' : '') : own ? `${open ? (act ? '<button class="out sm" id="a_finish">סיים משימה</button>' : '') + '<button class="sm" id="a_cancel">בטל משימה</button>' : '<button class="out sm" id="a_reopen">פתח מחדש</button>'}<button class="sm danger" id="a_trash">מחק</button>` : '<small style="color:var(--mut)">סגירה ומחיקה – רק הבעלים של המשימה או מנהל המרחב</small>'}</div>`;
   const on = (id, ev, fn) => { const x = $(id, el); if (x) x[ev] = fn; };
   const ta = $('#d_title', el); const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }; fit(); ta.oninput = fit;
   ta.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } };
@@ -1303,7 +1312,8 @@ function renderDet() {
   el.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => call('drop_step', { p_step: b.dataset.drop }));
   cmBind(t, d, el);
   on('#d_tl', 'onclick', () => { S.showTl = !S.showTl; renderDet(); });
-  on('#a_finish', 'onclick', () => call('set_task_state', { p_task: t.id, p_state: 'done' }, 'המשימה הסתיימה'));
+  on('#a_finish', 'onclick', async () => { try { await call('set_task_state', { p_task: t.id, p_state: 'done' }); toast('המשימה הסתיימה', [['בטל', () => call('set_task_state', { p_task: t.id, p_state: 'open' }, 'נפתחה מחדש').catch(() => {})]]); } catch (e) {} });
+  on('#rv_next', 'onclick', () => addStepDialog(t));
   on('#a_cancel', 'onclick', () => call('set_task_state', { p_task: t.id, p_state: 'cancelled' }, 'המשימה בוטלה. היא נשארת בחיפוש וב"הסתיימו"'));
   on('#a_reopen', 'onclick', () => call('set_task_state', { p_task: t.id, p_state: 'open' }, 'נפתחה מחדש'));
   on('#a_trash', 'onclick', async () => { const id = t.id; S.sel = null; S.det = null; await call('trash_task', { p_task: id }); toast('הועבר לסל המחזור', [['בטל', () => call('trash_task', { p_task: id, p_restore: true })]]); });
