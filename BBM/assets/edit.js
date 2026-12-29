@@ -47,18 +47,19 @@
       ${field('קיים / עתידי', sel('record_status', 'record_status', a.record_status, { required: true }))}
       ${field('סוג פיזי', sel('physical_type', 'physical_type', a.physical_type, { required: true }))}
       ${field('מצב מימוש', sel('realization_status', 'realization_status', a.realization_status || 'not_relevant'))}
-      <p class="hint full">שדות שמסומנים <span class="req-tag">חובה</span> חייבים להיות מלאים כדי לשמור. כל שאר השדות אינם חובה, ואפשר להשלים אותם אחר כך.</p>
+      <p class="hint full">שדות שמסומנים <span class="req-tag">חובה</span> חייבים להיות מלאים כדי לשמור: סוג הנכס, כתובת, גוש וחלקה, תחום שימוש ומטרת החזקה. כל שאר השדות אינם חובה, ואפשר להשלים אותם אחר כך. <a href="../guide-new-asset.html" target="_blank" rel="noopener">הסבר: פתיחת נכס חדש ושדות החובה</a></p>
       ${existing ? '' : '<p class="hint full">מספר הנכס נקבע אוטומטית: אחד יותר מהמספר האחרון במערכת. אפשר לשנות אותו במקרה חריג.</p>'}
     </div></details>
 
     <details class="section" open><summary>2. מיקום וגוש/חלקה</summary><div class="body">
-      ${field('רחוב', input('street'))}
+      ${field('רחוב', input('street', 'text', 'required'))}
       ${field('מספר בית', input('house_number'))}
       ${field('הערת כתובת', input('address_note', 'text', 'placeholder="למשל: בניין מס׳ 13"'))}
       ${field('שכונה', input('neighborhood'))}
       ${field('ייעוד תכנוני', input('planning_designation', 'text', 'placeholder="למשל: שב״צ, שצ״פ, דרך"'))}
       ${field('תכנית', input('plan_number'))}
-      <div class="full"><div class="hint" style="margin-bottom:6px">חלקות (נכס יכול לשבת על כמה חלקות)</div>
+      <p class="hint full" id="streetHint" hidden>בקרקע בלי כתובת אפשר להשאיר את הרחוב ריק; גוש וחלקה מספיקים.</p>
+      <div class="full" id="parcelsWrap"><div class="hint" style="margin-bottom:6px">חלקות <span class="req-tag" id="parcelReq">חובה</span> לפחות גוש וחלקה אחת (נכס יכול לשבת על כמה חלקות)</div>
         <div id="parcels"></div><button type="button" id="addParcel">+ הוספת חלקה</button></div>
     </div></details>
 
@@ -74,8 +75,9 @@
     </div></details>
 
     <details class="section" open><summary>5. שימוש ומטרת החזקה</summary><div class="body">
-      ${field('מטרת החזקה', sel('holding_purpose', 'holding_purpose', a.holding_purpose))}
-      ${field('תחום שימוש ראשי', sel('use_domain', 'use_domain', a.use_domain))}
+      ${field('מטרת החזקה', sel('holding_purpose', 'holding_purpose', a.holding_purpose, { required: true }))}
+      ${field('תחום שימוש ראשי', sel('use_domain', 'use_domain', a.use_domain, { required: true }))}
+      <p class="hint full">אם עוד לא ידוע – בוחרים "לא ידוע" ומשלימים אחר כך. כך אפשר למצוא בהמשך את כל הנכסים שחסר בהם הסיווג.</p>
       ${field('שימוש מפורט', '<span id="useDetailWrap"></span>')}
       ${field('שם מוסד', input('institution_name'))}
       ${field('סמל מוסד', input('institution_code'))}
@@ -135,7 +137,14 @@
   form.elements.use_domain.addEventListener('change', () => { renderUseDetail(); toggles(); });
   form.elements.holding_purpose.addEventListener('change', toggles);
   form.elements.right_source.addEventListener('change', toggles);
-  renderUseDetail(); toggles();
+  // כתובת היא חובה, חוץ מקרקע: למגרש לא תמיד יש רחוב, ואז גוש וחלקה מספיקים
+  function streetRule() {
+    const land = form.elements.physical_type.value === 'land';
+    form.elements.street.required = !land; document.getElementById('streetHint').hidden = !land;
+    if (land) { form.elements.street.classList.remove('invalid-field'); const l = form.elements.street.closest('label'); if (l) l.classList.remove('invalid'); }
+  }
+  form.elements.physical_type.addEventListener('change', streetRule);
+  renderUseDetail(); toggles(); streetRule();
 
   // חלקות
   const box = document.getElementById('parcels');
@@ -157,6 +166,16 @@
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!ui.checkRequired(form)) return;   // שדה חובה ריק נצבע באדום והשמירה נעצרת
+    // חובה: לפחות חלקה אחת עם גוש וחלקה
+    const pr = [...box.querySelectorAll('.parcel-row')];
+    if (!pr.some(r => r.querySelector('[data-k=gush]').value.trim() && r.querySelector('[data-k=helka]').value.trim())) {
+      if (!pr.length) parcelRow();
+      const r0 = box.querySelector('.parcel-row'), miss = [...r0.querySelectorAll('[data-k=gush],[data-k=helka]')].filter(i => !i.value.trim());
+      miss.forEach(i => i.classList.add('invalid-field'));
+      ui.toast('חובה למלא לפחות גוש וחלקה אחת', 'err');
+      r0.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { miss[0].focus({ preventScroll: true }); } catch (e) {}
+      return;
+    }
     const fd = new FormData(form);
     const fields = ['asset_number', 'name', 'record_status', 'physical_type', 'realization_status', 'street', 'house_number',
       'address_note', 'neighborhood', 'institution_code',

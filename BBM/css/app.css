@@ -541,3 +541,11 @@ table.alloc-table tr.col-filters td { padding: 3px 3px 5px; background: #f8fafb;
 table.alloc-table tr.col-filters input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 12px; padding: 3px 5px; height: 26px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 table.alloc-table tr.col-filters input:not(:placeholder-shown) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 table.alloc-table tr.alloc-none td { text-align: center; padding: 22px 8px; color: var(--muted); cursor: default; }
+/* דף הסבר (פתיחת נכס חדש) */
+main.guide .card { max-width: 900px; line-height: 1.65; }
+main.guide h2 { margin-top: 0; }
+main.guide h3 { margin: 14px 0 2px; font-size: 15px; }
+main.guide ol.guide-steps, main.guide ul { padding-inline-start: 22px; margin: 6px 0; }
+main.guide li { margin-bottom: 6px; }
+table.guide-table td { white-space: normal; vertical-align: top; }
+table.guide-table td:first-child { white-space: nowrap; }
