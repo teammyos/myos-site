@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>פתיחת נכס חדש · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261229a">
+<link rel="stylesheet" href="css/app.css?v=20261229b">
 </head>
 <body>
 <div class="band">
@@ -72,13 +72,18 @@
     </ul>
     <p class="hint">הכלל חל על פתיחת נכס חדש. נכסים שכבר קיימים במערכת אפשר להמשיך לערוך כרגיל, גם אם חסר בהם אחד משדות החובה.</p>
   </section>
+
+  <section class="card">
+    <h2>נכסים קיימים שחסר בהם שדה חובה</h2>
+    <p>בכרטיס של נכס כזה מופיעה ליד הכתובת תווית צהובה, למשל "חסר: גוש וחלקה". כדי לראות את כולם יחד: בדף <a href="assets/index.html?missing=any">נכסים</a> פותחים את הסינון המתקדם ובוחרים ב"שדה חובה חסר". אפשר לבחור שדה מסוים, או "חסר שדה חובה כלשהו". גם בייצוא לאקסל יש עמודה "שדות חובה חסרים".</p>
+  </section>
 </main>
-<script src="js/config.js?v=20261229a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261229a"></script>
-<script src="js/lookups.js?v=20261229a"></script>
-<script src="js/demo-data.js?v=20261229a"></script>
-<script src="js/data.js?v=20261229a"></script>
-<script src="js/ui.js?v=20261229a"></script>
+<script src="js/config.js?v=20261229b"></script>
+<script src="js/vendor/supabase.umd.js?v=20261229b"></script>
+<script src="js/lookups.js?v=20261229b"></script>
+<script src="js/demo-data.js?v=20261229b"></script>
+<script src="js/data.js?v=20261229b"></script>
+<script src="js/ui.js?v=20261229b"></script>
 <script>
 (async function () { await BBM.ui.start({ base: '', active: 'assets' }); })();
 </script>

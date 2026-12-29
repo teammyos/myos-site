@@ -196,6 +196,9 @@
   async function deleteContract(id) { await remove('asset_contracts', { id }); db.contract_fee_changes = (db.contract_fee_changes || []).filter(f => f.contract_id !== id); }
   const contractTypes = () => [...new Set((db.asset_contracts || []).map(c => (c.contract_type || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
 
+  const REQUIRED_FIELDS = [['record_status', 'קיים / עתידי'], ['physical_type', 'סוג פיזי'], ['street', 'כתובת'], ['parcels', 'גוש וחלקה'],
+    ['use_domain', 'תחום שימוש ראשי'], ['holding_purpose', 'מטרת החזקה']];
+  const requiredLabel = k => (REQUIRED_FIELDS.find(x => x[0] === k) || [k, k])[1];
   function enrichAsset(a) {
     const parcels = db.asset_parcels.filter(x => x.asset_id === a.id).map(x => byId('parcels', x.parcel_id)).filter(Boolean);
     const holdings = db.asset_holdings.filter(h => h.asset_id === a.id)
@@ -246,7 +249,10 @@
       open_processes: (db.asset_processes || []).filter(p => p.asset_id === a.id && p.status !== 'closed'),
       considerations,
       consideration_stage: considerations[0] ? considerations[0].stage : '',
-      is_commercial: a.use_domain === 'commerce' || a.holding_purpose === 'income'
+      is_commercial: a.use_domain === 'commerce' || a.holding_purpose === 'income',
+      // שדות החובה של פתיחת נכס (ראו guide-new-asset.html) שחסרים בנכס. "לא ידוע" נחשב מולא; בקרקע הרחוב אינו חובה
+      missing_required: REQUIRED_FIELDS.filter(([k]) => k === 'parcels' ? !parcels.some(p => p && p.gush && p.helka)
+        : k === 'street' ? a.physical_type !== 'land' && !String(a.street || '').trim() : !String(a[k] || '').trim()).map(([k]) => k)
     };
   }
 
@@ -307,6 +313,8 @@
       if (f.area_min !== undefined && f.area_min !== '' && !(a.area_built != null && +a.area_built >= +f.area_min)) return false;
       if (f.area_max !== undefined && f.area_max !== '' && !(a.area_built != null && +a.area_built <= +f.area_max)) return false;
       // חוזים: לפי סוג החוזה הנוכחי ולפי מצבו. "nocontract" = נכס מושכר (מניב / מנוהל) שעוד לא נרשם לו חוזה
+      if (f.missing === 'any' && !a.missing_required.length) return false;
+      if (f.missing && f.missing !== 'any' && !a.missing_required.includes(f.missing)) return false;
       if (f.contract_kind && !(a.current_contract && a.current_contract.contract_kind === f.contract_kind)) return false;
       if (f.contract_status === 'any' && !a.contracts.length) return false;
       if (f.contract_status === 'nocontract' && !(a.is_rented && !a.contracts.length)) return false;
@@ -491,7 +499,7 @@
     addNote, deleteNote, addSurvey, deleteSurvey, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs, searchAll, loadSignatures, SIG_KINDS, sigHay, matcher,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
-    saveHolder, saveHolding, deleteHolding, saveContract, deleteContract, contractTypes, CONTRACT_STATUS, CONTRACT_KINDS, contractKindLabel, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
+    saveHolder, saveHolding, deleteHolding, saveContract, deleteContract, contractTypes, CONTRACT_STATUS, CONTRACT_KINDS, contractKindLabel, REQUIRED_FIELDS, requiredLabel, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
     _db: db
   };
 })();

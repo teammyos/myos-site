@@ -187,6 +187,7 @@
             ${a.record_status === 'future' ? '<span class="pill future">עתידי</span>' : ''}
             ${a.operational_status ? `<span class="tag ${['trespass', 'vacant', 'unused'].includes(a.operational_status) ? 'warn' : ''}">${esc(L('operational_status', a.operational_status))}</span>` : ''}
             ${a.realization_status && a.realization_status !== 'not_relevant' ? `<span class="tag">${esc(L('realization_status', a.realization_status))}</span>` : ''}
+            ${a.missing_required.length ? `<span class="pill warn" title="שדות חובה שעוד לא מולאו בנכס. משלימים בכפתור העריכה. אם לא ידוע – בוחרים 'לא ידוע'.">חסר: ${esc(a.missing_required.map(data.requiredLabel).join(', '))}</span>` : ''}
           </p>
         </div>
         <div class="actions">

@@ -16,6 +16,7 @@
     data.complexes().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(''));
   if (!ui.canEdit()) document.getElementById('newBtn').hidden = true;
   document.getElementById('ckSel').insertAdjacentHTML('beforeend', data.CONTRACT_KINDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''));
+  document.getElementById('missSel').insertAdjacentHTML('beforeend', '<option value="any">חסר שדה חובה כלשהו</option>' + data.REQUIRED_FIELDS.map(([k, t]) => `<option value="${k}">חסר: ${t}</option>`).join(''));
   document.getElementById('csSel').insertAdjacentHTML('beforeend', '<option value="any">יש חוזה (כל מצב)</option>' + ['valid', 'soon', 'expired', 'open', 'none', 'ended'].map(v => `<option value="${v}">${data.CONTRACT_STATUS[v][0]}${v === 'none' ? ' חתום' : ''}</option>`).join('') + '<option value="nocontract">מושכר בלי חוזה רשום</option>');
   document.getElementById('procTypeSel').insertAdjacentHTML('beforeend', data.PROCESS_TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''));
 
@@ -83,6 +84,7 @@
     { title: 'קיים/עתידי', value: a => label('record_status', a.record_status) },
     { title: 'מקור הזכות', value: a => label('right_source', a.right_source) },
     { title: 'מחזיק', value: a => a.holder_name },
+    { title: 'שדות חובה חסרים', value: a => a.missing_required.map(data.requiredLabel).join(', ') },
     { title: 'סוג חוזה', value: a => a.current_contract ? data.contractKindLabel(a.current_contract.contract_kind) : '' },
     { title: 'השוכר', value: a => a.tenant_name },
     { title: 'מספר חוזה', value: a => a.current_contract ? a.current_contract.contract_no : '' },
