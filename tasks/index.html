@@ -479,7 +479,7 @@ const si = (k, fill, only) => `<svg class="si${fill ? ' f' : ''}${only ? ' o' : 
 // 28.12.2026: סמלי התפריט מצוירים (SVG, קו אחיד) בתוך ריבוע בהיר בצבע משלהם, במקום אימוג'י
 const ICO = { list: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>', feed: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/>', rep: '<path d="M5 20v-9M12 20V5M19 20v-6"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', rec: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c1.8.9 2.8 2.7 3 5.6"/>', fb: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>', out: '<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M15 8l4 4-4 4M19 12H9"/>', pj: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', pjnew: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/>' };
 const ico = k => `<span class="ic ici i-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ''}</svg></span>`;
-const VIEWS = [['list', 'משימות', '📋'], ['feed', 'מה חדש', '🔔'], ['rep', 'דוח ביצוע', '📊'], ['cal', 'לוח שנה', '📅'], ['rec', 'חוזרות', '🔁'], ['trash', 'סל מחזור', '🗑']];
+const VIEWS = [['list', 'משימות', '📋'], ['rep', 'דוח ביצוע', '📊'], ['cal', 'לוח שנה', '📅'], ['rec', 'חוזרות', '🔁'], ['trash', 'סל מחזור', '🗑']];
 const STS = [['', 'פתוחות', 'כל המשימות הפתוחות'], ['day', si('star', 1) + 'להיום', 'משימות שסימנת בכוכב כדי לעבוד עליהן היום'], ['waiting', 'ממתינות', 'משימות שמחכות למישהו אחר'], ['undecided', 'לבירור', 'משימות בלי צעד הבא'], ['overdue', 'באיחור', 'התאריך שלהן כבר עבר'], ['cm', 'הערות אליי', 'משימות שנכתבה בהן הערה אליך, ועוד לא ענית עליה'], ['done', 'הסתיימו', 'משימות שהסתיימו או בוטלו']];
 const PAST = 'אי אפשר לקבוע תאריך שכבר עבר';
 function inView(t, v) {
@@ -739,7 +739,7 @@ function renderList() {
   $('#nod').classList.add('hid');
   $('#list').classList.toggle('full', S.view === 'cal' || S.view === 'fb');
   if (S.view === 'fb') return renderFb();
-  if (S.view === 'feed') return renderFeed();
+  if (S.view === 'feed') S.view = 'list';   // 31.12.2026: המסך "מה חדש" ירד (החלטת יוסף). מה שפונה אליי מופיע בפס שבתחתית המסך; renderFeed נשאר בקוד ואינו בשימוש
   if (S.view === 'rep') return renderRep();
   if (S.view === 'rec') return renderRecs();
   if (S.view === 'cal') return renderCal();
@@ -957,10 +957,9 @@ function renderNb() {
   const el = $('#nbar'); if (!el) return; const rows = S.me && S.board && !(S.sel && S.det) && S.view !== 'feed' ? nbRows() : [];
   document.body.classList.toggle('nbon', rows.length > 0); if (!rows.length) { el.innerHTML = ''; S.nbOpen = false; return; }
   const one = rows.length === 1, x = nbTxt(rows[0]); if (one) S.nbOpen = false;
-  el.innerHTML = (S.nbOpen ? `<div class="nl">${rows.slice(0, 8).map((r, i) => { const t = nbTxt(r); return `<div class="r" data-nb="${i}" role="button" tabindex="0">${t.ic} <b>${t.head}</b><small>${t.sub}${t.sp ? ' · ' + t.sp : ''}</small></div>`; }).join('')}<div class="r all" data-nball role="button" tabindex="0">${rows.length > 8 ? 'ועוד ' + (rows.length - 8) + ' · ' : ''}לכל העדכונים ב"מה חדש"</div></div>` : '')
+  el.innerHTML = (S.nbOpen ? `<div class="nl">${rows.slice(0, 12).map((r, i) => { const t = nbTxt(r); return `<div class="r" data-nb="${i}" role="button" tabindex="0">${t.ic} <b>${t.head}</b><small>${t.sub}${t.sp ? ' · ' + t.sp : ''}</small></div>`; }).join('')}${rows.length > 12 ? `<div class="r all" style="cursor:default">ועוד ${rows.length - 12}. הם יופיעו כאן אחרי שתפתח את אלה</div>` : ''}</div>` : '')
     + `<button class="nb" ${one ? 'data-nb="0"' : 'data-nbt'}><span>${one ? x.ic : '🔔'}</span><b>${one ? x.head : rows.length + ' עדכונים שעוד לא ראית'}</b>${one ? `<span class="q">${x.sub}</span>` : ''}<span class="go">${one ? 'פתח' : S.nbOpen ? 'סגור ▾' : 'הצג ▴'}</span></button>`;
   const go = e => { const b = e.target.closest('[data-nb]'); if (b) { const r = rows[Number(b.dataset.nb)]; S.nbOpen = false; return openTask(r.task_id, r.kind === 'comment_me'); }
-    if (e.target.closest('[data-nball]')) { S.nbOpen = false; S.view = 'feed'; S.space = null; S.ff.kind = 'new'; S.ff.who = ''; return render(); }
     if (e.target.closest('[data-nbt]')) { S.nbOpen = !S.nbOpen; renderNb(); } };
   el.onclick = go; el.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.r')) go(e); };
 }
