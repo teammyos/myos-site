@@ -8,15 +8,16 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>BBM · ניהול נכסים</title>
-<link rel="stylesheet" href="css/app.css?v=20261229b">
+<link rel="stylesheet" href="css/app.css?v=20261231a">
 </head>
 <body>
 <main>
   <div class="page-head"><div><h1>מערכת ניהול נכסים</h1><p class="sub">עיריית בני ברק · מחלקת נכסים</p></div></div>
-  <form class="card search home-search" action="search.html" method="get" autocomplete="off">
+  <form class="card search home-search" id="homeSearch" action="search.html" method="get" autocomplete="off">
     <input class="big" name="q" type="search" placeholder="חיפוש בכל המערכת: כתובת, גוש וחלקה, מספר נכס, מספר בקשה, שם…" aria-label="חיפוש כללי">
-    <button class="primary" type="submit">חיפוש</button>
   </form>
+  <p class="hint home-search-count" id="homeCount" aria-live="polite"></p>
+  <div id="homeResults"></div>
   <div class="tiles">
     <a class="tile" href="assets/index.html"><h2>נכסים</h2><p>רשימת הנכסים, סינון, כרטיס נכס והוספת נכס חדש</p></a>
     <a class="tile" href="assets/index.html?scope=pc"><h2>תמורות ציבוריות</h2><p>נכסים שהתקבלו או יתקבלו כתמורה ציבורית</p></a>
@@ -28,12 +29,21 @@
     <a class="tile fb-tile" href="feedback.html"><h2>💬 שיפורים, הערות ותקלות</h2><p>הצעה לשיפור, משהו שחסר או תקלה – כתבו לנו</p></a>
   </div>
 </main>
-<script src="js/config.js?v=20261229b"></script>
-<script src="js/vendor/supabase.umd.js?v=20261229b"></script>
-<script src="js/lookups.js?v=20261229b"></script>
-<script src="js/demo-data.js?v=20261229b"></script>
-<script src="js/data.js?v=20261229b"></script>
-<script src="js/ui.js?v=20261229b"></script>
-<script>BBM.ui.start({ base: '', active: 'home' });</script>
+<script src="js/config.js?v=20261231a"></script>
+<script src="js/vendor/supabase.umd.js?v=20261231a"></script>
+<script src="js/lookups.js?v=20261231a"></script>
+<script src="js/demo-data.js?v=20261231a"></script>
+<script src="js/data.js?v=20261231a"></script>
+<script src="js/ui.js?v=20261231a"></script>
+<script src="js/search.js?v=20261231a"></script>
+<script>
+(async function () {
+  if (!(await BBM.ui.start({ base: '', active: 'home' }))) return;
+  // חיפוש דינמי: התוצאות מופיעות מתחת לשורת החיפוש תוך כדי הקלדה. Enter פותח את דף החיפוש המלא; Esc מנקה
+  const form = document.getElementById('homeSearch');
+  BBM.searchBox(form, document.getElementById('homeResults'), { count: document.getElementById('homeCount'), home: true });
+  form.elements.q.addEventListener('keydown', e => { if (e.key === 'Escape' && form.elements.q.value) { form.elements.q.value = ''; form.dispatchEvent(new Event('input')); } });
+})();
+</script>
 </body>
 </html>

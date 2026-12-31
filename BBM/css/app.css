@@ -549,3 +549,7 @@ main.guide ol.guide-steps, main.guide ul { padding-inline-start: 22px; margin: 6
 main.guide li { margin-bottom: 6px; }
 table.guide-table td { white-space: normal; vertical-align: top; }
 table.guide-table td:first-child { white-space: nowrap; }
+/* דף הבית: תוצאות החיפוש הדינמי מתחת לשורת החיפוש */
+.home-search-count { margin: -8px 4px 10px; min-height: 0; }
+.home-search-count:empty { display: none; }
+#homeResults:not(:empty) { margin-bottom: 22px; }
