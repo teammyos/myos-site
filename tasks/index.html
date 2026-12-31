@@ -567,11 +567,16 @@ function toast(msg, actions) {
 async function done(t) {
   if (!t.step_id) return;
   if (iOwn(t)) {
-    const sid = t.step_id; const r = await call('complete_step', { p_step: sid, p_version: t.step_version, p_request: uid() });
-    const undo = ['בטל', () => call('undo_complete', { p_step: sid })];
-    if (r.outcome === 'task_done') toast('המשימה הושלמה', [undo, ['המשך…', async () => { await call('undo_complete', { p_step: sid }); whatNow(S.board.find(x => x.id === t.id)); }]]);
-    else toast('בוצע. הפעולה הבאה נפתחה', [undo]);
+    const sid = t.step_id, keep = cmDraft(); const r = await call('complete_step', { p_step: sid, p_version: t.step_version, p_request: uid() });
+    if (r.outcome === 'task_done') afterDone(t, sid, !keep, '✓ המשימה הושלמה: ' + t.title, [['המשך…', async () => { await call('undo_complete', { p_step: sid }); whatNow(S.board.find(x => x.id === t.id)); }]]);
+    else afterDone(t, sid, false, '✓ בוצע. הפעולה הבאה נפתחה');
   } else whatNow(t);
+}
+// 31.12.2026 (פנייה 27): אחרי "בוצע" – כשהמשימה הסתיימה או הוחזרה לבעלים, חלון המשימה נסגר; כשנפתחה פעולה הבאה, הוא נשאר. תמיד הודעה עם "בטל", גם לעובד. הערה שהתחילו לכתוב משאירה את החלון פתוח
+const cmDraft = () => { const ta = $('#cm_t'), c = S.cm || {}; return !!((ta && ta.value.trim()) || (c.text || '').trim() || (c.files || []).length); };
+function afterDone(t, sid, close, msg, more) {
+  if (close && S.sel === t.id) { S.sel = null; S.det = null; render(); }
+  toast(msg, [['בטל', () => call('undo_complete', { p_step: sid }, 'הסימון "בוצע" בוטל').catch(() => {})]].concat(more || []));
 }
 function whatNow(t) {
   if (!t) return; const own = iOwn(t), sp = t.space_id;
@@ -588,7 +593,10 @@ function whatNow(t) {
     $('#ok', dlg).onclick = async () => {
       let next = { do: ch === 'waiting' ? 'next' : ch };
       if (ch === 'next' || ch === 'waiting') { const v = readStep($('#wnf', dlg)); if (!v) return; Object.assign(next, v); }
-      closeDialog(); await call('complete_step', { p_step: t.step_id, p_version: t.step_version, p_next: next, p_request: uid() }, ch === 'finish' ? 'המשימה הושלמה' : ch === 'return' ? 'הוחזר לבעלים' : 'הפעולה הבאה נפתחה');
+      const sid = t.step_id, keep = cmDraft(); closeDialog(); await call('complete_step', { p_step: sid, p_version: t.step_version, p_next: next, p_request: uid() });
+      if (ch === 'finish') afterDone(t, sid, !keep, '✓ המשימה הושלמה: ' + t.title);
+      else if (ch === 'return') afterDone(t, sid, !keep, (own ? '✓ בוצע. המשימה עברה ל"לבירור": ' : '✓ בוצע, הוחזר ל' + pname(t.owner_id) + ': ') + t.title);
+      else afterDone(t, sid, false, '✓ בוצע. הפעולה הבאה נפתחה');
     };
   });
 }
