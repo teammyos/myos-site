@@ -8,12 +8,12 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>חיפוש כללי · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20261231a">
+<link rel="stylesheet" href="css/app.css?v=20261231b">
 </head>
 <body>
 <div class="band">
   <div class="band-in">
-    <div><h1>חיפוש כללי</h1><p class="sub" id="count" aria-live="polite">חיפוש אחד בכל המערכת: נכסים, מעקב חתימות, אנשי קשר ותהליכים</p></div>
+    <div><h1>חיפוש כללי</h1><p class="sub" id="count" aria-live="polite">חיפוש אחד בכל המערכת: נכסים, מעקב חתימות, הקצאות, אנשי קשר ותהליכים</p></div>
   </div>
 </div>
 <main class="under-band">
@@ -23,20 +23,20 @@
   </form>
   <div id="results"></div>
 </main>
-<script src="js/config.js?v=20261231a"></script>
-<script src="js/vendor/supabase.umd.js?v=20261231a"></script>
-<script src="js/lookups.js?v=20261231a"></script>
-<script src="js/demo-data.js?v=20261231a"></script>
-<script src="js/data.js?v=20261231a"></script>
-<script src="js/ui.js?v=20261231a"></script>
-<script src="js/search.js?v=20261231a"></script>
+<script src="js/config.js?v=20261231b"></script>
+<script src="js/vendor/supabase.umd.js?v=20261231b"></script>
+<script src="js/lookups.js?v=20261231b"></script>
+<script src="js/demo-data.js?v=20261231b"></script>
+<script src="js/data.js?v=20261231b"></script>
+<script src="js/ui.js?v=20261231b"></script>
+<script src="js/search.js?v=20261231b"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
   if (!(await ui.start({ base: '', active: 'search' }))) return;
   const form = document.getElementById('sform'), results = document.getElementById('results'), count = document.getElementById('count');
   form.elements.q.value = ui.param('q') || '';
-  BBM.searchBox(form, results, { count, url: true, idle: 'חיפוש אחד בכל המערכת: נכסים, מעקב חתימות, אנשי קשר ותהליכים' });
+  BBM.searchBox(form, results, { count, url: true, idle: 'חיפוש אחד בכל המערכת: נכסים, מעקב חתימות, הקצאות, אנשי קשר ותהליכים' });
   form.addEventListener('submit', e => e.preventDefault());
 })();
 </script>

@@ -279,17 +279,32 @@
     }
     return (sigCache = rows);
   }
+  // ספר ההקצאות – נטען לחיפוש הכללי
+  let allocCache = null;
+  async function loadAllocations() {
+    if (allocCache) return allocCache;
+    if (mode === 'demo') return (allocCache = []);
+    const rows = [], page = 1000;
+    for (let from = 0; ; from += page) {
+      const { data: d, error } = await sb.from('allocations').select('*').order('name').order('id').range(from, from + page - 1);
+      if (error) throw error;
+      rows.push(...d); if (d.length < page) break;
+    }
+    return (allocCache = rows);
+  }
+  const allocHay = r => [r.name, r.org_number, r.gush && r.helka ? `${r.gush} ${r.helka}` : r.gush, r.address, r.plan, r.map_no, r.purpose, r.notes, r.notes2].join(' ');
   const SIG_KINDS = { form4: 'טופסי 4', condo_plan: 'תשריטי בית משותף', expropriation: 'רישום הפקעות', tatzar: 'תצ"רים' };
   const sigHay = r => [r.gush && r.helka ? `${r.gush} ${r.helka}` : r.gush, r.address, r.request_number, r.essence, r.notes, ...Object.values(r.extra || {})].join(' ');
   const assetHay = a => [a.asset_number, a.title, a.name, a.address, a.neighborhood, a.holder_name, a.institution_name, a.institution_code,
     ...a.parcels.map(p => `${p.gush} ${p.helka}`), ...a.considerations.map(c => `${c.developer || ''} ${c.request_number || ''} ${c.project_name || ''}`),
     ...(a.contacts || []).map(c => c.holder.name)].join(' ');
   // sigs: רשומות מעקב החתימות (מ-loadSignatures). כל תוצאה מקבלת m = 2 (מדויק) או 1 (כתיב דומה)
-  function searchAll(q, sigs = []) {
+  function searchAll(q, sigs = [], allocs = []) {
     const m = matcher(q), pick = (arr, hay) => arr.map(x => ({ x, m: m(hay(x)) })).filter(r => r.m).sort((a, b) => b.m - a.m);
     return {
       assets: pick(listAssets(), assetHay),
       signatures: pick(sigs, sigHay),
+      allocations: pick(allocs, allocHay),
       contacts: pick(db.holders, h => [h.name, label('holder_type', h.holder_type), h.contact_name, h.phone, h.email, h.notes].join(' ')),
       processes: pick(allProcesses(), p => [processTypeLabel(p.process_type), p.description, p.assignee_name, p.asset.asset_number, p.asset.title, ...p.comments.map(c => c.body)].join(' ')),
     };
@@ -496,7 +511,7 @@
     holders: () => db.holders.slice().sort((a, b) => a.name.localeCompare(b.name, 'he')),
     complexes: () => db.complexes.slice(),
     nextAssetNumber, saveConsideration, displayName,
-    addNote, deleteNote, addSurvey, deleteSurvey, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs, searchAll, loadSignatures, SIG_KINDS, sigHay, matcher,
+    addNote, deleteNote, addSurvey, deleteSurvey, addProcess, setProcessStatus, deleteProcess, setProcessAssignee, addProcessComment, setCommentDone, deleteProcessComment, allProcesses, users: () => users, meId, linkContact, unlinkContact, contactLinks, contactRoles, contactDescs, searchAll, loadAllocations, loadSignatures, SIG_KINDS, sigHay, matcher,
     PROCESS_TYPES, PROCESS_STATUS, processTypeLabel, processStatusLabel,
     allAssetsBrief: () => activeAssets().map(a => ({ id: a.id, asset_number: a.asset_number, name: displayName(a) })),
     saveHolder, saveHolding, deleteHolding, saveContract, deleteContract, contractTypes, CONTRACT_STATUS, CONTRACT_KINDS, contractKindLabel, REQUIRED_FIELDS, requiredLabel, deleteHolder: id => remove('holders', { id }), toCsv, listConsiderations,
