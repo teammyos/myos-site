@@ -135,7 +135,11 @@ function cpGushOwner(g){ g = parseInt(g, 10); if(CP_GUSH_MIKHAEL.indexOf(g) >= 0
 function cpMorning(){
   var m = location.search.match(/[?&]cp_morning=(\d)/); if(!m) return;
   var step = +m[1];
-  var clean = location.href.replace(/[?&]cp_morning=\d/, '');
+  /* דף התחברות (ה-CRM היה מנותק): כרום ממלא את הסיסמה השמורה, ומשחרר אותה לדף רק אחרי הקשה אמיתית (CRM.exe שולח Tab).
+     מחכים שהשדה יתמלא ולוחצים 'התחבר'. לא נוגעים בסיסמה. אחרי ההתחברות ה-CRM חוזר לאותה כתובת והשרשרת ממשיכה. */
+  if(document.getElementById('login-btn')){ var lt = 0; (function w(){ var pw = document.querySelector('input[type=password]'), btn = document.getElementById('login-btn'); if(!btn) return; if(pw && pw.value){ btn.click(); return; } if(++lt < 120) setTimeout(w, 500); })(); return; }
+  var night = /[?&]cp_night=1/.test(location.search);
+  var clean = location.href.replace(/[?&]cp_morning=\d/, '').replace(/[?&]cp_night=1/, '');
   try{ history.replaceState(null, '', clean); }catch(e){}   /* רענון לא יריץ שוב */
   var ss = window.sessionStorage;
   function go(url, n){ location.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'cp_morning=' + n; }
@@ -186,7 +190,7 @@ function cpMorning(){
     })();
   }
   if(step === 1){
-    ss.setItem('cp_mHome', clean); ss.removeItem('cp_mRes');
+    ss.setItem('cp_mHome', clean); ss.removeItem('cp_mRes'); if(night) ss.setItem('cp_mNight', '1'); else ss.removeItem('cp_mNight');
     var u = link('ללא מטפל');
     if(u){ banner('🌅 פתיחת בוקר — עובר ל"ללא מטפל"…'); go(u, 2); }
     else banner('🌅 פתיחת בוקר: לא נמצא הקישור "ללא מטפל" בתפריט — הסיווג לא בוצע', '#ffab40');
@@ -196,7 +200,13 @@ function cpMorning(){
   if(step === 3){ split('ללא מטפל טרום מכר', function(){ go(ss.getItem('cp_mHome') || location.href, 4); }); return; }
   if(step === 4){
     var r = results(); ss.removeItem('cp_mRes'); ss.removeItem('cp_mHome');
-    var h = '🌅 פתיחת בוקר — סיווג הושלם';
+    var isNight = ss.getItem('cp_mNight') === '1'; ss.removeItem('cp_mNight');
+    var ls = window.localStorage;
+    function lines(rr){ var s = ''; rr.forEach(function(x){ s += '<br><span style="color:#eff3fa">' + x.n + ':</span> מיכאל ' + x.me + ' · מירי ' + x.mi; if(x.skip) s += ' <span style="color:#ffab40">· ללא גוש / גוש לא מוכר ' + x.skip + ' (לא סווגו)</span>'; if(x.fail) s += ' <span style="color:#ef5350">· נכשלו ' + x.fail + '</span>'; }); return s; }
+    if(isNight){ try{ ls.setItem('cp_nightRes', JSON.stringify({ t: Date.now(), r: r })); }catch(e){} }
+    var nightHtml = '';
+    if(!isNight){ try{ var nr = JSON.parse(ls.getItem('cp_nightRes') || 'null'); if(nr && Date.now() - nr.t < 14 * 3600000){ var nd = new Date(nr.t); nightHtml = '<br><br>🌙 סיווג הלילה (' + String(nd.getHours()).padStart(2, '0') + ':' + String(nd.getMinutes()).padStart(2, '0') + '):' + (nr.r.length ? lines(nr.r) : '<br>לא בוצע סיווג'); } ls.removeItem('cp_nightRes'); }catch(e){} }
+    var h = isNight ? '🌙 סיווג לילי — הושלם' : '🌅 פתיחת בוקר — סיווג הושלם';
     r.forEach(function(x){
       h += '<br><span style="color:#eff3fa">' + x.n + ':</span> מיכאל ' + x.me + ' · מירי ' + x.mi;
       if(x.skip) h += ' <span style="color:#ffab40">· ללא גוש / גוש לא מוכר ' + x.skip + ' (לא סווגו)</span>';
@@ -204,6 +214,7 @@ function cpMorning(){
       if(x.today) h += ' <span style="color:#93a1bd">· מהיום ' + x.today + ' (נשארו)</span>';
     });
     if(!r.length) h += '<br>לא בוצע סיווג';
+    h += nightHtml;
     var b = banner(h, '#69f0ae'); b.style.cursor = 'pointer'; b.title = 'לחיצה לסגירה'; b.onclick = function(){ b.remove(); };
     setTimeout(function(){ if(b.parentNode) b.remove(); }, 20000);
   }
