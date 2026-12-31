@@ -245,7 +245,7 @@ main.tight:has(> #det:not(.hid)) > #list,main.tight:has(> #det:not(.hid)) > #nod
 .sect{display:flex;align-items:center;gap:8px;margin:20px 2px 8px;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:600}
 .sect[data-sc]{cursor:pointer;user-select:none}.sect .sca{flex:none;width:20px;height:20px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.sect .sca::before{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 2.2px 2.2px 0;transform:translateY(-1.5px) rotate(45deg);transition:transform .15s}.sect.shut .sca::before{transform:translateX(-1.5px) rotate(135deg)}.sect[data-sc]:hover .sca{box-shadow:0 0 0 1.5px currentColor}.sect.shut{margin-bottom:0}.sect .schot{margin-inline-start:auto;background:#fff;color:var(--red);border-radius:9px;padding:0 8px;font-size:12px}
 .sect b{background:rgba(255,255,255,.75);border-radius:9px;padding:0 7px;font-size:12px}
-.sect.s-do{background:#e3edfd;color:#0b4bb3;margin-top:8px}.sect.s-note{background:#e2efed;color:#0a594d}.sect.s-wait{background:var(--amb-bg);color:#7a4a05}.sect.s-rev{background:#ede8f8;color:#4e2d8d}
+.sect.s-do{background:#e3edfd;color:#0b4bb3;margin-top:8px}.sect.s-note{background:#e2efed;color:#0a594d}.sect.s-wait{background:var(--amb-bg);color:#7a4a05}.sect.s-rev,.sect.s-revo{background:#ede8f8;color:#4e2d8d}.sect.s-later{background:var(--amb-bg);color:#7a4a05}.sect .scnear{font-weight:500;font-size:12px}
 html body #toast.mid{top:42%;left:50%;transform:translate(-50%,-50%);animation:none;font-size:16px;padding:16px 20px;max-width:min(560px,92vw)}
 /* 28.12.2026: "פניתי שוב" בתוך השיחה, ובחירת האסמכתה בחלון */
 .cmfu{align-self:center;max-width:90%;text-align:center;background:var(--amb-bg);color:#7a4a05;border-radius:10px;padding:5px 12px;font-size:13px;line-height:1.55}.cmfu time{opacity:.85;margin-inline-end:8px;font-size:12px}.cmfu b{font-weight:600}.cmfu a{color:inherit;text-decoration:underline}
@@ -653,7 +653,7 @@ document.addEventListener('pointerdown', e => { if (S.spOpen && !(e.target.close
 // 24.12.2026 (פנייה 12): רשימת הפרויקטים בצד מתקפלת בלחיצה על הכותרת; נשמר בדפדפן
 const pjFold = () => { try { const v = localStorage.getItem('myos_pjfold'); if (v !== null) return v === '1'; } catch (e) {} return !!S.pjf; };
 // 28.12.2026: המונים "אצלך" סופרים רק מה שדורש טיפול עכשיו. משימה שממתינה למישהו אחר נספרת רק מיום המעקב שלה
-const mineNow = t => inView(t, 'mine') && !(t.status === 'waiting' && !waitMe(t) && t.due_date && t.due_date > today());
+const mineNow = t => inView(t, 'mine') && !(t.status === 'waiting' && !(waitMe(t) && t.cm_me) && t.due_date && t.due_date > today());
 function renderSide() {
   renderTop();
   const open = S.board.filter(t => !t.deleted_at && inSpace(t));
@@ -741,15 +741,15 @@ function renderList() {
   const canAdd = !fin && !trash, addSp = S.space || defSpace();
   const tableOn = S.table && !narrow(); if (tableOn && !(fin || trash)) rows.sort((a, b) => (idle(a) - idle(b)) || sortU(a, b));
   if (f.sort === 'prio' && !(fin || trash)) { const b0 = tableOn ? sortU : sortT; rows.sort((a, b) => (idle(a) - idle(b)) || ((b.priority || 0) - (a.priority || 0)) || b0(a, b)); } $('#list').classList.toggle('wide', tableOn);
-  const split = st === '' && !trash && !searching && !tableOn, dated = split ? rows.filter(t => t.due_date) : rows, nod = split ? rows.filter(t => !t.due_date) : [], twoCol = nod.length > 0 && wide() && !S.sel;
+  const split = st === '' && !trash && !searching && !tableOn, dated = split ? rows.filter(t => t.due_date || idle(t)) : rows, nod = split ? rows.filter(t => !t.due_date && !idle(t)) : [], twoCol = nod.length > 0 && wide() && !S.sel;
   // 28.12.2026: הרשימה מחולקת לקבוצות עם כותרת: לביצוע, הערות שמחכות לי, ממתינות, לבירור (רק כשיש יותר מסוג אחד)
-  const kindOf = t => t.status === 'undecided' ? (t.cm_me && P(t.owner_id).user_id !== S.me ? 'note' : 'rev') : t.status === 'waiting' && !waitMe(t) ? 'wait' : 'do';
-  const SECT = [['do', 'לביצוע'], ['note', 'הערות שמחכות לתשובה שלך'], ['wait', 'ממתינות למישהו אחר'], ['rev', 'לבירור: מחכות להחלטה על הצעד הבא']];
+  const kindOf = t => t.status === 'undecided' ? (t.cm_me && P(t.owner_id).user_id !== S.me ? 'note' : idle(t) ? 'revo' : 'rev') : t.status === 'waiting' && !waitMe(t) ? 'wait' : t.status === 'waiting' && t.due_date && t.due_date > today() && !t.cm_me ? 'later' : 'do';   // 31.12.2026 (פנייה 26): later – מחכים לי, והתאריך עוד לא הגיע; revo – לבירור אצל בעלים אחר
+  const SECT = [['do', 'לביצוע'], ['note', 'הערות שמחכות לתשובה שלך'], ['rev', 'לבירור: מחכות להחלטה על הצעד הבא'], ['later', 'ממתינות לתאריך'], ['wait', 'ממתינות למישהו אחר'], ['revo', 'לבירור אצל הבעלים']];
   const sect = (list, html) => { if (fin || trash || searching) return list.map(html).join(''); const g = SECT.map(s => [s, list.filter(t => kindOf(t) === s[0])]).filter(x => x[1].length);
     // 28.12.2026: כל קבוצה מתקפלת בלחיצה על הכותרת (נזכר בדפדפן). "ממתינות" מקופלת מעצמה כל עוד אין בה משימה שהגיע מועד המעקב שלה
     let sc = {}; try { sc = JSON.parse(localStorage.getItem('myos_sect') || '{}'); } catch (e) {}
-    return g.length < 2 ? list.map(html).join('') : g.map(([s, l]) => { const hot = s[0] === 'wait' ? l.filter(t => t.due_date && t.due_date <= today()).length : 0, shut = sc[s[0]] != null ? !!sc[s[0]] : s[0] === 'wait' && !hot;
-      return `<div class="sect s-${s[0]}${shut ? ' shut' : ''}" data-sc="${s[0]}" data-shut="${shut ? 1 : 0}" title="${shut ? 'לחיצה פותחת את הקבוצה' : 'לחיצה מקפלת את הקבוצה'}"><span class="sca"></span>${s[1]}<b>${l.length}</b>${shut && hot ? `<span class="schot">${hot === 1 ? 'באחת הגיע מועד המעקב' : 'ב-' + hot + ' הגיע מועד המעקב'}</span>` : ''}</div>` + (shut ? '' : l.map(html).join('')); }).join(''); };
+    return g.length < 2 && !(st === '' && g.length && ['later', 'wait', 'revo'].includes(g[0][0][0])) ? list.map(html).join('') : g.map(([s, l]) => { const hot = s[0] === 'wait' ? l.filter(t => t.due_date && t.due_date <= today()).length : 0, shut = sc[s[0]] != null ? !!sc[s[0]] : st === '' && (s[0] === 'later' || s[0] === 'revo' || (s[0] === 'wait' && !hot)), near = shut && !hot && (s[0] === 'later' || s[0] === 'wait') ? l.map(t => t.due_date).filter(Boolean).sort()[0] : '';
+      return `<div class="sect s-${s[0]}${shut ? ' shut' : ''}" data-sc="${s[0]}" data-shut="${shut ? 1 : 0}" title="${shut ? 'לחיצה פותחת את הקבוצה' : 'לחיצה מקפלת את הקבוצה'}"><span class="sca"></span>${s[1]}<b>${l.length}</b>${shut && hot ? `<span class="schot">${hot === 1 ? 'באחת הגיע מועד המעקב' : 'ב-' + hot + ' הגיע מועד המעקב'}</span>` : near ? `<span class="scnear">${l.length > 1 ? 'הקרובה: ' : ''}${fmtD(near)}</span>` : ''}</div>` + (shut ? '' : l.map(html).join('')); }).join(''); };
   const whoList = (S.space ? S.people.filter(p => p.space_id === S.space && p.active) : S.people.filter((p, i, a) => p.user_id && p.active && a.findIndex(x => x.user_id === p.user_id) === i)).filter(p => p.user_id !== S.me);
   const projs = S.projects.filter(p => !S.space || p.space_id === S.space);
   const advOn = f.when || f.prio || f.sort || f.project || f.owner || f.from || f.to, ownerList = whoList.filter(p => p.user_id);
