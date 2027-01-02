@@ -97,11 +97,11 @@
         ${canSurvey && sv.asset_id && (svAdmin || (BBM.me && sv.created_by === BBM.me.id)) ? '<br><button type="button" class="link" data-del-survey>מחיקה</button>' : ''}</li>`).join('')}</ul>`
       : `<p class="empty">לא נרשמו ביקורות לנכס.${canSurvey ? ' להוספה לוחצים על "＋ הוספת ביקורת".' : ''}</p>`}`;
 
-    // שורת סיכום לכותרת המקופלת של התמורה: שלב · היתר · טופס 4 · טופס 4 לשטח הציבורי · סוג התחייבות
+    // שורת סיכום לכותרת המקופלת של התמורה: התחייבות (יש/אין, לא השלב) · היתר · טופס 4 · טופס 4 לשטח הציבורי · סוג התחייבות
     const mark = v => v === true ? '✓' : v === false ? '✗' : '?';
     // כולל התאריכים, כדי שהפרטים החשובים ייראו בלי לפתוח את המקטע
     const withDate = (label, has, date) => `${label} ${mark(has)}${has && date ? ' ' + ui.fmtDate(date) : ''}`;
-    const consSummary = k.map(c => [L('consideration_stage', c.stage), withDate('היתר', c.has_permit, c.permit_date), withDate('טופס 4', c.has_form4, c.form4_date),
+    const consSummary = k.map(c => [withDate('התחייבות', c.has_commitment, null), withDate('היתר', c.has_permit, c.permit_date), withDate('טופס 4', c.has_form4, c.form4_date),
       c.has_public_form4 != null ? withDate('טופס 4 לשטח הציבורי', c.has_public_form4, c.public_form4_date) : 'טופס 4 לשטח הציבורי: לא הוזן', CT[c.commitment_type] || ''].filter(Boolean).map(t => `<span class="pill">${t}</span>`).join('')).join(' ');
 
     // לשוניות הכרטיס
