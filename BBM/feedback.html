@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>שיפורים ותקלות · BBM</title>
-<link rel="stylesheet" href="css/app.css?v=20270102a">
+<link rel="stylesheet" href="css/app.css?v=20270102b">
 </head>
 <body>
 <main>
@@ -39,12 +39,12 @@
     <div id="list"><p class="hint">טוען…</p></div>
   </section>
 </main>
-<script src="js/config.js?v=20270102a"></script>
-<script src="js/vendor/supabase.umd.js?v=20270102a"></script>
-<script src="js/lookups.js?v=20270102a"></script>
-<script src="js/demo-data.js?v=20270102a"></script>
-<script src="js/data.js?v=20270102a"></script>
-<script src="js/ui.js?v=20270102a"></script>
+<script src="js/config.js?v=20270102b"></script>
+<script src="js/vendor/supabase.umd.js?v=20270102b"></script>
+<script src="js/lookups.js?v=20270102b"></script>
+<script src="js/demo-data.js?v=20270102b"></script>
+<script src="js/data.js?v=20270102b"></script>
+<script src="js/ui.js?v=20270102b"></script>
 <script>
 (async function () {
   const { ui, data } = BBM, esc = ui.esc;
@@ -187,7 +187,7 @@
       const u = users.get(r.user_id);
       return `<article class="fb-item" data-id="${esc(r.id)}">
         <div class="acard-top">
-          <span class="acard-num">${esc(catName(r.category))} · ${fmt(r.created_at)}${u ? ` · ${esc(u.full_name || u.email)}` : ''}</span>
+          <span class="acard-num">${r.seq != null ? `<span class="fb-seq">פנייה ${esc(r.seq)}</span> · ` : ''}${esc(catName(r.category))} · ${fmt(r.created_at)}${u ? ` · ${esc(u.full_name || u.email)}` : ''}</span>
           <span class="pill ${sCls}">${esc(sName)}</span>
         </div>
         <div class="acard-title">${esc(r.subject)}</div>

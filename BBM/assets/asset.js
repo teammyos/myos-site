@@ -98,7 +98,7 @@
       : `<p class="empty">לא נרשמו ביקורות לנכס.${canSurvey ? ' להוספה לוחצים על "＋ הוספת ביקורת".' : ''}</p>`}`;
 
     // שורת סיכום לכותרת המקופלת של התמורה: התחייבות (יש/אין, לא השלב) · היתר · טופס 4 · טופס 4 לשטח הציבורי · סוג התחייבות
-    const mark = v => v === true ? '✓' : v === false ? '✗' : '?';
+    const mark = v => v === true ? '<span class="mk yes">✓</span>' : v === false ? '<span class="mk no">✗</span>' : '?';   // ✓ ירוק, ✗ אדום
     // כולל התאריכים, כדי שהפרטים החשובים ייראו בלי לפתוח את המקטע
     const withDate = (label, has, date) => `${label} ${mark(has)}${has && date ? ' ' + ui.fmtDate(date) : ''}`;
     const consSummary = k.map(c => [withDate('התחייבות', c.has_commitment, null), withDate('היתר', c.has_permit, c.permit_date), withDate('טופס 4', c.has_form4, c.form4_date),

@@ -553,3 +553,10 @@ table.guide-table td:first-child { white-space: nowrap; }
 .home-search-count { margin: -8px 4px 10px; min-height: 0; }
 .home-search-count:empty { display: none; }
 #homeResults:not(:empty) { margin-bottom: 22px; }
+
+/* סימני יש / אין בשורת הסיכום של התמורה: ✓ ירוק, ✗ אדום */
+.mk { font-weight: 700; font-size: 1.15em; line-height: 1; }
+.mk.yes { color: var(--ok); }
+.mk.no { color: var(--bad); }
+/* מספר סידורי של פנייה */
+.fb-seq { font-weight: 700; color: var(--ink, inherit); }
